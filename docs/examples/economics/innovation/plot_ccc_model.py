@@ -27,7 +27,7 @@ from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import SimulationError, ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 
 class CombinatorialEntityView(AgentViewProtocol, Protocol):
@@ -109,7 +109,7 @@ class CombinatorialUpdateInteraction(PolicyRuleInteraction[SystemView]):
         label: str,
         *,
         phase: str = '',
-        entities: Role,
+        entities: str,
         production: tuple[tuple[int, int, int], ...] = (),
         destruction: tuple[tuple[int, int, int], ...] = (),
         p: Annotated[float, RealSet.closed(0, 1)] = 0.0002,
@@ -379,7 +379,7 @@ assert destructive < 25
 class CountInteraction(Interaction):
     """Counting of counters whose level rises by one every step."""
 
-    def __init__(self, label: str, *, target: Role = 'counters') -> None:
+    def __init__(self, label: str, *, target: str = 'counters') -> None:
         super().__init__(label)
         self.target = target
 

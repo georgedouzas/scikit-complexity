@@ -31,7 +31,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, PerMember, Role, check_random_state
+from skcomplex.types import Array, Observable, PerMember, check_random_state
 
 UNDISTRESSED = 0
 DISTRESSED = 1
@@ -105,7 +105,7 @@ class DebtRankCascadeInteraction(Interaction):
         self,
         label: str,
         *,
-        banks: Role,
+        banks: str,
         impact: Sequence[Sequence[float]] = (),
         value: Annotated[npt.ArrayLike, PerMember('banks'), RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:

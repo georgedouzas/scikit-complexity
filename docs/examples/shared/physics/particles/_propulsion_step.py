@@ -15,7 +15,6 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 
 class PropulsionStepInteraction(Interaction):
@@ -46,7 +45,7 @@ class PropulsionStepInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         speed: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         state: str = 'x',
         heading: str = 'theta',

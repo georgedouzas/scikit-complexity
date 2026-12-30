@@ -30,7 +30,7 @@ from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role
+from skcomplex.types import Observable, PerMember
 
 KINDS = ('substitutable', 'essential')
 
@@ -141,8 +141,8 @@ class ConsumptionInteraction(Interaction):
         self,
         label: str,
         *,
-        consumers: Role,
-        resources: Role,
+        consumers: str,
+        resources: str,
         c: Sequence[Sequence[float]] = ((1.0,),),
         kind: str = 'substitutable',
         n: float = -10.0,
@@ -217,8 +217,8 @@ class ConsumerGrowthInteraction(ConsumptionInteraction):
         self,
         label: str,
         *,
-        consumers: Role,
-        resources: Role,
+        consumers: str,
+        resources: str,
         c: Sequence[Sequence[float]] = ((1.0,),),
         kind: str = 'substitutable',
         n: float = -10.0,
@@ -304,8 +304,8 @@ class ResourceTurnoverInteraction(ConsumptionInteraction):
         self,
         label: str,
         *,
-        consumers: Role,
-        resources: Role,
+        consumers: str,
+        resources: str,
         c: Sequence[Sequence[float]] = ((1.0,),),
         kind: str = 'substitutable',
         n: float = -10.0,

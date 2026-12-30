@@ -30,7 +30,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 
 class AbundanceElement(Element):
@@ -99,8 +99,8 @@ class LinearGrowthInteraction(Interaction):
         self,
         label: str,
         *,
-        species: Role,
-        influences: Role,
+        species: str,
+        influences: str,
         rate: Annotated[float, RealSet.open(0, oo)] = 0.2,
     ) -> None:
         super().__init__(label)

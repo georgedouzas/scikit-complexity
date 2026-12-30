@@ -38,7 +38,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 LOWEST_PRICE = 0.01
 HOLDINGS = ('money', 'shares')
@@ -188,7 +188,7 @@ class LimitOrderInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         fundamental: Annotated[float, RealSet.open(0, oo)] = 100.0,
         reversion: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
         extrapolation: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
@@ -286,7 +286,7 @@ class AccountingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         phase: str = 'account',
     ) -> None:
         super().__init__(label)
@@ -408,8 +408,8 @@ class BookInteraction(MatchingInteraction[SystemView]):
         self,
         label: str,
         *,
-        requesters: Role,
-        providers: Role,
+        requesters: str,
+        providers: str,
         rule: str | Pairing = 'random-search',
         rule_params: Mapping[str, object] | None = None,
         reserve: str | tuple[str, str] = ('bid', 'ask'),

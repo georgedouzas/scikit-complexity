@@ -28,7 +28,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.extras import load_extra
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 FORWARD = Neighborhood('lattice', {'offsets': ((0,), (1,))})
 
@@ -49,7 +49,7 @@ class GroupDifferenceInteraction(Interaction):
             The finite group, a Sage permutation group, or `None` for the symmetric group of degree 3.
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells', group: object | None = None) -> None:
+    def __init__(self, label: str, *, target: str = 'cells', group: object | None = None) -> None:
         super().__init__(label)
         self.target = target
         self.group = group

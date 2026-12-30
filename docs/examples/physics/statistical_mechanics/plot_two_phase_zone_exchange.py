@@ -29,7 +29,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class ZoneElement(Element):
@@ -79,7 +79,7 @@ class ZoneExchangeInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         Na: Annotated[float, RealSet.closed_open(0, oo)] = 100.0,
         p: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         k: Annotated[float, RealSet.open(0, oo)] = 1.0,

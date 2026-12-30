@@ -34,7 +34,7 @@ from skcomplex.engine.solvers import BaseSolver, MetropolisSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, System
-from skcomplex.types import Indices, Observable, Role, check_random_state
+from skcomplex.types import Indices, Observable, check_random_state
 
 MIN_STATES = 2
 
@@ -92,7 +92,7 @@ class PottsSamplingInteraction(ThermalSamplingInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         q: int = 3,
         J: float = 1.0,
         temperature: Annotated[float, RealSet.open(0, oo)] = 1.0,

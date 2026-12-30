@@ -14,7 +14,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import Element, Interaction
-from skcomplex.types import Role, WienerProcess
+from skcomplex.types import WienerProcess
 
 
 class AssetElement(Element):
@@ -69,7 +69,7 @@ class GeometricBrownianMotionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         mu: float = 0.05,
         sigma: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
         process: WienerProcess | None = None,

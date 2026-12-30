@@ -33,7 +33,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 NEGATIVE_CIRCUIT: Mapping[str, tuple[Sequence[str], Sequence[int], Mapping[tuple[bool, ...], int]]] = {
     'x': (('y',), (1,), {(False,): 2, (True,): 0}),
@@ -101,8 +101,8 @@ class LogicalRegulationInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        regulators: tuple[Role, ...] = (),
+        target: str,
+        regulators: tuple[str, ...] = (),
         thresholds: Sequence[int] = (),
         constants: Mapping[tuple[bool, ...], int] | None = None,
     ) -> None:

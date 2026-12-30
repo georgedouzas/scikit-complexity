@@ -33,7 +33,7 @@ from skcomplex.engine.viz import RerunObserver
 from skcomplex.enums import FormKind
 from skcomplex.errors import SolverError, TagError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role, Step
+from skcomplex.types import Step
 
 from ...conftest import _exponential_growth_laws
 
@@ -136,7 +136,7 @@ def test_fixed_step_steppers_agree_on_both_backends(stepper, kind):
 class Well(Interaction):
     """Interaction whose objective is a quadratic well around a centre."""
 
-    def __init__(self, label: str, *, target: Role = 'ball', centre: float = 2.0) -> None:
+    def __init__(self, label: str, *, target: str = 'ball', centre: float = 2.0) -> None:
         super().__init__(label)
         self.target = target
         self.centre = centre

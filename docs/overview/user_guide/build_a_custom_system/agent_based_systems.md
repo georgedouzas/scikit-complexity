@@ -19,11 +19,10 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Walk(Interaction):
-    def __init__(self, label, *, target: Role = 'walkers', step=1.0):
+    def __init__(self, label, *, target: str = 'walkers', step=1.0):
         super().__init__(label)
         self.target = target
         self.step = step
@@ -66,11 +65,10 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Branching(Interaction):
-    def __init__(self, label, *, target: Role = 'population', m=1.0):
+    def __init__(self, label, *, target: str = 'population', m=1.0):
         super().__init__(label)
         self.target = target
         self.m = m
@@ -114,11 +112,10 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Forage(Interaction):
-    def __init__(self, label, *, target: Role = 'foragers', hunger=1.0):
+    def __init__(self, label, *, target: str = 'foragers', hunger=1.0):
         super().__init__(label)
         self.target = target
         self.hunger = hunger
@@ -174,11 +171,10 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Drift(Interaction):
-    def __init__(self, label, *, target: Role = 'walkers', step=1.0):
+    def __init__(self, label, *, target: str = 'walkers', step=1.0):
         super().__init__(label)
         self.target = target
         self.step = step
@@ -217,11 +213,10 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Growth(Interaction):
-    def __init__(self, label, *, target: Role = 'plants'):
+    def __init__(self, label, *, target: str = 'plants'):
         super().__init__(label)
         self.target = target
 
@@ -235,7 +230,7 @@ class Growth(Interaction):
 
 
 class Frost(Interaction):
-    def __init__(self, label, *, plants: Role = 'plants', p=0.3):
+    def __init__(self, label, *, plants: str = 'plants', p=0.3):
         super().__init__(label)
         self.plants = plants
         self.p = p
@@ -285,11 +280,10 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import MesaSolver
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Quote(Interaction):
-    def __init__(self, label, *, target: Role = 'traders'):
+    def __init__(self, label, *, target: str = 'traders'):
         super().__init__(label)
         self.target = target
 
@@ -302,7 +296,7 @@ class Quote(Interaction):
 
 
 class Settle(Interaction):
-    def __init__(self, label, *, target: Role = 'clerk', traders: Role = 'traders'):
+    def __init__(self, label, *, target: str = 'clerk', traders: str = 'traders'):
         super().__init__(label)
         self.target = target
         self.traders = traders
@@ -348,11 +342,10 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Flip(Interaction):
-    def __init__(self, label, *, target: Role = 'coins', bias=0.5):
+    def __init__(self, label, *, target: str = 'coins', bias=0.5):
         super().__init__(label)
         self.target = target
         self.bias = bias

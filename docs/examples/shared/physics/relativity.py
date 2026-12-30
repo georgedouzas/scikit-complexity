@@ -24,7 +24,6 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.errors import SpaceError, ValidationError
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 DERIVED: dict['Derivation', 'Tensors'] = {}
 type Christoffel = tuple[tuple[tuple[Expression, ...], ...], ...]
@@ -325,7 +324,7 @@ class GeodesicInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 'x',
         space: SpacetimeSpace | None = None,
     ) -> None:

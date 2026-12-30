@@ -21,7 +21,7 @@ from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.solvers import SystemView
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Array, Role, check_random_state
+from skcomplex.types import Array, check_random_state
 
 PAIR = 2
 
@@ -45,7 +45,7 @@ class MeetingsInteraction(Interaction):
 
     _draws = True
 
-    def __init__(self, label: str, *, target: Role, phase: str | None = None) -> None:
+    def __init__(self, label: str, *, target: str, phase: str | None = None) -> None:
         super().__init__(label)
         self.target = target
         self.phase = phase

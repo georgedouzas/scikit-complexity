@@ -15,7 +15,7 @@ from skcomplex.components.laws.utils import neighbors, reduction
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import PerMember, Role
+from skcomplex.types import PerMember
 
 from ...conftest import _weighted
 
@@ -100,8 +100,8 @@ class IntakeInteraction(Interaction):
         self,
         label: str,
         *,
-        consumers: Role,
-        resources: Role,
+        consumers: str,
+        resources: str,
         w: Annotated[object, PerMember('resources')] = 1.0,
     ) -> None:
         super().__init__(label)

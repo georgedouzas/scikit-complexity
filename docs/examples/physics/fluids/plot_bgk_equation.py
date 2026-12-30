@@ -34,7 +34,7 @@ from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver, ScipyODESolve
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 BGK_EQUATION_SOLVER = StrangSplittingSolver(
     RungeKuttaSolver(method='ssprk', dt=0.01),
@@ -103,7 +103,7 @@ class BhatnagarGrossKrookInteraction(RelaxationTimeInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 'x',
         axes: Sequence[str] = ('v',),
         time: Callable[[SimpleNamespace], object] | float = 1.0,

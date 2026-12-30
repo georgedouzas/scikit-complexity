@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class MarketElement(Element):
@@ -80,7 +80,7 @@ class CobwebInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'market',
+        target: str = 'market',
         a: float = 10.0,
         b: Annotated[float, RealSet.open(0, oo)] = 2.0,
         c: float = 1.0,

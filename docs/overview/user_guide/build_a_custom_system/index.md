@@ -241,11 +241,10 @@ default values, draws its cycles, and checks its conserved quantity. You copy wh
 tutorials write the model with one interaction that holds all four rates.
 
 ```python continuation
-from skcomplex.types import Role
 
 
 class Predation(Interaction):
-    def __init__(self, label, *, prey: Role, predators: Role, r=0.55, a=0.028, b=0.024, d=0.80):
+    def __init__(self, label, *, prey: str, predators: str, r=0.55, a=0.028, b=0.024, d=0.80):
         super().__init__(label)
         self.prey = prey
         self.predators = predators

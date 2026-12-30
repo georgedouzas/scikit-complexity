@@ -25,7 +25,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 YEAST_NODES = ('Cln3', 'MBF', 'SBF', 'Cln1_2', 'Cdh1', 'Swi5', 'Cdc20', 'Clb5_6', 'Sic1', 'Clb1_2', 'Mcm1')
 
@@ -80,8 +80,8 @@ class ThresholdFunctionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        inputs: tuple[Role, ...],
+        target: str,
+        inputs: tuple[str, ...],
         weights: Sequence[float] = (),
         decays: bool = False,
     ) -> None:

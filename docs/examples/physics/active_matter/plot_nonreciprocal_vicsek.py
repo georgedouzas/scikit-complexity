@@ -34,7 +34,7 @@ from skcomplex.engine.backends import BaseBackend, NumbaBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role, check_random_state
+from skcomplex.types import Observable, PerMember, check_random_state
 
 
 class NonreciprocalMoverElement(Element):
@@ -115,7 +115,7 @@ class NonreciprocalAlignmentInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         eta: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,
         J_aa: float = 1.0,
         J_ab: float = 1.0,

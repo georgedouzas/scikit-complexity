@@ -18,7 +18,7 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseNeighborhood, BaseSpace
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import MatrixGroup, Role
+from skcomplex.types import MatrixGroup, WienerProcess
 
 
 def _role(**fields):
@@ -46,14 +46,24 @@ class DoublingComponent(BaseComponent):
 
 
 class AnnotatedComponent(BaseComponent):
-    """Component that declares two roles, a value, and one plain argument."""
+    """Component that declares Wiener processes, a value, two labels, and one plain argument."""
 
-    def __init__(self, label, x: float = 0.0, target: Role = 'a', source: Role | None = None, plain=None):
+    def __init__(
+        self,
+        label,
+        *,
+        x: float = 0.0,
+        target: str = 'a',
+        source: str | None = None,
+        plain=None,
+        noise: WienerProcess = ('m', 1, None),
+    ):
         super().__init__(label)
         self.x = x
         self.target = target
         self.source = source
         self.plain = plain
+        self.noise = noise
 
     def _prepare(self, context=None):
         """Check the label and the declarations, and prepare nothing else."""
@@ -61,10 +71,10 @@ class AnnotatedComponent(BaseComponent):
 
 
 class ExtendedComponent(AnnotatedComponent):
-    """Component that takes the role of its base again without annotating it, and adds a role first."""
+    """Component that takes the Wiener processes of its base again without annotating them, and adds a label first."""
 
-    def __init__(self, label, other: Role = 'b', target='a'):
-        super().__init__(label, target=target)
+    def __init__(self, label, other: str = 'b', target='a', noise=('m', 1, None)):
+        super().__init__(label, target=target, noise=noise)
         self.other = other
 
 
@@ -84,25 +94,25 @@ def test_prepare_checks_the_label_and_the_arguments():
         DoublingComponent('doubling', factor='two').prepare()
 
 
-def test_get_declarations_returns_the_annotated_arguments_in_constructor_order():
-    """Test that the declarations of a component are the annotated arguments of its constructor, in order."""
+def test_get_declarations_returns_the_annotated_arguments_and_no_plain_string():
+    """Test that the declarations of a component are its annotated arguments, and a string with no law is none."""
     declarations = AnnotatedComponent('c').get_declarations()
-    assert list(declarations) == ['target', 'source']
-    assert declarations['target'] == _role()
-    assert declarations['source'] == _role(optional=True)
+    assert list(declarations) == ['noise']
+    assert declarations['noise'] == _role(noise=True)
 
 
 def test_get_declarations_keeps_the_declarations_of_the_bases():
     """Test that a subclass keeps the declaration of an argument of its base that it takes again unannotated."""
     declarations = ExtendedComponent('c').get_declarations()
-    assert list(declarations) == ['other', 'target']
-    assert declarations['target'] == _role()
+    assert list(declarations) == ['noise']
+    assert declarations['noise'] == _role(noise=True)
 
 
 def test_constructor_only_stores_its_arguments():
     """Test that a component stores its arguments as given, so scikit-learn lists and clones them."""
     component = AnnotatedComponent('a', x=[1.0], plain='plain')
-    assert component.get_params() == {'label': 'a', 'plain': 'plain', 'source': None, 'target': 'a', 'x': [1.0]}
+    expected = {'label': 'a', 'noise': ('m', 1, None), 'plain': 'plain', 'source': None, 'target': 'a', 'x': [1.0]}
+    assert component.get_params() == expected
     cloned = clone(component)
     assert cloned.get_params() == component.get_params()
     assert cloned is not component
@@ -118,6 +128,7 @@ def test_law_params_follow_set_params_and_read_the_arguments_of_the_bases():
         'x': 0.0,
         'source': None,
         'plain': None,
+        'noise': ('m', 1, None),
     }
     component.set_params(other='d')
     component.x = 2.0
@@ -184,31 +195,37 @@ def test_cloning_shares_the_symbolic_values():
 
 
 class VoteInteraction(Interaction):
-    """Vote of a group whose role accepts only Boolean values."""
+    """Vote of a group whose label argument accepts only Boolean values."""
 
-    def __init__(self, label: str, *, voters: Annotated[Role, 'boolean'], other: Role = 'others') -> None:
+    def __init__(self, label: str, *, voters: Annotated[str, 'boolean'], other: str = 'others') -> None:
         super().__init__(label)
         self.voters = voters
         self.other = other
 
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the vote of the voters to the state of the others."""
+        super()._prepare(context)
+        voters = context.get_value(f'{self.voters}.s')
+        self.laws_ = [DynamicLaw(target=voters, update=context.get_value(f'{self.other}.s'))]
 
-def test_get_declarations_reads_the_domains_written_after_a_role():
-    """Test that `Annotated[Role, 'boolean']` is a role that accepts Boolean values, and a plain `Role` any value."""
+
+def test_get_declarations_reads_the_domains_written_after_a_label():
+    """Test that `Annotated[str, 'boolean']` is a label that accepts Boolean values, and a plain `str` any value."""
     declarations = VoteInteraction('vote', voters='a').get_declarations()
     assert declarations['voters'] == _role(domains=('boolean',))
     assert declarations['other'] == _role()
 
 
 class ReactionInteraction(Interaction):
-    """Interaction whose roles bind one element, one element or none, and several elements."""
+    """Interaction whose label arguments hold one label, one label or none, and several labels."""
 
     def __init__(
         self,
         label: str,
         *,
-        reactants: tuple[Role, ...] = (),
-        amounts: Mapping[tuple[Role, str] | Role, float] | None = None,
-        catalyst: Role | None = None,
+        reactants: tuple[str, ...] = (),
+        amounts: Mapping[str, float] | None = None,
+        catalyst: str | None = None,
         coordinates: tuple[str, ...] = ('x',),
         k: float = 1.0,
     ) -> None:
@@ -219,24 +236,39 @@ class ReactionInteraction(Interaction):
         self.coordinates = coordinates
         self.k = k
 
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Decay every reactant, at a rate the catalyst scales when one is given."""
+        super()._prepare(context)
+        scale = 1 if self.catalyst is None else context.get_value(f'{self.catalyst}.x')
+        amounts = self.amounts or {}
+        self.laws_ = [
+            DynamicLaw(
+                target=context.get_value(f'{name}.x'),
+                rate=-context.get_value('k') * amounts.get(name, 1.0) * scale,
+            )
+            for name in self.reactants
+        ]
 
-def test_get_declarations_reads_roles_from_type_hints():
-    """Test that the type hints of roles bind several elements or an optional one.
 
-    `tuple[Role, ...]` and a mapping keyed by roles bind several elements, and `Role | None` is optional.
+def test_get_declarations_finds_the_label_arguments_from_the_paths():
+    """Test that a sequence or a mapping of labels the laws read holds several, and an unset label holds none.
+
+    A tuple of strings that the laws do not read, such as `coordinates`, is no label argument.
     """
-    declarations = ReactionInteraction('reaction').get_declarations()
+    reaction = ReactionInteraction('reaction', reactants=('a', 'b'), amounts={'a': 2.0}, catalyst='c')
+    declarations = reaction.get_declarations()
     assert declarations['reactants'] == _role(variadic=True)
-    assert declarations['amounts'] == _role(variadic=True, optional=True)
-    assert declarations['catalyst'] == _role(optional=True)
-    assert 'states' not in declarations
+    assert declarations['amounts'] == _role(variadic=True)
+    assert declarations['catalyst'] == _role()
+    assert 'coordinates' not in declarations
     assert declarations['k']['kind'] == 'constant'
+    assert 'catalyst' not in ReactionInteraction('reaction', reactants=('a',)).get_declarations()
 
 
 class FeedInteraction(Interaction):
     """Decay of a stock fed by an optional source."""
 
-    def __init__(self, label: str, *, target: Role, source: Role | None = None, k: float = 1.0) -> None:
+    def __init__(self, label: str, *, target: str, source: str | None = None, k: float = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.source = source
@@ -255,9 +287,9 @@ class FeedInteraction(Interaction):
 
 
 @pytest.mark.parametrize(('source', 'expected'), [(None, '-feed.k*a.x'), ('b', '-feed.k*a.x + b.x')])
-def test_a_role_typed_role_or_none_is_optional(source, expected):
-    """Test that `Role | None` is an optional role, which binds an element or nothing."""
-    assert FeedInteraction('feed', target='a').get_declarations()['source'] == _role(optional=True)
+def test_a_label_argument_set_to_none_holds_no_label(source, expected):
+    """Test that a label argument may be `None`, so the laws read no path through it."""
+    assert ('source' in FeedInteraction('feed', target='a', source=source).get_declarations()) is (source is not None)
     elements = [Element('a', states={'x': 1.0}), Element('b', constants={'x': 2.0})]
     system = System(components=[*elements, FeedInteraction('feed', target='a', source=source)]).prepare()
     assert system.equations_['a.x'] == expected

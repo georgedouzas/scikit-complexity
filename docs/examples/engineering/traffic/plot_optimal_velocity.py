@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class OptimalVelocitySystem(BaseSystem):
@@ -228,7 +228,7 @@ plt.show()
 class _PerCarVelocityInteraction(Interaction):
     """Optimal velocity of one car behind the car ahead, for the ring of one element per car."""
 
-    def __init__(self, label: str, *, leader: Role, follower: Role, a=1.0, V0=1.0, hc=2.0, offset=0.0) -> None:
+    def __init__(self, label: str, *, leader: str, follower: str, a=1.0, V0=1.0, hc=2.0, offset=0.0) -> None:
         super().__init__(label)
         self.leader = leader
         self.follower = follower

@@ -28,7 +28,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import Element, Interaction
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class PendulumSpringInteraction(Interaction):
@@ -63,8 +63,8 @@ class PendulumSpringInteraction(Interaction):
         self,
         label: str,
         *,
-        first: Role,
-        second: Role,
+        first: str,
+        second: str,
         k: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         inertia: tuple[str, str] = ('first_swing', 'second_swing'),
     ) -> None:

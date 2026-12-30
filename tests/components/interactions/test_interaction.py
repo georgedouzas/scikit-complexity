@@ -21,7 +21,7 @@ from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.solvers import SDESolver
 from skcomplex.errors import LabelError, RoleError, ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import PerMember, Role, WienerProcess
+from skcomplex.types import PerMember, WienerProcess
 
 from ...conftest import HoldingElement, _correlated, _horizon
 
@@ -49,7 +49,7 @@ class GrowthInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         r: Annotated[float, RealSet.open(0, oo)] = 0.5,
     ) -> None:
         super().__init__(label)
@@ -72,8 +72,8 @@ class PredationInteraction(Interaction):
         self,
         label: str,
         *,
-        predator: Role,
-        prey: Role,
+        predator: str,
+        prey: str,
         a: float = 1.0,
         b: float = 1.0,
     ) -> None:
@@ -106,8 +106,8 @@ class InflowInteraction(Interaction):
         self,
         label: str,
         *,
-        source: Role,
-        sink: Role,
+        source: str,
+        sink: str,
     ) -> None:
         super().__init__(label)
         self.source = source
@@ -127,7 +127,7 @@ class ShockInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         noise: WienerProcess,
     ) -> None:
         super().__init__(label)
@@ -154,8 +154,8 @@ class WeightedInteraction(Interaction):
         self,
         label: str,
         *,
-        nodes: Role,
-        links: Role,
+        nodes: str,
+        links: str,
     ) -> None:
         super().__init__(label)
         self.nodes = nodes
@@ -607,7 +607,7 @@ def test_interaction_along_edges_removes_the_edges_whose_ends_disagree():
 class GravityInteraction(Interaction):
     """Gravity on the element of its target, `x'' = -g`."""
 
-    def __init__(self, label: str, *, target: Role, g: float = 9.81) -> None:
+    def __init__(self, label: str, *, target: str, g: float = 9.81) -> None:
         super().__init__(label)
         self.target = target
         self.g = g

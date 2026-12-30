@@ -30,7 +30,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class ArbitrageDensityElement(Element):
@@ -90,7 +90,7 @@ class CovariantDiffusionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'market',
+        target: str = 'market',
         D: Annotated[float, RealSet.open(0, oo)] = 0.5,
         A_x: float = 0.0,
         E: float = 0.5,

@@ -32,7 +32,7 @@ from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import SimulationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 ROAD_WIDTH = 1.0
 
@@ -124,7 +124,7 @@ class RingRoadDrivingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         acceleration: float = 1.0,
         min_acc: float = -10.0,
         max_acc: float = 1.0,

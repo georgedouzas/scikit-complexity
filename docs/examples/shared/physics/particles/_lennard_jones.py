@@ -13,7 +13,6 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import Neighborhood
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 
 class LennardJonesInteraction(Interaction):
@@ -48,7 +47,7 @@ class LennardJonesInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         cutoff: Annotated[float, RealSet.open(0, oo)] = 1.0,
         epsilon: Annotated[float, RealSet.open(0, oo)] = 1.0,
         sigma: Annotated[float, RealSet.open(0, oo)] = 1.0,

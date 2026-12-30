@@ -16,7 +16,7 @@ from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 
 class SkewTentMapInteraction(Interaction):
@@ -33,7 +33,7 @@ class SkewTentMapInteraction(Interaction):
             The position of the peak, between 0 and 1.
     """
 
-    def __init__(self, label: str, *, target: Role = 'points', a: float = 0.3) -> None:
+    def __init__(self, label: str, *, target: str = 'points', a: float = 0.3) -> None:
         super().__init__(label)
         self.target = target
         self.a = a

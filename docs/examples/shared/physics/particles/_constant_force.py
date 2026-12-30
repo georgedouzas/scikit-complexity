@@ -14,7 +14,6 @@ from sage.modules.free_module_element import FreeModuleElement
 
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 
 class ConstantForceInteraction(Interaction):
@@ -45,7 +44,7 @@ class ConstantForceInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         F: npt.ArrayLike = 0.0,
         state: str = 'x',
         inertia: str = 'inertia',

@@ -31,7 +31,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import SolverError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 
 class ChemotaxisElement(Element):
@@ -89,7 +89,7 @@ class ChemotaxisInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         D: Annotated[float, RealSet.open(0, oo)] = 1.0,
         chi: Annotated[float, RealSet.closed_open(0, oo)] = 5.0,
         Dc: Annotated[float, RealSet.open(0, oo)] = 1.0,

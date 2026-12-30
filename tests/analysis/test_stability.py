@@ -17,7 +17,7 @@ from skcomplex.components.laws.utils import divergence, laplacian, neighbors, re
 from skcomplex.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.errors import AnalysisError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import PerMember, Role
+from skcomplex.types import PerMember
 
 from ..conftest import _logistic_growth, _logistic_map, _lorenz, _lotka_volterra, _sir
 from .conftest import _adler, _generalized_lotka_volterra, _harmonic_oscillator, _kuramoto_sivashinsky
@@ -321,7 +321,7 @@ def test_stability_checks_its_kind_and_settings():
 class _Fisher(Interaction):
     """Interaction of Fisher's equation, `u' = r u (1 - u) + D laplacian(u)`."""
 
-    def __init__(self, label, *, target: Role = 'plate', D=1.0, r=0.5):
+    def __init__(self, label, *, target: str = 'plate', D=1.0, r=0.5):
         super().__init__(label)
         self.target = target
         self.D = D

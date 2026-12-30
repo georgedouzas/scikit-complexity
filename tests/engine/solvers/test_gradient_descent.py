@@ -19,7 +19,7 @@ from skcomplex.engine.solvers._defaults import DEFAULT_SOLVERS
 from skcomplex.enums import OptimizerKind
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, Step, check_random_state
+from skcomplex.types import Array, Observable, Step, check_random_state
 
 from ...conftest import _horizon
 
@@ -488,7 +488,7 @@ def test_lotka_volterra_fit():
 class CubicInteraction(Interaction):
     """Rate of every member of a group, the contraction of a tensor of order 3 with the states."""
 
-    def __init__(self, label: str, *, target: Role, T: object = 0.0) -> None:
+    def __init__(self, label: str, *, target: str, T: object = 0.0) -> None:
         super().__init__(label)
         self.target = target
         self.T = T

@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import GF, QQ, RR, pi, var
 
+from skcomplex import types as skcomplex_types
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
@@ -26,7 +27,6 @@ from skcomplex.types import (
     PowerSeries,
     Preference,
     Quantity,
-    Role,
     Step,
     StructureState,
     Subshift,
@@ -45,9 +45,9 @@ def test_preferences_score_two_agents():
     assert typing.get_args(Preference.__value__)[-1] is float
 
 
-def test_role_is_the_path_of_an_element():
-    """A role holds the path of an element as a string."""
-    assert Role.__value__ is str
+def test_role_is_no_type():
+    """No type marks an argument that holds a label, since the paths the laws read find it."""
+    assert not hasattr(skcomplex_types, 'Role')
 
 
 class PullInteraction(Interaction):
@@ -57,10 +57,10 @@ class PullInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'ball',
-        source: Role | None = None,
-        switch: Annotated[Role, 'boolean'] | None = None,
-        inputs: tuple[Role, ...] = (),
+        target: str = 'ball',
+        source: str | None = None,
+        switch: Annotated[str, 'boolean'] | None = None,
+        inputs: tuple[str, ...] = (),
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -75,7 +75,7 @@ class PullInteraction(Interaction):
         pull = sum((s.get_value(f'{label}.x') for label in self.inputs), 0) if self.inputs else -1
         self.laws_ = [DynamicLaw(target=s.get_value(f'{self.target}.x'), rate=pull)]
         if self.switch is not None:
-            self.laws_.append(DynamicLaw(target=s.get_value(f'{self.target}.x'), rate=-s.get_value('switch').level))
+            self.laws_.append(DynamicLaw(target=s.get_value(f'{self.target}.x'), rate=-s.get_value(self.switch).level))
 
 
 def _prepare(*elements: Element, **roles: Any) -> System:
@@ -85,29 +85,28 @@ def _prepare(*elements: Element, **roles: Any) -> System:
     ).prepare()
 
 
-def test_role_declares_a_role():
-    """`Role` declares an argument that names an element, whose values the laws read and change."""
+def test_label_argument_names_an_element():
+    """A string argument the laws read a path through names an element, whose values the laws read and change."""
     assert _prepare().equations_ == {'ball.x': '-1'}
     with pytest.raises(RoleError, match="binds the role 'target' to 'nowhere'"):
         _prepare(target='nowhere')
 
 
-def test_optional_role_may_bind_nothing():
-    """`Role | None` declares a role that may be `None`, and a role bound to a path still checks the path."""
+def test_label_argument_the_laws_do_not_read_names_nothing():
+    """A string argument the laws read no path through, such as `source`, names no element."""
     assert _prepare(source=None).states_ == ('ball.x',)
-    with pytest.raises(RoleError, match="binds the role 'source' to 'nowhere'"):
-        _prepare(source='nowhere')
+    assert _prepare(source='nowhere').states_ == ('ball.x',)
 
 
-def test_role_with_words_accepts_these_domains():
-    """`Annotated[Role, 'boolean']` declares a role that accepts boolean states only."""
+def test_label_argument_with_words_accepts_these_domains():
+    """`Annotated[str, 'boolean']` names an element whose read values are boolean only."""
     assert _prepare(Element('lamp', constants={'level': True}), switch='lamp').states_ == ('ball.x',)
     with pytest.raises(RoleElementError, match="accepts the domains boolean, but the element 'lamp'"):
         _prepare(Element('lamp', constants={'level': 0.5}), switch='lamp')
 
 
 def test_tuple_of_roles_declares_a_role_that_binds_several_elements():
-    """`tuple[Role, ...]` declares an argument that names several elements."""
+    """`tuple[str, ...]` declares an argument that names several elements."""
     a, b = Element('a', constants={'x': 2.0}), Element('b', constants={'x': 3.0})
     assert _prepare(a, b, inputs=('a', 'b')).equations_ == {'ball.x': 'a.x + b.x'}
 
@@ -380,7 +379,7 @@ class OrderElement(Element):
 class RelaxationInteraction(Interaction):
     """Relaxation `Q' = -Q (tr(Q^2) - S^2)` of an order tensor towards the order `S`."""
 
-    def __init__(self, label: str, *, target: Role, S: float = 1.0) -> None:
+    def __init__(self, label: str, *, target: str, S: float = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.S = S

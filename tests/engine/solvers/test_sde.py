@@ -14,7 +14,7 @@ from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
 from skcomplex.engine.solvers import SDESolver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role, Step, WienerProcess
+from skcomplex.types import Step, WienerProcess
 
 from ...conftest import _horizon
 
@@ -37,7 +37,7 @@ def _gbm(*, price: float = 1.0, mu: float = 0.05, sigma: float = 0.2, backend: B
 class DriveInteraction(Interaction):
     """Unit noise on two elements from the two processes of Wiener processes."""
 
-    def __init__(self, label: str, *, first: Role, second: Role, noise: WienerProcess) -> None:
+    def __init__(self, label: str, *, first: str, second: str, noise: WienerProcess) -> None:
         super().__init__(label)
         self.first = first
         self.second = second

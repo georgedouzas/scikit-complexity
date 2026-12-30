@@ -28,7 +28,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import AnyArray, Observable, Role
+from skcomplex.types import AnyArray, Observable
 
 MOVES = ((-1, 0), (0, 1), (1, 0), (0, -1))
 
@@ -99,7 +99,7 @@ class LangtonsAntInteraction(Interaction):
             The ant whose states `row`, `column`, `heading`, and `colors` the move changes.
     """
 
-    def __init__(self, label: str, *, target: Role = 'ant') -> None:
+    def __init__(self, label: str, *, target: str = 'ant') -> None:
         super().__init__(label)
         self.target = target
 

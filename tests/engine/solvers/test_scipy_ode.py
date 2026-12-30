@@ -24,7 +24,7 @@ from skcomplex.engine.problems import RunState
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver, ScipyODESolver, SplitSolver, _scipy_ode
 from skcomplex.errors import SolverError, ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role, Step
+from skcomplex.types import Step
 
 from ...conftest import _horizon
 
@@ -198,7 +198,7 @@ class ExplosionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -469,7 +469,7 @@ class LevelInteraction(Interaction):
         self,
         label: str,
         *,
-        line: Role,
+        line: str,
         level: float = 0.0,
     ) -> None:
         super().__init__(label)

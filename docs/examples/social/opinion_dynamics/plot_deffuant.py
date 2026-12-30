@@ -31,7 +31,7 @@ from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import calibrate
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 
 class DiscussantView(AgentViewProtocol, Protocol):
@@ -103,7 +103,7 @@ class EncountersInteraction(RandomPairsInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         phase: str = '',
         steepness: float | None = None,
         confidence: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,

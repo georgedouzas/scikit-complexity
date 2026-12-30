@@ -32,7 +32,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 SDE_SOLVER = SDESolver(dt=0.01)
 
@@ -69,7 +69,7 @@ class SpeckleFieldInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         strength: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         centers: tuple[tuple[float, float], ...] = (),
         intensities: tuple[float, ...] = (),

@@ -35,7 +35,7 @@ from skcomplex.engine.solvers import (
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 SHAPES = ('triangle', 'carpet')
 
@@ -58,7 +58,7 @@ class SierpinskiInteraction(Interaction):
             The shape is unknown.
     """
 
-    def __init__(self, label: str, *, target: Role, shape: str = 'triangle') -> None:
+    def __init__(self, label: str, *, target: str, shape: str = 'triangle') -> None:
         super().__init__(label)
         self.target = target
         self.shape = shape

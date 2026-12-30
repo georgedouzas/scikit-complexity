@@ -173,11 +173,10 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class AveragingInteraction(Interaction):
-    def __init__(self, label, *, target: Role = 'people'):
+    def __init__(self, label, *, target: str = 'people'):
         super().__init__(label)
         self.target = target
 

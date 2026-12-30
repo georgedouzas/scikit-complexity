@@ -38,7 +38,7 @@ from skcomplex.engine.solvers import RungeKuttaSolver
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import sweep
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Period, Role
+from skcomplex.types import Period
 
 from ....conftest import _horizon
 
@@ -138,7 +138,7 @@ def test_count_reduces_values():
 class ReducingInteraction(Interaction):
     """Interaction that updates the value `out` of every member to a reduction of the neighbours' `w`."""
 
-    def __init__(self, label: str, *, target: Role, over: object = None, reduce: str = 'sum') -> None:
+    def __init__(self, label: str, *, target: str, over: object = None, reduce: str = 'sum') -> None:
         super().__init__(label)
         self.target = target
         self.over = over
@@ -378,7 +378,7 @@ def test_interaction_reduces_over_the_neighbours_of_its_group():
     class BondExchangeInteraction(Interaction):
         """Diffusion interaction."""
 
-        def __init__(self, label: str, *, target: Role) -> None:
+        def __init__(self, label: str, *, target: str) -> None:
             super().__init__(label)
             self.target = target
 
@@ -579,7 +579,7 @@ def test_vicsek_agrees_across_backends():
 class PairwiseInteraction(Interaction):
     """Rate of every member given by a reduction over its group that reads the member and the other member."""
 
-    def __init__(self, label: str, *, group: Role, reduction: Callable[[SimpleNamespace], object]) -> None:
+    def __init__(self, label: str, *, group: str, reduction: Callable[[SimpleNamespace], object]) -> None:
         super().__init__(label)
         self.group = group
         self.reduction = reduction
@@ -769,7 +769,7 @@ def test_minimum_takes_at_least_one_expression():
 class AroundInteraction(Interaction):
     """Interaction whose rate of `x` of every member is a reduction over the hyperedges around it."""
 
-    def __init__(self, label: str, *, target: Role, term: str = 'triad') -> None:
+    def __init__(self, label: str, *, target: str, term: str = 'triad') -> None:
         super().__init__(label)
         self.target = target
         self.term = term
@@ -904,7 +904,7 @@ def test_hyperedges_over_a_neighbourhood_needs_a_size_and_a_metric_neighbourhood
 class NeighbourSetInteraction(Interaction):
     """Interaction whose rate of `w` of every member is a reduction over its neighbour hyperedges."""
 
-    def __init__(self, label: str, *, target: Role, term: str = 'flank', radius: float = 1.5) -> None:
+    def __init__(self, label: str, *, target: str, term: str = 'flank', radius: float = 1.5) -> None:
         super().__init__(label)
         self.target = target
         self.term = term
@@ -1027,7 +1027,7 @@ def test_validate_reports_neighbour_hyperedges_on_the_jax_backend():
 class LogPartitionInteraction(Interaction):
     """Interaction that equates a state to the log-sum-exp of a group of energies."""
 
-    def __init__(self, label: str, *, target: Role, energies: Role) -> None:
+    def __init__(self, label: str, *, target: str, energies: str) -> None:
         super().__init__(label)
         self.target = target
         self.energies = energies
@@ -1067,8 +1067,8 @@ class BoltzmannInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        levels: Role,
+        target: str,
+        levels: str,
         n_spins: float = 20.0,
         temperature: float = 1.0,
     ) -> None:

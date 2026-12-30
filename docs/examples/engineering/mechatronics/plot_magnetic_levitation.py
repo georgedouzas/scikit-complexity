@@ -28,7 +28,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 IMPULSE_PERIOD = 4.0
 
@@ -69,7 +69,7 @@ class DampingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         b: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)

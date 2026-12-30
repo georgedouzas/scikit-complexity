@@ -30,7 +30,7 @@ from skcomplex.engine.runtime import ConservationObserver
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Quantity, Role
+from skcomplex.types import Observable, Quantity
 
 STOCKS = frozenset({'population', 'uncollected', 'recycled', 'composted', 'landfill', 'dumped', 'collection_capacity'})
 
@@ -112,7 +112,7 @@ class WasteSystemInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         growth_rate: object = 0.02,
         per_capita: Annotated[object, RealSet.closed_open(0, oo)] = 0.2,
         collection_time: Annotated[object, RealSet.open(0, oo)] = 0.05,

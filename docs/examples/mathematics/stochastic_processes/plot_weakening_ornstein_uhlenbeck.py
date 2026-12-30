@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class WeakeningParticleElement(Element):
@@ -83,7 +83,7 @@ class WeakeningForceInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'particles',
+        target: str = 'particles',
         k: float = 1.0,
         ell: float = 1.0,
         D: float = 0.25,

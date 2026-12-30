@@ -16,7 +16,6 @@ from skcomplex.components.spaces import BaseSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 STEPS = ('neighbor', 'gaussian', 'levy', 'best')
 SCHEDULES = ('sequential', 'random-sequential', 'member')
@@ -132,7 +131,7 @@ class MovementInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         step: Step = 'neighbor',
         probability: Annotated[float, RealSet.closed(0, 1)] = 1.0,
         rate: float | None = None,

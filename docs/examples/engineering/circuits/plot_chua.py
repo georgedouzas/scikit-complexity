@@ -43,7 +43,7 @@ from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver, ScipyODESolve
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 CHUA_NONLINEARITIES = ('piecewise-linear', 'sine')
 
@@ -78,7 +78,7 @@ class ChuaInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         alpha: Annotated[float, RealSet.open(0, oo)] = 15.6,
         beta: Annotated[float, RealSet.open(0, oo)] = 28.0,
         m0: float = -8 / 7,
@@ -154,7 +154,7 @@ class MultiscrollChuaInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         alpha: Annotated[float, RealSet.open(0, oo)] = 10.82,
         beta: Annotated[float, RealSet.open(0, oo)] = 14.286,
         a: Annotated[float, RealSet.open(0, oo)] = 1.3,

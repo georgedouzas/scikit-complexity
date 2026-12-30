@@ -34,7 +34,7 @@ from skcomplex.engine.solvers import (
 from skcomplex.enums import FormKind, OrderKind
 from skcomplex.errors import BackendWarning, SolverError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Call, Role, Step
+from skcomplex.types import Call, Step
 
 from ...conftest import BodyElement, _sir
 
@@ -117,8 +117,8 @@ class LennardJonesInteraction(Interaction):
         self,
         label: str,
         *,
-        first: Role,
-        second: Role,
+        first: str,
+        second: str,
         cutoff: float = 1.0,
         epsilon: Annotated[float, RealSet.open(0, oo)] = 1.0,
         sigma: Annotated[float, RealSet.open(0, oo)] = 1.0,
@@ -159,7 +159,7 @@ class CompiledGrowthInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         r: float = 1.0,
     ) -> None:
         super().__init__(label)
@@ -185,7 +185,7 @@ class PythonGrowthInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -210,7 +210,7 @@ class HalvingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -229,7 +229,7 @@ class VolatilityInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -251,7 +251,7 @@ class DecayInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -462,7 +462,7 @@ def test_rk4_matches_exponential(backend, numba_backend):
             self,
             label: str,
             *,
-            target: Role,
+            target: str,
         ) -> None:
             super().__init__(label)
             self.target = target

@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Observable, PerMember, Role, check_random_state
+from skcomplex.types import Observable, PerMember, check_random_state
 
 
 class AdaptiveTraderView(AgentViewProtocol, Protocol):
@@ -120,8 +120,8 @@ class AdaptiveAuctionInteraction(PolicyRuleInteraction[SystemView]):
         label: str,
         *,
         phase: str = '',
-        buyers: Role,
-        sellers: Role,
+        buyers: str,
+        sellers: str,
         step: Annotated[float, RealSet.open(0, oo)] = 1.0,
         unlimited: bool = False,
         value: Annotated[npt.ArrayLike, PerMember('buyers'), RealSet.closed_open(0, oo)] = 0.0,

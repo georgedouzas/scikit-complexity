@@ -16,7 +16,6 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import bilinear, collision_integral
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 OUTCOMES = ('conservative', 'destructive', 'proliferative')
 
@@ -93,8 +92,8 @@ class EncounterInteraction(Interaction):
         self,
         label: str,
         *,
-        candidate: Role,
-        field: Role | None = None,
+        candidate: str,
+        field: str | None = None,
         rate: Callable[[SimpleNamespace], object] | None = None,
         kernel: Callable[[SimpleNamespace], object] | None = None,
         outcome: str = 'conservative',

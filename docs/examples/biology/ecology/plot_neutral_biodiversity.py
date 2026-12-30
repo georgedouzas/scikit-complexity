@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import AnyArray, Observable, Role, check_random_state
+from skcomplex.types import AnyArray, Observable, check_random_state
 
 
 class OrganismElement(Element):
@@ -90,7 +90,7 @@ class NeutralReplacementInteraction(EvolutionInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         mutation: Annotated[float, RealSet.closed(0, 1)] = 0.01,
     ) -> None:
         super().__init__(

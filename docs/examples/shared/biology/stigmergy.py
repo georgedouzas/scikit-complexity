@@ -14,7 +14,6 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 
 class EvaporationInteraction(Interaction):
@@ -43,7 +42,7 @@ class EvaporationInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 'level',
         evaporation: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
     ) -> None:

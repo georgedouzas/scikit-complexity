@@ -17,7 +17,6 @@ from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.solvers import RungeKuttaSolver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
 
 from ...conftest import _horizon
 
@@ -58,7 +57,7 @@ class ExchangeInteraction(Interaction):
         self,
         label: str,
         *,
-        population: Role,
+        population: str,
         eta: float = 1.0,
         table: np.ndarray | None = None,
     ) -> None:
@@ -88,7 +87,7 @@ class ExchangeInteraction(Interaction):
 class RedistributionInteraction(Interaction):
     """Linear redistribution of a population from its first class to its second at rate one."""
 
-    def __init__(self, label: str, *, population: Role) -> None:
+    def __init__(self, label: str, *, population: str) -> None:
         super().__init__(label)
         self.population = population
 
@@ -112,8 +111,8 @@ class GrowthInteraction(Interaction):
         self,
         label: str,
         *,
-        population: Role,
-        field: Role,
+        population: str,
+        field: str,
         mu: float = 0.5,
         kill: float = 0.0,
     ) -> None:
@@ -129,12 +128,12 @@ class GrowthInteraction(Interaction):
         s = context
         self.laws_ = [
             DynamicLaw(
-                target=s.get_value('population').x,
-                rate=bilinear(s.get_value('mu'), None, s.get_value('population').x, s.get_value('field').x),
+                target=s.get_value(self.population).x,
+                rate=bilinear(s.get_value('mu'), None, s.get_value(self.population).x, s.get_value(self.field).x),
             ),
             DynamicLaw(
-                target=s.get_value('population').x,
-                rate=bilinear(-s.get_value('kill'), None, s.get_value('population').x, s.get_value('field').x),
+                target=s.get_value(self.population).x,
+                rate=bilinear(-s.get_value('kill'), None, s.get_value(self.population).x, s.get_value(self.field).x),
             ),
         ]
 
@@ -230,7 +229,7 @@ def test_constant_in_transition_table_is_evaluated():
             self,
             label: str,
             *,
-            population: Role,
+            population: str,
             q: float = 0.25,
         ) -> None:
             super().__init__(label)

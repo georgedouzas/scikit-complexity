@@ -29,7 +29,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Period, PerMember, Role, check_random_state
+from skcomplex.types import Array, Observable, Period, PerMember, check_random_state
 
 
 class TransportedCouplingInteraction(Interaction):
@@ -63,7 +63,7 @@ class TransportedCouplingInteraction(Interaction):
         label: str,
         *,
         group: str,
-        links: Role,
+        links: str,
         K: float = 1.0,
         space: CellSpace | None = None,
         A: Annotated[npt.ArrayLike, PerMember('links')] = 0.0,

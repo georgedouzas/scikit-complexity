@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class StandElement(Element):
@@ -96,9 +96,9 @@ class PioneerGrowthInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        intermediate: Role,
-        climax: Role,
+        target: str,
+        intermediate: str,
+        climax: str,
         half_time: Annotated[float, RealSet.open(0, oo)] = 3.65,
         w_intermediate: Annotated[float, RealSet.closed_open(0, oo)] = 0.32,
         w_climax: Annotated[float, RealSet.closed_open(0, oo)] = 0.68,
@@ -206,9 +206,9 @@ class SuccessionalGrowthInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        first: Role,
-        second: Role,
+        target: str,
+        first: str,
+        second: str,
         g: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
         w_first: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         w_second: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,

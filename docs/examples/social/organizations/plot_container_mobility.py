@@ -29,7 +29,7 @@ from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Array, Observable, Role
+from skcomplex.types import Array, Observable
 
 
 class ContainerMobilityInteraction(Interaction):
@@ -74,7 +74,7 @@ class ContainerMobilityInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         levels: Annotated[int, NN] = 3,
         side: Annotated[int, NN] = 4,
         travel: Sequence[float] = (0.6, 0.3, 0.1),

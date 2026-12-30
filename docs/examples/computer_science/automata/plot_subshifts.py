@@ -24,7 +24,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, LatticeSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, Subshift
+from skcomplex.types import Array, Observable, Subshift
 
 GOLDEN_MEAN = Subshift(Neighborhood('lattice', {'offsets': ((0,), (1,))}), ((1, 1),))
 FLIP_PROBABILITY = 0.5
@@ -72,7 +72,7 @@ class GoldenMeanMoveInteraction(Interaction):
             The cells whose state `alive` the flips change.
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells') -> None:
+    def __init__(self, label: str, *, target: str = 'cells') -> None:
         super().__init__(label)
         self.target = target
 

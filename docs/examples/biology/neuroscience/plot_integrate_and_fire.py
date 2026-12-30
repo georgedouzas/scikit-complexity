@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class LeakyIntegrateAndFireElement(Element):
@@ -76,7 +76,7 @@ class LeakyIntegrateAndFireInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         rest: float = -65.0,
         resistance: Annotated[float, RealSet.open(0, oo)] = 10.0,
         tau: Annotated[float, RealSet.open(0, oo)] = 10.0,

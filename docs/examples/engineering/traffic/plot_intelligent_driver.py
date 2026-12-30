@@ -33,7 +33,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class IntelligentDriverInteraction(Interaction):
@@ -79,7 +79,7 @@ class IntelligentDriverInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         v0: Annotated[float, RealSet.open(0, oo)] = 30.0,
         T: Annotated[float, RealSet.closed_open(0, oo)] = 1.5,
         a: Annotated[float, RealSet.open(0, oo)] = 1.0,
@@ -347,8 +347,8 @@ class _PerCarDriverInteraction(Interaction):
         self,
         label: str,
         *,
-        leader: Role,
-        follower: Role,
+        leader: str,
+        follower: str,
         v0=30.0,
         T=1.5,
         a=1.0,

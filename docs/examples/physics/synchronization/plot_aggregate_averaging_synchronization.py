@@ -26,7 +26,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 MAPS = ('logistic', 'bernoulli')
 
@@ -91,8 +91,8 @@ class AggregateAveragingInteraction(Interaction):
         self,
         label: str,
         *,
-        source: Role,
-        target: Role,
+        source: str,
+        target: str,
         r: Annotated[float, RealSet.closed_open(0, oo)] = 4.0,
         kappa: Annotated[float, RealSet.closed_open(0, oo)] = 0.4,
         kind: str = 'logistic',

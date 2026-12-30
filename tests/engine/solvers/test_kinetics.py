@@ -17,7 +17,6 @@ from skcomplex.engine.solvers import KineticSolver
 from skcomplex.errors import SolverError, TagError
 from skcomplex.experiments import ensemble
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
 
 from ...conftest import _horizon
 
@@ -57,7 +56,7 @@ class ExchangeInteraction(Interaction):
         self,
         label: str,
         *,
-        population: Role,
+        population: str,
         eta: float = 1.0,
     ) -> None:
         super().__init__(label)
@@ -79,8 +78,8 @@ class TurnoverInteraction(Interaction):
         self,
         label: str,
         *,
-        population: Role,
-        field: Role,
+        population: str,
+        field: str,
     ) -> None:
         super().__init__(label)
         self.population = population
@@ -109,7 +108,7 @@ class DecayInteraction(Interaction):
         self,
         label: str,
         *,
-        population: Role,
+        population: str,
     ) -> None:
         super().__init__(label)
         self.population = population
@@ -117,7 +116,9 @@ class DecayInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.get_value('population').x, rate=-context.get_value('population').x)]
+        self.laws_ = [
+            DynamicLaw(target=context.get_value(self.population).x, rate=-context.get_value(self.population).x),
+        ]
 
 
 def _profile():

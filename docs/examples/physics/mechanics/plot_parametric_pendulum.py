@@ -29,7 +29,7 @@ from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element
-from skcomplex.types import Observable, Period, Role
+from skcomplex.types import Observable, Period
 
 DIRECTIONS = ('vertical', 'horizontal')
 
@@ -107,7 +107,7 @@ class ParametricPendulumInteraction(LagrangianInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         g: Annotated[float, RealSet.open(0, oo)] = 9.81,
         epsilon: float = 0.2,
         Omega: Annotated[float, RealSet.closed_open(0, oo)] = 2 * math.sqrt(9.81),

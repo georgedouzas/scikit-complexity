@@ -29,7 +29,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Call, Observable, Role, check_random_state
+from skcomplex.types import Array, Call, Observable, check_random_state
 
 
 class VesselSegmentElement(Element):
@@ -96,7 +96,7 @@ class FlowAdaptationInteraction(Interaction):
         self,
         label: str,
         *,
-        vessels: Role,
+        vessels: str,
         edges: Sequence[tuple[int, int]] = (),
         h: Sequence[float] = (),
         alpha1: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,

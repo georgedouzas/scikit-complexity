@@ -24,7 +24,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class LorenzElement(Element):
@@ -89,7 +89,7 @@ class LorenzInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'lorenz',
+        target: str = 'lorenz',
         sigma: float = 10.0,
         rho: float = 28.0,
         beta: float = 8 / 3,

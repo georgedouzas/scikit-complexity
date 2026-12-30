@@ -28,7 +28,7 @@ from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 PATHWAY_ALPHA = (2.0, 1.0, 1.0)
 
@@ -87,7 +87,7 @@ class GeneralizedMassActionInteraction(Interaction):
         self,
         label: str,
         *,
-        species: tuple[Role, ...],
+        species: tuple[str, ...],
         stoichiometry: Sequence[Sequence[float]] = ((0.0,),),
         gamma: Sequence[float] = (0.0,),
         orders: Sequence[Sequence[float]] = ((0.0,),),
@@ -203,7 +203,7 @@ class SSystemInteraction(GeneralizedMassActionInteraction):
         self,
         label: str,
         *,
-        species: tuple[Role, ...],
+        species: tuple[str, ...],
         alpha: Sequence[float] = (),
         beta: Sequence[float] = (),
         g: Sequence[Sequence[float]] = ((0.0,),),

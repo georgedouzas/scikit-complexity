@@ -23,7 +23,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class StommelInteraction(Interaction):
@@ -53,7 +53,7 @@ class StommelInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         eta1: float = 3.0,
         eta2: float = 1.2,
         eta3: float = 0.3,

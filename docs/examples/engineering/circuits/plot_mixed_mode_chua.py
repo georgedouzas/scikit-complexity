@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 MIXED_MODE_CHUA_SOLVER = ScipyODESolver(method='Radau')
 
@@ -69,7 +69,7 @@ class MixedModeChuaInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         epsilon: Annotated[float, RealSet.open(0, oo)] = 0.01,
         a: float = 1.5,
         b: float = -1.0,

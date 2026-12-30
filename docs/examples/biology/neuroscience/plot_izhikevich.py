@@ -25,7 +25,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 PEAK = 30.0
 
@@ -73,7 +73,7 @@ class IzhikevichInteraction(Interaction):
             The input current.
     """
 
-    def __init__(self, label: str, *, target: Role, a: float = 0.02, b: float = 0.2, I: float = 10.0) -> None:
+    def __init__(self, label: str, *, target: str, a: float = 0.02, b: float = 0.2, I: float = 10.0) -> None:
         super().__init__(label)
         self.target = target
         self.a = a

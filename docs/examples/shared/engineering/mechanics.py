@@ -16,7 +16,6 @@ from sage.sets.real_set import RealSet
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 __all__: list[str] = [
     'SpringDamperInteraction',
@@ -69,7 +68,7 @@ class SpringDamperInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         coordinates: Sequence[str] = ('x1', 'x2'),
         m1: Annotated[float, RealSet.open(0, oo)] = 1.0,
         m2: Annotated[float, RealSet.open(0, oo)] = 1.0,

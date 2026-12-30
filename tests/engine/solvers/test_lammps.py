@@ -22,7 +22,7 @@ from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.solvers import BaseSolver, ExternalSolver, LammpsSolver, SymplecticSolver
 from skcomplex.errors import BackendError, SolverError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Array, PerMember, Role, Step
+from skcomplex.types import Array, PerMember, Step
 
 from ...conftest import BodyElement, _horizon, _ideal_gas, _lotka_volterra
 
@@ -64,7 +64,7 @@ def _push_laws(s: SimpleNamespace) -> list[BaseTerm]:
 class DampingInteraction(Interaction):
     """Linear drag `-gamma x'` on the velocity of the target."""
 
-    def __init__(self, label: str, *, target: Role, gamma: Annotated[float, RealSet.closed_open(0, oo)] = 0.1) -> None:
+    def __init__(self, label: str, *, target: str, gamma: Annotated[float, RealSet.closed_open(0, oo)] = 0.1) -> None:
         super().__init__(label)
         self.target = target
         self.gamma = gamma
@@ -90,7 +90,7 @@ class LangevinThermostatInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         temperature: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         gamma: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
@@ -136,8 +136,8 @@ class LennardJonesInteraction(Interaction):
         self,
         label: str,
         *,
-        first: Role,
-        second: Role,
+        first: str,
+        second: str,
         cutoff: float = 1.0,
         epsilon: Annotated[float, RealSet.open(0, oo)] = 1.0,
         sigma: Annotated[float, RealSet.open(0, oo)] = 1.0,
@@ -446,7 +446,7 @@ def test_lammps_solver_get_lepton_expression():
 class CrowdsLennardJonesInteraction(Interaction):
     """Lennard-Jones force between every pair of members of two crowds closer than the cutoff."""
 
-    def __init__(self, label: str, *, first: Role, second: Role, epsilon: float = 1.0, sigma: float = 1.0) -> None:
+    def __init__(self, label: str, *, first: str, second: str, epsilon: float = 1.0, sigma: float = 1.0) -> None:
         super().__init__(label, space=Neighborhood('radius', {'radius': CUTOFF}))
         self.first = first
         self.second = second

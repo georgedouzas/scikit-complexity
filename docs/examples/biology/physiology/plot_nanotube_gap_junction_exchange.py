@@ -36,7 +36,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 
 class ExchangingCellElement(Element):
@@ -90,7 +90,7 @@ class MetabolismInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         alpha: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         beta: Annotated[float, RealSet.open(0, oo)] = 10.0,
     ) -> None:
@@ -351,7 +351,7 @@ class _DegreeCellElement(ExchangingCellElement):
 class _PreviousExchangeInteraction(Interaction):
     """Metabolism and exchange in one law through the graph Laplacian, as before the coupling interaction."""
 
-    def __init__(self, label, *, target: Role, alpha=1.0, beta=10.0, g=0.1, xi=0.0):
+    def __init__(self, label, *, target: str, alpha=1.0, beta=10.0, g=0.1, xi=0.0):
         super().__init__(label)
         self.target = target
         self.alpha = alpha

@@ -15,7 +15,6 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 
 class PeriodicForceInteraction(Interaction):
@@ -48,7 +47,7 @@ class PeriodicForceInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         F: float = 0.0,
         omega: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         coordinates: Sequence[str] = ('x',),

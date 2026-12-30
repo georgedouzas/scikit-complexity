@@ -25,7 +25,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class MemoryWalkerElement(Element):
@@ -84,7 +84,7 @@ class MemoryStepInteraction(Interaction):
 
     _draws = True
 
-    def __init__(self, label: str, *, target: Role = 'walkers', alpha: float = 0.5, sigma: float = 1.0) -> None:
+    def __init__(self, label: str, *, target: str = 'walkers', alpha: float = 0.5, sigma: float = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.alpha = alpha

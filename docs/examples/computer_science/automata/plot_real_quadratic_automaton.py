@@ -25,7 +25,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 FORWARD = Neighborhood('lattice', {'offsets': ((0,), (1,))})
 
@@ -68,7 +68,7 @@ class QuadraticRuleInteraction(Interaction):
             The cells whose state `value` the rule changes.
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells') -> None:
+    def __init__(self, label: str, *, target: str = 'cells') -> None:
         super().__init__(label)
         self.target = target
 

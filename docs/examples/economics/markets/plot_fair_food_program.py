@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Array, Observable, PerMember, Role, check_random_state
+from skcomplex.types import Array, Observable, PerMember, check_random_state
 
 OUTSIDE, COMMITTED, MEMBER = 0, 1, 2
 
@@ -120,8 +120,8 @@ class FairFoodMarketInteraction(PolicyRuleInteraction[SystemView]):
         label: str,
         *,
         phase: str = '',
-        shops: Role,
-        farms: Role,
+        shops: str,
+        farms: str,
         pressure: Annotated[float, RealSet.closed(0, 1)] = 0.001,
         need: Annotated[npt.ArrayLike, PerMember('shops'), RealSet.closed_open(0, oo)] = 0.0,
         acres: Annotated[npt.ArrayLike, PerMember('farms'), RealSet.closed_open(0, oo)] = 0.0,

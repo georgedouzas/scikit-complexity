@@ -35,7 +35,7 @@ from skcomplex.engine.solvers import AgentView, BaseSolver, MesaSolver, SystemVi
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import AnyArray, Array, Observable, Role, check_random_state
+from skcomplex.types import AnyArray, Array, Observable, check_random_state
 
 MARKED = 2
 PHASE = 'default'
@@ -129,7 +129,7 @@ class StandardizationInteraction(ChoiceInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         K: Annotated[float, RealSet.closed_open(0, oo)] = 10.0,
         J: float = 1.0,
         H: int = 50,

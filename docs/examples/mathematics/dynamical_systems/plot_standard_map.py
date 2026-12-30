@@ -28,7 +28,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 GOLDEN_MEAN = (math.sqrt(5) - 1) / 2
 
@@ -49,7 +49,7 @@ class StandardMapInteraction(Interaction):
             The kick strength.
     """
 
-    def __init__(self, label: str, *, target: Role = 'map', K: float = 1.2) -> None:
+    def __init__(self, label: str, *, target: str = 'map', K: float = 1.2) -> None:
         super().__init__(label)
         self.target = target
         self.K = K

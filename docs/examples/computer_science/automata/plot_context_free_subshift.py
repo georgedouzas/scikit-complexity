@@ -28,7 +28,7 @@ from skcomplex.engine.solvers import BaseSolver, LatticeSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 SYMBOLS = 3
 BALANCED_BLOCK = 0.5
@@ -78,7 +78,7 @@ class ContextFreeMoveInteraction(Interaction):
             The number of cells of the ring.
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells', n_cells: int = 60) -> None:
+    def __init__(self, label: str, *, target: str = 'cells', n_cells: int = 60) -> None:
         super().__init__(label)
         self.target = target
         self.n_cells = n_cells

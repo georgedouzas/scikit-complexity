@@ -30,7 +30,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 SHAKEN_SPRING_BLOCK_SOLVER = SDESolver(dt=0.01)
 
@@ -112,7 +112,7 @@ class ShakenFrictionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         k: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         anchor: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         mu_s: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,

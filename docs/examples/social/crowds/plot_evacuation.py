@@ -34,7 +34,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, KineticSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 def crowding_table(rooms: int, speeds: int, step: int) -> tuple[npt.NDArray[np.float64], ...]:
@@ -108,8 +108,8 @@ class CrowdingInteraction(EncounterInteraction):
         self,
         label: str,
         *,
-        candidate: Role,
-        field: Role,
+        candidate: str,
+        field: str,
         rooms: Annotated[int, RealSet.open(0, oo)] = 7,
         speeds: Annotated[int, RealSet.open(0, oo)] = 3,
         crowding: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
@@ -161,8 +161,8 @@ class GuidanceInteraction(EncounterInteraction):
         self,
         label: str,
         *,
-        candidate: Role,
-        field: Role,
+        candidate: str,
+        field: str,
         rooms: Annotated[int, RealSet.open(0, oo)] = 7,
         speeds: Annotated[int, RealSet.open(0, oo)] = 3,
         recovery: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
@@ -308,8 +308,8 @@ class WalkingInteraction(EncounterInteraction):
         self,
         label: str,
         *,
-        candidate: Role,
-        field: Role,
+        candidate: str,
+        field: str,
         branching: Annotated[int, RealSet.open(0, oo)] = 2,
         depth: Annotated[int, RealSet.open(0, oo)] = 2,
         speeds: Annotated[int, RealSet.open(0, oo)] = 3,

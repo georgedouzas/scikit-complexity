@@ -31,7 +31,7 @@ from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Observable, PerMember, Role
+from skcomplex.types import Observable, PerMember
 
 
 class MoleculeElement(Element):
@@ -92,7 +92,7 @@ class CatalysisInteraction(ReplicatorInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         omega: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         topology: Sequence[Sequence[float]] = ((0.0, 1.0), (1.0, 0.0)),
         growth: Annotated[npt.ArrayLike, PerMember('target')] = 0.0,

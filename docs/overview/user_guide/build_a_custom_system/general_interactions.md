@@ -158,11 +158,10 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Swing(Interaction):
-    def __init__(self, label, *, target: Role = 'bob'):
+    def __init__(self, label, *, target: str = 'bob'):
         super().__init__(label)
         self.target = target
 
@@ -193,11 +192,10 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import SymplecticSolver
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Gravity(Interaction):
-    def __init__(self, label, *, target: Role = 'planet'):
+    def __init__(self, label, *, target: str = 'planet'):
         super().__init__(label)
         self.target = target
 
@@ -764,11 +762,10 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Step(Interaction):
-    def __init__(self, label, *, target: Role = 'walkers'):
+    def __init__(self, label, *, target: str = 'walkers'):
         super().__init__(label)
         self.target = target
 
@@ -851,11 +848,10 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Pipe(Interaction):
-    def __init__(self, label, *, upper: Role = 'upper', lower: Role = 'lower', k=0.5):
+    def __init__(self, label, *, upper: str = 'upper', lower: str = 'lower', k=0.5):
         super().__init__(label)
         self.upper = upper
         self.lower = lower
@@ -902,11 +898,10 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, shift_member
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Hops(Interaction):
-    def __init__(self, label, *, target: Role = 'ring', p=0.5):
+    def __init__(self, label, *, target: str = 'ring', p=0.5):
         super().__init__(label)
         self.target = target
         self.p = p

@@ -28,7 +28,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import LabelError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class WheelLoadInteraction(Interaction):
@@ -69,7 +69,7 @@ class WheelLoadInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 'z',
         mass: str = 'pad.m1',
         F: Annotated[float, RealSet.closed_open(0, oo)] = 1000.0,
@@ -143,7 +143,7 @@ class BallastInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 'zs',
         mass: str = 'pad.m2',
         ks: Annotated[float, RealSet.closed_open(0, oo)] = 1500.0,

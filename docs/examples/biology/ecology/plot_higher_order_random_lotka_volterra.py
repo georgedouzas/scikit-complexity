@@ -36,7 +36,7 @@ from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.experiments import sweep
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 
 class TripletInteraction(Interaction):
@@ -67,7 +67,7 @@ class TripletInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         a: object = 0.0,
         state: str = 'x',
     ) -> None:

@@ -18,11 +18,10 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Conduction(Interaction):
-    def __init__(self, label, *, target: Role = 'rod', D=1.0):
+    def __init__(self, label, *, target: str = 'rod', D=1.0):
         super().__init__(label)
         self.target = target
         self.D = D
@@ -104,11 +103,10 @@ from skcomplex.components.laws.utils import divergence, laplacian
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.solvers import SplitSolver
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Front(Interaction):
-    def __init__(self, label, *, target: Role = 'line'):
+    def __init__(self, label, *, target: str = 'line'):
         super().__init__(label)
         self.target = target
 

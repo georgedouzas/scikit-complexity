@@ -32,7 +32,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role
+from skcomplex.types import Array, Observable
 
 BINARY = FiniteEnumeratedSet([0, 1])
 
@@ -155,7 +155,7 @@ class TumourGrowthInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         p0: Annotated[float, RealSet.closed(0, 1)] = 0.03,
         dmax: Annotated[float, RealSet.open(0, oo)] = 2.0,
         g_age1: Annotated[float, RealSet.closed_open(0, oo)] = 20.0,

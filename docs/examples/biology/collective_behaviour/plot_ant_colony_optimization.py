@@ -34,7 +34,7 @@ from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 CUTS = 2
 
@@ -146,7 +146,7 @@ class ColonySearchInteraction(Interaction):
         self,
         label: str,
         *,
-        segments: Role,
+        segments: str,
         edges: Sequence[tuple[int, int]] = (),
         lengths: Sequence[float] = (),
         start: int = 0,

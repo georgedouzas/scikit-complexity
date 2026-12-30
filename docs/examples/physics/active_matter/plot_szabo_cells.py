@@ -33,7 +33,7 @@ from skcomplex.engine.backends import BaseBackend, NumbaBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Period, Role, check_random_state
+from skcomplex.types import Observable, Period, check_random_state
 
 SOFTENING = 1e-12
 
@@ -123,7 +123,7 @@ class CellMotilityInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         v0: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         mu: Annotated[float, RealSet.open(0, oo)] = 1.0,
         tau: Annotated[float, RealSet.open(0, oo)] = 1.0,

@@ -14,7 +14,6 @@ from skcomplex.components.spaces import NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
 
 BACKENDS = pytest.mark.parametrize('backend', [NumpyBackend(), NumbaBackend()], ids=['numpy', 'numba'])
 SEEDS = pytest.mark.parametrize('seed', [0, 1, 2])
@@ -27,8 +26,8 @@ class ComponentsInteraction(Interaction):
         self,
         label: str,
         *,
-        nodes: Role,
-        links: Role,
+        nodes: str,
+        links: str,
         reduce: str = 'label',
         sites: bool = False,
     ) -> None:

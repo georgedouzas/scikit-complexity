@@ -28,7 +28,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 OUTSIDE = -1.0
 GAP_CAP = 10
@@ -59,7 +59,7 @@ class GapShiftInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'cells',
+        target: str = 'cells',
         hazards: Sequence[float] = (1.0,),
         n_cells: int = 120,
     ) -> None:

@@ -17,7 +17,6 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Species(Element):
@@ -27,7 +26,7 @@ class Species(Element):
 
 
 class Birth(Interaction):
-    def __init__(self, label, *, target: Role, rate: Annotated[float, RealSet.closed_open(0, oo)] = 0.5):
+    def __init__(self, label, *, target: str, rate: Annotated[float, RealSet.closed_open(0, oo)] = 0.5):
         super().__init__(label)
         self.target = target
         self.rate = rate
@@ -46,8 +45,8 @@ deer.n, clone(birth).rate
 The deer start at 40.0, and the clone of the births keeps the rate 0.2. Elements, interactions, and systems all derive
 from `BaseComponent`, which is a scikit-learn estimator, so `get_params`, `set_params`, `clone`, and `repr` work on
 each of them. The constructor takes the label first and every other argument by keyword, and it stores each argument
-unchanged under its own name. An argument typed `Role` is a role, and it has no default unless the element it names is
-fixed. `_prepare(s)` calls the method of its parent first and then sets `laws_`.
+unchanged under its own name. An argument that holds the label of an element is a plain string, and it has no default
+unless the element it names is fixed. `_prepare(s)` calls the method of its parent first and then sets `laws_`.
 
 The type hint or the start value gives the kind of a value. A `float` is real, an `int` an integer, a `bool` a boolean,
 and a `str` a category. `Annotated` adds the allowed values where they matter, as a Sage set such as
@@ -108,7 +107,7 @@ them by name, such as `s.get_value('bank.pension')`.
 
 ```python continuation
 class Interest(Interaction):
-    def __init__(self, label, *, target: Role, names=('savings', 'pension'), rate=0.05):
+    def __init__(self, label, *, target: str, names=('savings', 'pension'), rate=0.05):
         super().__init__(label)
         self.target = target
         self.names = names
@@ -176,11 +175,10 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Cull(Interaction):
-    def __init__(self, label, *, target: Role):
+    def __init__(self, label, *, target: str):
         super().__init__(label)
         self.target = target
 
@@ -215,11 +213,10 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.types import Call
 from skcomplex.components.laws.utils import reduction
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Ranching(Interaction):
-    def __init__(self, label, *, target: Role, rate=0.5):
+    def __init__(self, label, *, target: str, rate=0.5):
         super().__init__(label)
         self.target = target
         self.rate = rate
@@ -278,7 +275,7 @@ adds a normal step to its position on every step of discrete time, which its `up
 
 ```python continuation
 class Walk(Interaction):
-    def __init__(self, label, *, target: Role):
+    def __init__(self, label, *, target: str):
         super().__init__(label)
         self.target = target
 
@@ -310,7 +307,7 @@ given with `n_members=3`, either grow on their own or trade cattle until each ho
 
 ```python continuation
 class Trading(Interaction):
-    def __init__(self, label, *, target: Role, rate=0.5, even_out=False):
+    def __init__(self, label, *, target: str, rate=0.5, even_out=False):
         super().__init__(label)
         self.target = target
         self.rate = rate
@@ -340,7 +337,7 @@ division doubles a colony of cells.
 
 ```python continuation
 class Division(Interaction):
-    def __init__(self, label, *, target: Role, rate=0.5):
+    def __init__(self, label, *, target: str, rate=0.5):
         super().__init__(label)
         self.target = target
         self.rate = rate
@@ -404,11 +401,10 @@ from sage.all__sagemath_symbolics import RealSet
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
-from skcomplex.types import Role
 
 
 class Crowding(Interaction):
-    def __init__(self, label, *, target: Role, capacity: Annotated[float, RealSet.open(0, oo)] = 100.0):
+    def __init__(self, label, *, target: str, capacity: Annotated[float, RealSet.open(0, oo)] = 100.0):
         super().__init__(label)
         self.target = target
         self.capacity = capacity
@@ -493,11 +489,10 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Rotation(Interaction):
-    def __init__(self, label, *, target: Role, omega=2.0):
+    def __init__(self, label, *, target: str, omega=2.0):
         super().__init__(label)
         self.target = target
         self.omega = omega
@@ -536,11 +531,10 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import StaticLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Spring(Interaction):
-    def __init__(self, label, *, target: Role, k=4.0, b=1.0):
+    def __init__(self, label, *, target: str, k=4.0, b=1.0):
         super().__init__(label)
         self.target = target
         self.k = k

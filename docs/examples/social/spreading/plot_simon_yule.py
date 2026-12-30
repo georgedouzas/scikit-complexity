@@ -30,7 +30,7 @@ from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class GrowingWordView(AgentViewProtocol, Protocol):
@@ -93,7 +93,7 @@ class WritingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         words_per_step: int = 100,
         innovation: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
     ) -> None:

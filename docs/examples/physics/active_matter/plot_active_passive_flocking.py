@@ -39,7 +39,7 @@ from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Array, Observable, PerMember, Role, check_random_state
+from skcomplex.types import Array, Observable, PerMember, check_random_state
 
 SOFTENING = 1e-12
 
@@ -112,7 +112,7 @@ class SoftRepulsionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         epsilon: Annotated[float, RealSet.closed_open(0, oo)] = 100.0,
         exponent: Annotated[float, RealSet.closed_open(0, oo)] = 2.5,
         radius: Annotated[float, RealSet.open(0, oo)] = 1.0,
@@ -185,7 +185,7 @@ class TargetSpeedInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         mu: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 10.0,
         v0: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 0.02,
         eta: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 0.0,
@@ -239,7 +239,7 @@ class VelocityFlockingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         alpha: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
         reach: float = 0.1,
     ) -> None:

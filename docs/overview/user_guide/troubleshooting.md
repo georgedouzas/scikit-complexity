@@ -349,7 +349,6 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.errors import ParamError
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 def get_next(*window, **settings):
@@ -359,7 +358,7 @@ def get_next(*window, **settings):
 
 
 class NilpotentRule(Interaction):
-    def __init__(self, label, *, target: Role = 'cells', n=4):
+    def __init__(self, label, *, target: str = 'cells', n=4):
         super().__init__(label)
         self.target = target
         self.n = n
@@ -416,11 +415,10 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.errors import ConstantShapeError
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Coupling(Interaction):
-    def __init__(self, label, *, target: Role = 'nodes', a=1.0):
+    def __init__(self, label, *, target: str = 'nodes', a=1.0):
         super().__init__(label)
         self.target = target
         self.a = a
@@ -490,11 +488,10 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import RoleError
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Hunting(Interaction):
-    def __init__(self, label, *, target: Role = 'hares', source: Role = 'lynx'):
+    def __init__(self, label, *, target: str = 'hares', source: str = 'lynx'):
         super().__init__(label)
         self.target = target
         self.source = source

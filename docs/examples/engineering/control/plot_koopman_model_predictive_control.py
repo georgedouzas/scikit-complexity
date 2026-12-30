@@ -42,7 +42,7 @@ from skcomplex.enums import FormKind
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import identify
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Call, Observable, Role, check_random_state
+from skcomplex.types import Array, Call, Observable, check_random_state
 
 DUFFING_A, DUFFING_B, DUFFING_D = 1.0, -1.0, -0.3
 DUFFING_FORCE, DUFFING_FREQUENCY = 0.5, 1.2
@@ -208,7 +208,7 @@ class PlantInteraction(Interaction):
             `'duffing'`, `'van_der_pol'`, or `'motor'`.
     """
 
-    def __init__(self, label: str, *, plant: Role, control: Role, kind: str = 'duffing') -> None:
+    def __init__(self, label: str, *, plant: str, control: str, kind: str = 'duffing') -> None:
         super().__init__(label)
         self.plant = plant
         self.control = control
@@ -341,8 +341,8 @@ class PredictiveControlInteraction(Interaction):
         self,
         label: str,
         *,
-        control: Role,
-        plant: Role,
+        control: str,
+        plant: str,
         policy: Callable[[float, float, float], float] | None = None,
     ) -> None:
         super().__init__(label)

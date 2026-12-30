@@ -21,7 +21,7 @@ from shared.general.reactions import ReactionInteraction, ReactionNetworkSystem,
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.errors import ValidationError
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 
 class CubicAutocatalysisInteraction(ReactionInteraction):
@@ -62,7 +62,7 @@ class CubicAutocatalysisInteraction(ReactionInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         substrate: str = 'u',
         autocatalyst: str = 'v',
         k: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,

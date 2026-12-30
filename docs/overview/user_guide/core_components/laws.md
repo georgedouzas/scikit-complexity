@@ -153,11 +153,10 @@ first. The fix is `float(np.float64(0.5)) * vector([-y, x])`.
 A field names a rate in an interaction class of its own, such as the recovery of an epidemic.
 
 ```python continuation
-from skcomplex.types import Role
 
 
 class RecoveryInteraction(Interaction):
-    def __init__(self, label, *, infected: Role, gamma: float = 0.1):
+    def __init__(self, label, *, infected: str, gamma: float = 0.1):
         super().__init__(label)
         self.infected = infected
         self.gamma = gamma
@@ -434,11 +433,10 @@ of two positional arguments gives instead the next value of one state.
 A field names the drive in an interaction class of its own, which binds the pile through a role.
 
 ```python continuation
-from skcomplex.types import Role
 
 
 class GrainDropInteraction(Interaction):
-    def __init__(self, label, *, pile: Role):
+    def __init__(self, label, *, pile: str):
         super().__init__(label)
         self.pile = pile
 
@@ -663,12 +661,11 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import fractional
-from skcomplex.types import Role
 from skcomplex.systems import System
 
 
 class AnomalousRelaxation(Interaction):
-    def __init__(self, label, *, target: Role = 'charge', k=0.8, alpha=0.5):
+    def __init__(self, label, *, target: str = 'charge', k=0.8, alpha=0.5):
         super().__init__(label)
         self.target = target
         self.k = k
@@ -1156,11 +1153,10 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import StaticLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class HangingInteraction(Interaction):
-    def __init__(self, label, *, target: Role = 'mass', k=50.0, m=2.0):
+    def __init__(self, label, *, target: str = 'mass', k=50.0, m=2.0):
         super().__init__(label)
         self.target = target
         self.k = k

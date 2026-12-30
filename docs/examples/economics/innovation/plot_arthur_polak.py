@@ -31,7 +31,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 NAND = (2, 0b0111)
 FALSE = (0, 0)
@@ -102,7 +102,7 @@ class InventionInteraction(Interaction):
         self,
         label: str,
         *,
-        technologies: Role,
+        technologies: str,
         max_components: Annotated[float, RealSet.open(0, oo)] = 12,
         max_inputs: Annotated[float, RealSet.open(0, oo)] = 3,
     ) -> None:

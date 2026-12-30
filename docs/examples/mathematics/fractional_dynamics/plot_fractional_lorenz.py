@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class FractionalLorenzInteraction(Interaction):
@@ -59,7 +59,7 @@ class FractionalLorenzInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'lorenz',
+        target: str = 'lorenz',
         order: float = 0.995,
         sigma: float = 10.0,
         rho: float = 28.0,

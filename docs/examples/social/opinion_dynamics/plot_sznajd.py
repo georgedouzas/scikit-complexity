@@ -30,7 +30,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 @runtime_checkable
@@ -96,7 +96,7 @@ class PersuasionInteraction(NeighborhoodsInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         phase: str = '',
     ) -> None:
         super().__init__(label, target=target, phase=phase)

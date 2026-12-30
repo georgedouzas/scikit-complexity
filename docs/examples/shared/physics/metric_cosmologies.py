@@ -19,7 +19,6 @@ from skcomplex.components.laws.utils import partial
 from skcomplex.engine.solvers import ScipyODESolver
 from skcomplex.errors import SpaceError, ValidationError
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 COUPLING = 8 * math.pi
 
@@ -110,7 +109,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         unknowns: str | Sequence[str] = 'x',
         space: SpacetimeSpace | None = None,
         index_pairs: Sequence[tuple[int, int]] = (),

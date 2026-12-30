@@ -14,7 +14,6 @@ from sage.all__sagemath_symbolics import Expression, oo, sqrt
 from sage.sets.real_set import RealSet
 
 from shared.engineering.traffic import OptimalVelocityInteraction, SpeedAdaptationInteraction
-from skcomplex.types import Role
 
 
 def get_ring_positions(n_cars: int, length: float, perturbation: float) -> list[float]:
@@ -71,7 +70,7 @@ class LangevinDrivingInteraction(SpeedAdaptationInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         gamma: Annotated[float, RealSet.open(0, oo)] = 3.0,
         u0: Annotated[float, RealSet.open(0, oo)] = 1.0,
         rho_max: Annotated[float, RealSet.open(0, oo)] = 1.0,

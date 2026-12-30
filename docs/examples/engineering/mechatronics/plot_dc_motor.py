@@ -35,7 +35,7 @@ from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 POSITIVE = RealSet.open(0, oo)
 
@@ -93,10 +93,10 @@ class MotorCouplingInteraction(BranchInteraction):
         self,
         label: str,
         *,
-        a: Role,
-        b: Role,
-        winding: Role,
-        rotor: Role,
+        a: str,
+        b: str,
+        winding: str,
+        rotor: str,
         k: Annotated[float, POSITIVE] = 1.0,
     ) -> None:
         super().__init__(label, a=a, b=b)
@@ -356,7 +356,7 @@ DAMPING, FORCE, OMEGA = 0.3, 0.5, 1.3
 class PendulumInteraction(Interaction):
     """Damped and driven pendulum written as an equation by hand."""
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: str) -> None:
         super().__init__(label)
         self.target = target
 
@@ -371,7 +371,7 @@ class PendulumInteraction(Interaction):
 class SpringInteraction(EulerLagrangeInteraction):
     """Spring between the angles of two elements, whose Lagrangian holds only the energy of the spring."""
 
-    def __init__(self, label: str, *, first: Role, second: Role) -> None:
+    def __init__(self, label: str, *, first: str, second: str) -> None:
         super().__init__(label, target=first, coordinates='q')
         self.first = first
         self.second = second

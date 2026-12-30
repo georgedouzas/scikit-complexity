@@ -29,7 +29,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 
 class MorsePotentialInteraction(Interaction):
@@ -66,7 +66,7 @@ class MorsePotentialInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         cutoff: Annotated[float, RealSet.open(0, oo)] = 1.0,
         C_a: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         l_a: Annotated[float, RealSet.open(0, oo)] = 2.0,
@@ -122,7 +122,7 @@ class SelfPropulsionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         alpha: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         beta: Annotated[float, RealSet.open(0, oo)] = 0.5,
     ) -> None:

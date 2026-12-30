@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 SECTORS = 3
 A_MATRIX = ((-1.0, 0.3, 0.2), (0.2, -0.8, 0.3), (0.1, 0.4, -0.6))
@@ -78,7 +78,7 @@ class PurchasingPowerInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         A: Sequence[Sequence[float]] = A_MATRIX,
         B: Sequence[Sequence[float]] = B_MATRIX,
         C: Sequence[Sequence[float]] = C_MATRIX,

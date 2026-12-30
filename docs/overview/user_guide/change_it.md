@@ -21,11 +21,10 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Growth(Interaction):
-    def __init__(self, label, *, target: Role, r=1.1):
+    def __init__(self, label, *, target: str, r=1.1):
         super().__init__(label)
         self.target = target
         self.r = r
@@ -41,7 +40,7 @@ class Growth(Interaction):
 
 
 class Predation(Interaction):
-    def __init__(self, label, *, prey: Role, predators: Role, a=0.4, b=0.1, d=0.4):
+    def __init__(self, label, *, prey: str, predators: str, a=0.4, b=0.1, d=0.4):
         super().__init__(label)
         self.prey = prey
         self.predators = predators
@@ -90,7 +89,7 @@ The param `components` takes new components, such as a growth of the prey that i
 
 ```python continuation
 class LogisticGrowth(Growth):
-    def __init__(self, label, *, target: Role, r=1.1, K=200.0):
+    def __init__(self, label, *, target: str, r=1.1, K=200.0):
         super().__init__(label, target=target, r=r)
         self.K = K
 
@@ -227,7 +226,6 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Population(Element):
@@ -237,7 +235,7 @@ class Population(Element):
 
 
 class Predation(Interaction):
-    def __init__(self, label, *, predator: Role, prey: Role, a=0.4, b=0.1):
+    def __init__(self, label, *, predator: str, prey: str, a=0.4, b=0.1):
         super().__init__(label)
         self.predator = predator
         self.prey = prey
@@ -246,7 +244,7 @@ class Predation(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        contacts = s.get_value('predator').n * s.get_value(f'{self.prey}.n')
+        contacts = s.get_value(self.predator).n * s.get_value(f'{self.prey}.n')
         self.laws_ = [
             DynamicLaw(
                 target=s.get_value(f'{self.prey}.n').diff(s.get_value('time')), rate=-s.get_value('a') * contacts

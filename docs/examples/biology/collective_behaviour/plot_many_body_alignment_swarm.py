@@ -34,7 +34,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 NEIGHBOURS = 10
 
@@ -65,7 +65,7 @@ class RayleighPropulsionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         alpha: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         beta: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
@@ -134,7 +134,7 @@ class MorseAlignmentInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         R: float = 3.0,
         C_r: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
         l_r: Annotated[float, RealSet.open(0, oo)] = 0.5,
@@ -209,7 +209,7 @@ class FlankingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         R: float = 3.0,
         kappa_v: float = 2.0,
         l_3: Annotated[float, RealSet.open(0, oo)] = 1.0,
@@ -277,7 +277,7 @@ class EncirclementInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         R: float = 3.0,
         kappa_4: float = 4.0,
         l_3: Annotated[float, RealSet.open(0, oo)] = 1.0,

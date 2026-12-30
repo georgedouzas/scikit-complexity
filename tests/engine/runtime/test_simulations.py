@@ -26,7 +26,7 @@ from skcomplex.engine.solvers._defaults import DEFAULT_SOLVERS
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ParamError, SimulationError, TagError, ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Quantity, Role, check_random_state
+from skcomplex.types import Observable, PerMember, Quantity, check_random_state
 
 from ...conftest import BodyElement, _boids, _correlated, _horizon, _ideal_gas, _ising, _sir, _summed, _weighted
 
@@ -64,7 +64,7 @@ class CobwebInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'market',
+        target: str = 'market',
         a: float = 10.0,
         b: Annotated[float, RealSet.open(0, oo)] = 2.0,
         c: float = 1.0,
@@ -325,7 +325,7 @@ def _heating(s):
 class ChainInteraction(Interaction):
     """Markov chain of two symbols whose first symbol stays with the chance `stay`."""
 
-    def __init__(self, label: str, *, target: Role = 'c', stay: float = 0.9) -> None:
+    def __init__(self, label: str, *, target: str = 'c', stay: float = 0.9) -> None:
         super().__init__(label)
         self.target = target
         self.stay = stay
@@ -719,7 +719,7 @@ class ProgressionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         step: object = 1.0,
     ) -> None:
         super().__init__(label)

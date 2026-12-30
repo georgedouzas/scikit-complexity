@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class SitnikovBodyElement(Element):
@@ -74,7 +74,7 @@ class SitnikovGravityInteraction(Interaction):
             The eccentricity of the primaries' orbits.
     """
 
-    def __init__(self, label: str, *, target: Role, e: Annotated[float, RealSet.closed_open(0, oo)] = 0.0) -> None:
+    def __init__(self, label: str, *, target: str, e: Annotated[float, RealSet.closed_open(0, oo)] = 0.0) -> None:
         super().__init__(label)
         self.target = target
         self.e = e

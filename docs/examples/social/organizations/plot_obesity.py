@@ -37,7 +37,7 @@ from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role, check_random_state
+from skcomplex.types import Observable, PerMember, check_random_state
 
 MEAL_RANGES = ((400.0, 900.0), (600.0, 1100.0), (800.0, 1500.0))
 
@@ -238,7 +238,7 @@ class DietInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         day_phase: str = 'evening',
         week_phase: str = 'week',
         activity: float = 1.55,
@@ -333,8 +333,8 @@ class MealInteraction(Interaction):
         self,
         label: str,
         *,
-        people: Role,
-        restaurants: Role,
+        people: str,
+        restaurants: str,
         reach: Annotated[float, RealSet.open(0, oo)] = 30.0,
         habit: Annotated[npt.ArrayLike, PerMember('people'), NN] = 1.0,
         kind: Annotated[npt.ArrayLike, PerMember('restaurants'), NN] = 0.0,

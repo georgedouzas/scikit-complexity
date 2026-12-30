@@ -31,7 +31,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 TIMES = ('continuous', 'discrete')
 
@@ -83,7 +83,7 @@ class PolyaDrawInteraction(Interaction):
             The number of balls of the drawn colour added after every draw.
     """
 
-    def __init__(self, label: str, *, target: Role = 'urns', added: int = 1) -> None:
+    def __init__(self, label: str, *, target: str = 'urns', added: int = 1) -> None:
         super().__init__(label)
         self.target = target
         self.added = added
@@ -119,7 +119,7 @@ class PolyaStepInteraction(Interaction):
             The number of balls of the drawn colour added after every draw.
     """
 
-    def __init__(self, label: str, *, target: Role = 'urns', added: int = 1) -> None:
+    def __init__(self, label: str, *, target: str = 'urns', added: int = 1) -> None:
         super().__init__(label)
         self.target = target
         self.added = added

@@ -3,7 +3,6 @@
 from skcomplex.components.laws import StaticLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
 
 from ...conftest import _horizon
 
@@ -11,7 +10,7 @@ from ...conftest import _horizon
 class BalanceInteraction(Interaction):
     """Two conditions on two quantities, `x + y = 3` and `x - y = 1`."""
 
-    def __init__(self, label: str, *, target: Role = 'pair') -> None:
+    def __init__(self, label: str, *, target: str = 'pair') -> None:
         super().__init__(label)
         self.target = target
 
@@ -47,7 +46,7 @@ def test_points_placed_in_a_space_with_no_laws_record_one_frame():
 class RoutingInteraction(Interaction):
     """The largest total flow over two roads of capacities 3 and 4, as a linear program."""
 
-    def __init__(self, label: str, *, routes: Role = 'flows') -> None:
+    def __init__(self, label: str, *, routes: str = 'flows') -> None:
         super().__init__(label)
         self.routes = routes
 

@@ -30,7 +30,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 OU_DRIVEN_ROSSLER_SOLVER = SDESolver(dt=0.01)
 
@@ -55,7 +55,7 @@ class OUDriveInteraction(Interaction):
             The amplitude of the noise of the control.
     """
 
-    def __init__(self, label: str, *, target: Role = 'rossler', tau: float = 50.0, rho: float = 0.5) -> None:
+    def __init__(self, label: str, *, target: str = 'rossler', tau: float = 50.0, rho: float = 0.5) -> None:
         super().__init__(label)
         self.target = target
         self.tau = tau

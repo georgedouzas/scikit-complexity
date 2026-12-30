@@ -37,7 +37,7 @@ from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, PerMember, Role, check_random_state
+from skcomplex.types import Array, Observable, PerMember, check_random_state
 
 COUZIN_LEADERSHIP_SOLVER = MesaSolver(
     phases={'turn': {'laws': ['turn'], 'activation': 'synchronous'}, 'swim': {'laws': ['swim']}},
@@ -157,7 +157,7 @@ class SchoolingInteraction(ZoneCouplingInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         alpha: Annotated[float, RealSet.open(0, oo)] = 1.0,
         rho: Annotated[float, RealSet.open(0, oo)] = 6.0,
         max_turn: Annotated[float, RealSet.open(0, oo)] = 0.4,
@@ -272,7 +272,7 @@ class SwimmingInteraction(MovementInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         speed: Annotated[float, RealSet.open(0, oo)] = 0.3,
         side: Annotated[float, RealSet.open(0, oo)] = 100.0,
         probability: Annotated[float, RealSet.closed(0, 1)] = 1.0,

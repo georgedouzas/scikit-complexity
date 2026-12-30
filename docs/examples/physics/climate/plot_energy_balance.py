@@ -23,7 +23,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class IceAlbedoBalanceInteraction(Interaction):
@@ -65,7 +65,7 @@ class IceAlbedoBalanceInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         s: float = 1.0,
         epsilon: float = 0.65,
         sigma: float = 1.6e-10,

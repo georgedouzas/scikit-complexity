@@ -16,7 +16,6 @@ from skcomplex.components.laws.utils import neighbors, reduction
 from skcomplex.components.spaces import BaseNeighborhood
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 REDUCTIONS = ('sum', 'mean')
 
@@ -61,7 +60,7 @@ class KuramotoCouplingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         K: float = 1.0,
         alpha: float = 0.0,
         reduce: str = 'sum',

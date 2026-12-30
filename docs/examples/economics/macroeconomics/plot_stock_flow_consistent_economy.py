@@ -30,7 +30,7 @@ from skcomplex.engine.runtime import ConservationObserver
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Quantity, Role
+from skcomplex.types import Observable, Quantity
 
 SOLVER = RungeKuttaSolver(method='euler', dt=1.0)
 
@@ -163,9 +163,9 @@ class CircuitInteraction(Interaction):
         self,
         label: str,
         *,
-        households: Role,
-        firms: Role,
-        bank: Role,
+        households: str,
+        firms: str,
+        bank: str,
         alpha_income: Annotated[float, RealSet.closed_open(0, oo)] = 0.6,
         alpha_wealth: Annotated[float, RealSet.closed_open(0, oo)] = 0.4,
         wage_share: Annotated[float, RealSet.closed_open(0, oo)] = 0.7,

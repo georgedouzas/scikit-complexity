@@ -119,11 +119,10 @@ predators grow in proportion to the prey and die at rate one.
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import CellSpace
-from skcomplex.types import Role
 
 
 class PredationInteraction(Interaction):
-    def __init__(self, label, *, target: Role = 'habitats'):
+    def __init__(self, label, *, target: str = 'habitats'):
         super().__init__(label)
         self.target = target
 

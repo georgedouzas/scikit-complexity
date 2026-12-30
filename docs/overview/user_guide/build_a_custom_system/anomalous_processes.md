@@ -74,11 +74,10 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Trapping(Interaction):
-    def __init__(self, label, *, target: Role, alpha=0.5):
+    def __init__(self, label, *, target: str, alpha=0.5):
         super().__init__(label)
         self.target = target
         self.alpha = alpha

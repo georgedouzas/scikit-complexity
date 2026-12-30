@@ -29,7 +29,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class AdjacentPossibleElement(Element):
@@ -78,7 +78,7 @@ class CombinationInteraction(Interaction):
             The rule density, the number of productive pairs per entity.
     """
 
-    def __init__(self, label: str, *, target: Role = 'system', r: float = 5.0) -> None:
+    def __init__(self, label: str, *, target: str = 'system', r: float = 5.0) -> None:
         super().__init__(label)
         self.target = target
         self.r = r

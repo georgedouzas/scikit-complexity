@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 
 class PathogenElement(Element):
@@ -63,7 +63,7 @@ class StrainDrawInteraction(Interaction):
 
     _draws = True
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: str) -> None:
         super().__init__(label)
         self.target = target
 
@@ -135,8 +135,8 @@ class ResistanceInfectionInteraction(Interaction):
         self,
         label: str,
         *,
-        residents: Role,
-        pathogen: Role,
+        residents: str,
+        pathogen: str,
     ) -> None:
         super().__init__(label)
         self.residents = residents

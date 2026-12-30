@@ -30,7 +30,7 @@ from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 LQR_OSCILLATOR_SOLVER = RungeKuttaSolver(dt=0.001)
 
@@ -64,7 +64,7 @@ class DrivenOscillatorInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         omega: Annotated[float, RealSet.open(0, oo)] = 1.0,
         zeta: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:
@@ -119,7 +119,7 @@ class StateFeedbackInteraction(Interaction):
         self,
         label: str,
         *,
-        plant: Role,
+        plant: str,
         control: str = 'u',
         measured: Sequence[str] = (),
         gain: Sequence[float] = (),

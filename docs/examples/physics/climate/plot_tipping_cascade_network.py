@@ -35,7 +35,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role
+from skcomplex.types import Observable, PerMember
 
 FOLD = math.sqrt(4 / 27)
 
@@ -92,7 +92,7 @@ class TippingCascadeInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         d: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
         c: Annotated[npt.ArrayLike, PerMember('target')] = 0.0,
     ) -> None:

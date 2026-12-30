@@ -13,7 +13,6 @@ from shared.biology.populations import GrowthInteraction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pulse_train
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 
 class LogKillInteraction(Interaction):
@@ -51,7 +50,7 @@ class LogKillInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         a: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         dose: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         period: float = 7.0,
@@ -120,7 +119,7 @@ class GompertzGrowthInteraction(GrowthInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         r: Annotated[float, RealSet.open(0, oo)] = 0.0719,
         K: Annotated[float, RealSet.open(0, oo)] = 1964.0,
         tau: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
@@ -166,7 +165,7 @@ class PowerLawGrowthInteraction(GrowthInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         r: Annotated[float, RealSet.open(0, oo)] = 1.32,
         p: Annotated[float, RealSet.open(0, oo)] = 0.58,
         state: str = 'x',

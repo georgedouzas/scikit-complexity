@@ -25,7 +25,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class CubicWalkElement(Element):
@@ -79,7 +79,7 @@ class CubicWalkInteraction(Interaction):
             The nonlinearity of the map.
     """
 
-    def __init__(self, label: str, *, target: Role = 'walkers', lam: float = 15.0) -> None:
+    def __init__(self, label: str, *, target: str = 'walkers', lam: float = 15.0) -> None:
         super().__init__(label)
         self.target = target
         self.lam = lam

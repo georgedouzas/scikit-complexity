@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class FractionalOscillatorInteraction(Interaction):
@@ -56,7 +56,7 @@ class FractionalOscillatorInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'oscillator',
+        target: str = 'oscillator',
         order: float = 0.8,
         omega: float = 1.0,
         gamma: float = 0.0,

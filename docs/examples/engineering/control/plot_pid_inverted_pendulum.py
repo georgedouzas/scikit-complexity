@@ -28,7 +28,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 PID_INVERTED_PENDULUM_SOLVER = RungeKuttaSolver(dt=0.001)
 
@@ -73,7 +73,7 @@ class CartPendulumInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         g: Annotated[float, RealSet.open(0, oo)] = GRAVITY,
         M: Annotated[float, RealSet.open(0, oo)] = 1.0,
         m: Annotated[float, RealSet.open(0, oo)] = 0.1,
@@ -157,8 +157,8 @@ class PIDInteraction(Interaction):
         self,
         label: str,
         *,
-        plant: Role,
-        integrator: Role,
+        plant: str,
+        integrator: str,
         kp: float = 1.0,
         ki: float = 0.0,
         kd: float = 0.0,

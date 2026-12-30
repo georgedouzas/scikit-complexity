@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class MitigatorsElement(Element):
@@ -86,8 +86,8 @@ class MitigatedForestGrowthInteraction(ForestGrowthInteraction):
         self,
         label: str,
         *,
-        target: Role,
-        mitigators: Role,
+        target: str,
+        mitigators: str,
         Tv: float = 30.0,
         a: float = 5.0,
         g0: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
@@ -152,8 +152,8 @@ class MitigationInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        forest: Role,
+        target: str,
+        forest: str,
         a: float = 5.0,
         alpha: float = 1.0,
         delta: float = 1.0,

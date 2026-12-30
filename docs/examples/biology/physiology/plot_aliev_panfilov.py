@@ -30,7 +30,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role
+from skcomplex.types import Array, Observable
 
 ALIEV_PANFILOV_SOLVER = RungeKuttaSolver(dt=0.05)
 
@@ -100,7 +100,7 @@ class AlievPanfilovInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         k: Annotated[float | Array, RealSet.open(0, oo)] = 8.0,
         a: Annotated[float | Array, RealSet.open(0, oo)] = 0.15,
         epsilon0: Annotated[float | Array, RealSet.open(0, oo)] = 0.002,

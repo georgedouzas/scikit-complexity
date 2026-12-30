@@ -16,7 +16,7 @@ from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import BaseNeighborhood, BaseSpace, Neighborhood
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction
-from skcomplex.types import Array, Role
+from skcomplex.types import Array
 
 NEAREST = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
 
@@ -85,7 +85,7 @@ class AvalancheInteraction(TopplingInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 'height',
         threshold: int = 4,
         relaxation: str = 'redistribute',
@@ -147,7 +147,7 @@ class FireInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         growth: float = 0.05,
         lightning: float = 0.0001,
         neighborhood: BaseNeighborhood = NEAREST,

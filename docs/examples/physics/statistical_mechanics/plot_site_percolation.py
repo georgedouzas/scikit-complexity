@@ -27,7 +27,7 @@ from skcomplex.engine.runtime import BaseObserver
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 BURNING = 2
 
@@ -73,7 +73,7 @@ class FireSpreadInteraction(Interaction):
             The path of the sites, whose value `cover` is 0, 1, 2, or 3.
     """
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: str) -> None:
         super().__init__(label)
         self.target = target
 

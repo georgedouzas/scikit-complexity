@@ -29,7 +29,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 DIRECTED_PERCOLATION_LANGEVIN_SOLVER = SDESolver(dt=0.01)
 
@@ -106,7 +106,7 @@ class ActivePercolationInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         a: float = -1.0,
         b: float = 1.0,
         c: float = 1.0,

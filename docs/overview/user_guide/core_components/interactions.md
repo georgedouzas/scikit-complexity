@@ -6,9 +6,9 @@ page](../../../components/interactions.md) compares every interaction class and 
 
 ## Interaction
 
-An `Interaction` is the base of an interaction class of your own. The class takes each role and constant as an argument
-of its `__init__`, a role annotated with `Role` and a constant with a number as its default, and sets its laws in
-`_prepare` when the system binds it. Susceptible people become infected at a rate proportional to the product of the two
+An `Interaction` is the base of an interaction class of your own. The class takes the label of each element it acts on
+and each constant as an argument of its `__init__`, a label as a string and a constant with a number as its default,
+and sets its laws in `_prepare` when the system binds it. Susceptible people become infected at a rate proportional to the product of the two
 compartments, the mass action of epidemiology.
 
 ```python
@@ -19,11 +19,10 @@ from skcomplex.components.spaces import CellSpace
 from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class ConversionInteraction(Interaction):
-    def __init__(self, label, *, target: Role, source: Role, a: float = 0.01):
+    def __init__(self, label, *, target: str, source: str, a: float = 0.01):
         super().__init__(label)
         self.target = target
         self.source = source
@@ -101,7 +100,7 @@ A field names the roles in its own words, such as foxes that eat rabbits and tur
 
 ```python continuation
 class PredationInteraction(Interaction):
-    def __init__(self, label, *, prey: Role, predator: Role, a: float = 0.02, b: float = 0.01):
+    def __init__(self, label, *, prey: str, predator: str, a: float = 0.02, b: float = 0.01):
         super().__init__(label)
         self.prey = prey
         self.predator = predator
@@ -110,7 +109,7 @@ class PredationInteraction(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        prey, predator = s.get_value('prey').x, s.get_value('predator').x
+        prey, predator = s.get_value(self.prey).x, s.get_value(self.predator).x
         meetings = prey * predator
         self.laws_ = [
             DynamicLaw(target=prey.diff(s.get_value('time')), rate=-s.get_value('a') * meetings),
@@ -166,7 +165,7 @@ Rate = Annotated[object, PerMember('target'), RealSet.closed_open(0, oo)]
 
 
 class SpeciesGrowthInteraction(Interaction):
-    def __init__(self, label, *, target: Role, r: Rate = 1.0):
+    def __init__(self, label, *, target: str, r: Rate = 1.0):
         super().__init__(label)
         self.target = target
         self.r = r

@@ -17,7 +17,6 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.systems import Element, Interaction
-from skcomplex.types import Role
 
 
 class NetworkNodeElement(Element):
@@ -117,7 +116,7 @@ class PagerankInteraction(Interaction):
             The number `n` of pages of the network.
     """
 
-    def __init__(self, label: str, *, target: Role = 'pages', damping: float = 0.85, n_nodes: int = 1) -> None:
+    def __init__(self, label: str, *, target: str = 'pages', damping: float = 0.85, n_nodes: int = 1) -> None:
         super().__init__(label)
         self.target = target
         self.damping = damping

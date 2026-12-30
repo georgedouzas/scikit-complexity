@@ -68,11 +68,10 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Shrinking(Interaction):
-    def __init__(self, label, *, target: Role, ratio=0.5):
+    def __init__(self, label, *, target: str, ratio=0.5):
         super().__init__(label)
         self.target = target
         self.ratio = ratio

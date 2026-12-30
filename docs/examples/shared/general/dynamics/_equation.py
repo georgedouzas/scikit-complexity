@@ -9,7 +9,6 @@ from types import SimpleNamespace
 from shared.general.dynamics.types import Equations, Noises
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 PRIME = "'"
 
@@ -62,7 +61,7 @@ class EquationInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         equations: Equations | None = None,
         noises: Noises | None = None,
         convention: str = 'ito',

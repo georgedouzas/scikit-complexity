@@ -25,7 +25,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 ELEMENTARY = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 
@@ -50,7 +50,7 @@ class NoisyRuleInteraction(Interaction):
             The probability that the output of a cell is flipped in a step.
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells', rule: int = 18, noise: float = 0.01) -> None:
+    def __init__(self, label: str, *, target: str = 'cells', rule: int = 18, noise: float = 0.01) -> None:
         super().__init__(label)
         self.target = target
         self.rule = rule

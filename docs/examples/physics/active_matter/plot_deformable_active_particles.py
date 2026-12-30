@@ -29,7 +29,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 DEFORMABLE_ACTIVE_PARTICLES_SOLVER = SDESolver(dt=0.01)
 
@@ -114,7 +114,7 @@ class ShapeVelocityCouplingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         gamma: float = 1.0,
         a: float = 1.0,
         b: float = 1.0,

@@ -35,7 +35,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Observable, PerMember, Role
+from skcomplex.types import Observable, PerMember
 
 SPHERES = ('points', {'position': 'x', 'radius': 1.0})
 
@@ -130,7 +130,7 @@ class BlinkingTrapsInteraction(StokesianMobilityInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         k: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         on_time: float = 1.0,
         off_time: float = 0.0,

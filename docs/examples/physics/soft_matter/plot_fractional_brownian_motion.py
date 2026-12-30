@@ -29,7 +29,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, FractionalEulerMaruyamaSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 FRACTIONAL_BROWNIAN_MOTION_SOLVER = FractionalEulerMaruyamaSolver(dt=0.01)
 
@@ -78,7 +78,7 @@ class FractionalNoiseInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         D: Annotated[float, RealSet.open(0, oo)] = 1.0,
         H: Annotated[float, RealSet.open(0, 1)] = 0.3,
     ) -> None:

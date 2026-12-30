@@ -17,7 +17,7 @@ from skcomplex.components.laws.utils import relax
 from skcomplex.components.spaces import BaseNeighborhood, Neighborhood
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Interaction
-from skcomplex.types import Array, Role
+from skcomplex.types import Array
 
 RELAXATIONS = ('redistribute', 'reset', 'random')
 NEIGHBORS = ('fixed', 'random')
@@ -95,7 +95,7 @@ class TopplingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 'x',
         threshold: float = 1.0,
         share: float = 0.0,

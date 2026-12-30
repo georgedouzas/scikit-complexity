@@ -33,7 +33,7 @@ from skcomplex.engine.solvers import AgentView, BaseSolver, MesaSolver, SystemVi
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import IntArray, Observable, Role, check_random_state
+from skcomplex.types import IntArray, Observable, check_random_state
 
 MAX_SEED = 2**31
 
@@ -179,7 +179,7 @@ class MinorityGameInteraction(Interaction):
         self,
         label: str,
         *,
-        players: Role,
+        players: str,
         memory: int = 3,
         phase: str = '',
     ) -> None:

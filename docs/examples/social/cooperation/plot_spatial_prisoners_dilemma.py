@@ -27,7 +27,6 @@ from skcomplex.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, System
-from skcomplex.types import Role
 
 SYSTEM = 'spatial_prisoners_dilemma'
 ROUNDS = 100
@@ -158,7 +157,7 @@ class PeerImitationInteraction(ImitationInteraction):
         self,
         label: str,
         *,
-        peers: Role,
+        peers: str,
         openness: float | None = None,
         rule: str = 'random',
         schedule: str | None = None,

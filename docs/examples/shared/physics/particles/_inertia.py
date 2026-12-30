@@ -14,7 +14,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.systems import Interaction
-from skcomplex.types import PerMember, Role
+from skcomplex.types import PerMember
 
 
 class InertiaInteraction(Interaction):
@@ -39,7 +39,7 @@ class InertiaInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         mass: Annotated[npt.ArrayLike, PerMember('target'), RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)

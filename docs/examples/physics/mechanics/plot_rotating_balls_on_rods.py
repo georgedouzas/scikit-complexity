@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Period, Role
+from skcomplex.types import Observable, Period
 
 
 class RotatingBallElement(Element):
@@ -85,7 +85,7 @@ class RotationInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         m: Annotated[float, RealSet.open(0, oo)] = 1.0,
         r: Annotated[float, RealSet.open(0, oo)] = 1.0,
         beta: Annotated[float, RealSet.open(0, oo)] = math.pi / 2,

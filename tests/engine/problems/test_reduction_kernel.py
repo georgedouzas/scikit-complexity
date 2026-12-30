@@ -16,7 +16,7 @@ from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.problems._reduction_kernel import ReductionKernel
 from skcomplex.errors import RoleError, ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Observable, Period, Role
+from skcomplex.types import Observable, Period
 
 from ...conftest import _horizon
 
@@ -87,8 +87,8 @@ class DriveInteraction(Interaction):
         self,
         label: str,
         *,
-        inhibitor: Role,
-        oscillators: Role,
+        inhibitor: str,
+        oscillators: str,
         theta_z: object = 0.5,
     ) -> None:
         super().__init__(label)
@@ -102,11 +102,11 @@ class DriveInteraction(Interaction):
         s = context
         self.laws_ = [
             DynamicLaw(
-                target=s.get_value('inhibitor').z,
-                rate=s.get_value('inhibitor').phi
+                target=s.get_value(self.inhibitor).z,
+                rate=s.get_value(self.inhibitor).phi
                 * (
-                    heaviside(reduction(s.get_value('oscillators').x, kind='max') - s.get_value('theta_z'))
-                    - s.get_value('inhibitor').z
+                    heaviside(reduction(s.get_value(self.oscillators).x, kind='max') - s.get_value('theta_z'))
+                    - s.get_value(self.inhibitor).z
                 ),
             ),
         ]
@@ -119,7 +119,7 @@ class MeanPulseInteraction(Interaction):
         self,
         label: str,
         *,
-        neurons: Role,
+        neurons: str,
         kappa: object = 1.5,
     ) -> None:
         super().__init__(label)
@@ -147,9 +147,9 @@ class MeanCouplingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        X: Role,
-        Y: Role,
+        target: str,
+        X: str,
+        Y: str,
         K: object = 1.0,
     ) -> None:
         super().__init__(label)
@@ -181,8 +181,8 @@ class ReaderInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        source: Role,
+        target: str,
+        source: str,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -219,7 +219,7 @@ def _rotation():
 class MeanFieldInteraction(Interaction):
     """Mean-field coupling of phases through the means of their sines and cosines."""
 
-    def __init__(self, label: str, *, target: Role, K: object = 1.0) -> None:
+    def __init__(self, label: str, *, target: str, K: object = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.K = K
@@ -388,9 +388,9 @@ def test_two_groups_in_one_reduction():
             self,
             label: str,
             *,
-            prey: Role,
-            predators: Role,
-            target: Role,
+            prey: str,
+            predators: str,
+            target: str,
         ) -> None:
             super().__init__(label)
             self.prey = prey
@@ -426,8 +426,8 @@ def test_interaction_reads_second_group_through_reductions():
             self,
             label: str,
             *,
-            target: Role,
-            source: Role,
+            target: str,
+            source: str,
         ) -> None:
             super().__init__(label)
             self.target = target
@@ -604,7 +604,7 @@ def test_element_set_reduction():
             self,
             label: str,
             *,
-            units: Role,
+            units: str,
         ) -> None:
             super().__init__(label)
             self.units = units
@@ -639,7 +639,7 @@ def _shared(share, values):
             self,
             label: str,
             *,
-            cells: Role,
+            cells: str,
         ) -> None:
             super().__init__(label)
             self.cells = cells
@@ -672,8 +672,8 @@ def test_compiler_divides_by_weighted_total_in_interaction(backend):
     np.testing.assert_allclose(_rates(system, backend), values / (weights @ values), atol=1e-12)
 
 
-def test_element_set_of_mixed_types():
-    """Test that a role bound to elements of two types names the role and both types."""
+def test_labels_of_mixed_types():
+    """Test that an argument holding the labels of elements of two types reads each by its own path."""
 
     class OtherElement(Element):
         """Other element."""
@@ -694,7 +694,7 @@ def test_element_set_of_mixed_types():
             self,
             label: str,
             *,
-            units: Role,
+            units: str,
         ) -> None:
             super().__init__(label)
             self.units = units
@@ -703,15 +703,12 @@ def test_element_set_of_mixed_types():
             """Set the laws of the total interaction."""
             super()._prepare(context)
             s = context
-            self.laws_ = [
-                DynamicLaw(target=s.get_value(f'{self.units}.x'), rate=reduction(s.get_value(f'{self.units}.x'))),
-            ]
+            self.laws_ = [DynamicLaw(target=s.get_value(f'{unit}.x'), rate=0.0) for unit in self.units]
 
     system = System(
         components=[UnitElement('a'), OtherElement('b'), TotalInteraction('total', units=['a', 'b'])],
     )
-    with pytest.raises(RoleError, match=r"'units'.*UnitElement and OtherElement"):
-        system.prepare()
+    assert system.prepare().states_ == ('a.x', 'b.x')
 
 
 def test_reduction_kernel_reduce_values():

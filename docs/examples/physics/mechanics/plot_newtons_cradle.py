@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import Element, Interaction
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class HangingBallElement(Element):
@@ -86,8 +86,8 @@ class ElasticCollisionInteraction(Interaction):
         self,
         label: str,
         *,
-        left: Role,
-        right: Role,
+        left: str,
+        right: str,
         diameter: Annotated[float, RealSet.open(0, oo)] = 0.1,
     ) -> None:
         super().__init__(label)
@@ -145,7 +145,7 @@ class HangingSwingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         g: Annotated[float, RealSet.open(0, oo)] = 9.81,
         rest: float = 0.0,
         length: Annotated[float, RealSet.open(0, oo)] = 1.0,

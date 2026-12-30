@@ -462,11 +462,10 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class BondExchange(Interaction):
-    def __init__(self, label, *, nodes: Role = 'nodes', links: Role = 'links'):
+    def __init__(self, label, *, nodes: str = 'nodes', links: str = 'links'):
         super().__init__(label)
         self.nodes = nodes
         self.links = links
@@ -1125,11 +1124,10 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Gossip(Interaction):
-    def __init__(self, label, *, target: Role = 'villages', stories: Role = 'stories'):
+    def __init__(self, label, *, target: str = 'villages', stories: str = 'stories'):
         super().__init__(label)
         self.target = target
         self.stories = stories

@@ -8,7 +8,6 @@ from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import laplacian, neighbors
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
 
 RATE = 2.0
 
@@ -16,7 +15,7 @@ RATE = 2.0
 class ChosenGrowthInteraction(Interaction):
     """Growth of an amount at the rate its site chooses, the largest allowed."""
 
-    def __init__(self, label: str, *, choice: Role = 'choice', amount: Role = 'amount') -> None:
+    def __init__(self, label: str, *, choice: str = 'choice', amount: str = 'amount') -> None:
         super().__init__(label)
         self.choice = choice
         self.amount = amount

@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class LandauRelaxationInteraction(Interaction):
@@ -64,7 +64,7 @@ class LandauRelaxationInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         temperature: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         Tc: Annotated[float, RealSet.open(0, oo)] = 1.0,
         a: Annotated[float, RealSet.open(0, oo)] = 1.0,

@@ -26,7 +26,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 MIN_LEVELS = 2
 
@@ -90,7 +90,7 @@ class CyclicAdvanceInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'cells',
+        target: str = 'cells',
         n_levels: float = 14.0,
         threshold: float = 1.0,
     ) -> None:

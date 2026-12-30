@@ -19,7 +19,7 @@ from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.enums import FormKind
 from skcomplex.errors import SolverError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 VALUES = {'x': 1.0, 'b': 1.0}
 COURNOT = {'q_i': 0.0, 'q_j': 0.0, 'alpha': 10.0, 'c_i': 1.0, 'c_j': 2.0, 'lambda_i': 0.0, 'lambda_j': 0.0}
@@ -106,7 +106,7 @@ class TermInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         gain: float = 2.0,
     ) -> None:
         super().__init__(label)

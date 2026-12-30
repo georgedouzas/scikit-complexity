@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend, NumbaBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class QueueElement(Element):
@@ -72,7 +72,7 @@ class ServiceInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'queues',
+        target: str = 'queues',
         arrival_rate: float = 0.5,
         service_rate: float = 1.0,
     ) -> None:

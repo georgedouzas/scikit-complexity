@@ -14,7 +14,6 @@ from sage.all__sagemath_symbolics import Expression
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 type Matrix = Sequence[Sequence[float]]
 
@@ -54,7 +53,7 @@ class MarkovChainInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'source',
+        target: str = 'source',
         transition: Matrix = CHAIN,
         emission: Matrix | None = None,
         state: str = 'symbol',

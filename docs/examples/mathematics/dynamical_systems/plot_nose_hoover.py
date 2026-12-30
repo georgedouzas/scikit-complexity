@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class NoseHooverInteraction(Interaction):
@@ -42,7 +42,7 @@ class NoseHooverInteraction(Interaction):
             The element whose position `x`, momentum `y`, and friction `z` the flow moves.
     """
 
-    def __init__(self, label: str, *, target: Role = 'oscillator') -> None:
+    def __init__(self, label: str, *, target: str = 'oscillator') -> None:
         super().__init__(label)
         self.target = target
 

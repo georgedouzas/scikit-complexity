@@ -31,7 +31,7 @@ from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Indices, Observable, Role, check_random_state
+from skcomplex.types import Array, Indices, Observable, check_random_state
 
 MAX_LANDSCAPE_BITS = 20
 
@@ -120,7 +120,7 @@ class ClimbingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         n: Annotated[float, RealSet.open(0, oo)] = 10.0,
         k: Annotated[float, NN] = 2.0,
         seed: Annotated[float, NN] = 0.0,

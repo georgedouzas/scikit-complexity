@@ -31,7 +31,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 STRATEGIES = ('random', 'crowd_avoiding')
 
@@ -183,7 +183,7 @@ class RestaurantsInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         n_restaurants: int = 100,
         by: str = 'restaurant',
         phase: str = '',

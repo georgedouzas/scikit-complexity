@@ -28,7 +28,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 MOORE = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev', 'center': True})
 
@@ -97,7 +97,7 @@ class HodgepodgeInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'cells',
+        target: str = 'cells',
         n: float = 100.0,
         k1: float = 2.0,
         k2: float = 3.0,

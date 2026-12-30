@@ -27,7 +27,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class ImpulsiveCircuitsSystem(BaseSystem):
@@ -235,7 +235,7 @@ assert all(np.isclose(event.after[rate] - event.before[rate], 0.5) for event in 
 class _DecayInteraction(Interaction):
     """Decay of the amount `c` at rate 1."""
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: str) -> None:
         super().__init__(label)
         self.target = target
 
@@ -248,7 +248,7 @@ class _DecayInteraction(Interaction):
 class _CoastInteraction(Interaction):
     """Motion of `x` without force, `x'' = 0`."""
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: str) -> None:
         super().__init__(label)
         self.target = target
 

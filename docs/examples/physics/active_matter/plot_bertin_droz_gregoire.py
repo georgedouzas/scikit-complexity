@@ -32,7 +32,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 ANTIPODAL = 1e-9
 
@@ -76,8 +76,8 @@ class AngularAlignmentInteraction(EncounterInteraction):
         self,
         label: str,
         *,
-        candidate: Role,
-        field: Role,
+        candidate: str,
+        field: str,
         angles: int = 32,
         frequency: float = 1.0,
         noise: float = 0.5,
@@ -162,7 +162,7 @@ class AngularDiffusionInteraction(EncounterInteraction):
         self,
         label: str,
         *,
-        candidate: Role,
+        candidate: str,
         angles: int = 32,
         tumbling: float = 1.0,
         noise: float = 0.5,

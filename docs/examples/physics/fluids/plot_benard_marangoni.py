@@ -31,7 +31,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SplitSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 BENARD_MARANGONI_SOLVER = SplitSolver(method='etdrk4', dt=0.5)
 
@@ -79,7 +79,7 @@ class ThermocapillaryInteraction(GradientInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         r: float = 0.1,
         g: float = 1.0,
     ) -> None:

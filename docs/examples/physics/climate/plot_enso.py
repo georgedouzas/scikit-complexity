@@ -23,7 +23,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class DelayedOscillatorInteraction(Interaction):
@@ -46,7 +46,7 @@ class DelayedOscillatorInteraction(Interaction):
             The delay of the feedback.
     """
 
-    def __init__(self, label: str, *, target: Role, alpha: float = 0.75, delta: float = 6.0) -> None:
+    def __init__(self, label: str, *, target: str, alpha: float = 0.75, delta: float = 6.0) -> None:
         super().__init__(label)
         self.target = target
         self.alpha = alpha

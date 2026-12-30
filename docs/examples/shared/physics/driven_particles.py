@@ -12,7 +12,6 @@ from sage.sets.real_set import RealSet
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 
 class ReservoirInteraction(Interaction):
@@ -44,7 +43,7 @@ class ReservoirInteraction(Interaction):
         self,
         label: str,
         *,
-        sites: tuple[Role, ...],
+        sites: tuple[str, ...],
         inflow: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         outflow: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         exclusion: bool = False,
@@ -66,7 +65,7 @@ class ReservoirInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_ = []
-        for site in context.get_value('sites'):
+        for site in context.get_value(self.sites):
             entry = context.get_value('inflow') * (1 - site.n if self.exclusion else 1)
             self.laws_ += [
                 DynamicLaw(jumps={'jump': {'frequency': entry, 'change': {site.n: 1}}}),
@@ -110,7 +109,7 @@ class ZeroRangeHopInteraction(Interaction):
         self,
         label: str,
         *,
-        link: tuple[Role, ...],
+        link: tuple[str, ...],
         p: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         q: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         b: Annotated[float, RealSet.closed_open(0, oo)] = 4.0,

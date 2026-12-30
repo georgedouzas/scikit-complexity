@@ -31,7 +31,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Array, Observable, Role
+from skcomplex.types import Array, Observable
 
 PREDECESSORS = Neighborhood('lattice', {'offsets': ((-1,), (0,))})
 
@@ -49,7 +49,7 @@ class AdditiveRuleInteraction(Interaction):
             The cells whose state `value` the rule updates.
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells') -> None:
+    def __init__(self, label: str, *, target: str = 'cells') -> None:
         super().__init__(label)
         self.target = target
 

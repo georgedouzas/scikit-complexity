@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 WALL_POINTS = 200
 
@@ -96,7 +96,7 @@ class DiscWallInteraction(Interaction):
             The radius of the disc.
     """
 
-    def __init__(self, label: str, *, target: Role, radius: Annotated[float, RealSet.open(0, oo)] = 1.0) -> None:
+    def __init__(self, label: str, *, target: str, radius: Annotated[float, RealSet.open(0, oo)] = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.radius = radius

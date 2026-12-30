@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 MEMRISTIVE_MIXED_MODE_OSCILLATOR_SOLVER = ScipyODESolver(method='LSODA', rtol=1e-8, atol=1e-10)
 
@@ -109,7 +109,7 @@ class MemristiveDynamicsInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         epsilon: Annotated[float, RealSet.open(0, oo)] = 0.01,
         R: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
         alpha: Annotated[float, RealSet.open(0, oo)] = 1.55,

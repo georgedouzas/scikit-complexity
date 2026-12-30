@@ -33,7 +33,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Member, Observable, Role, check_random_state
+from skcomplex.types import Member, Observable, check_random_state
 
 
 @runtime_checkable
@@ -234,8 +234,8 @@ class BalanceSheetsInteraction(Interaction):
         self,
         label: str,
         *,
-        firms: Role,
-        banks: Role,
+        firms: str,
+        banks: str,
         leverage: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         mean_return: float = 0.03,
         volatility: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,

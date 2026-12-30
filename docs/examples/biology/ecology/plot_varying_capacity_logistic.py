@@ -28,7 +28,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class SeasonalLogisticGrowthInteraction(LogisticGrowthInteraction):
@@ -60,7 +60,7 @@ class SeasonalLogisticGrowthInteraction(LogisticGrowthInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         r: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         K: Annotated[float, RealSet.open(0, oo)] = 100.0,
         amplitude: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,

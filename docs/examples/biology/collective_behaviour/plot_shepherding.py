@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 N_WEIGHTS = 5
 
@@ -186,8 +186,8 @@ class ShepherdingInteraction(Interaction):
         self,
         label: str,
         *,
-        sheep: Role,
-        shepherds: Role,
+        sheep: str,
+        shepherds: str,
         goal: Sequence[float] = (0.0, 0.0),
         ra: float = 2.0,
         rs: float = 65.0,

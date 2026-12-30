@@ -17,7 +17,7 @@ from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.problems._neighborhood_kernel import NeighborhoodKernel
 from skcomplex.errors import BackendWarning, ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import PerMember, Role
+from skcomplex.types import PerMember
 
 
 class PathsInteraction(Interaction):
@@ -27,8 +27,8 @@ class PathsInteraction(Interaction):
         self,
         label: str,
         *,
-        nodes: Role,
-        links: Role,
+        nodes: str,
+        links: str,
         reduce: str = 'betweenness',
     ) -> None:
         super().__init__(label)

@@ -37,7 +37,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 LIVING_CRYSTALS_SOLVER = SDESolver(dt=0.002)
 
@@ -69,7 +69,7 @@ class PhoreticAttractionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         v0: Annotated[float, RealSet.closed_open(0, oo)] = 20.0,
         R: Annotated[float, RealSet.open(0, oo)] = 1.0,
         cutoff: Annotated[float, RealSet.open(0, oo)] = 1.0,

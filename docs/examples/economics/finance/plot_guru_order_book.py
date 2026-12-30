@@ -28,7 +28,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Array, Observable, PerMember, Role, check_random_state
+from skcomplex.types import Array, Observable, PerMember, check_random_state
 
 PRICE, QUANTITY, TRADER = 0, 1, 2
 TINY = 1e-12
@@ -164,7 +164,7 @@ class GuruMarketInteraction(PolicyRuleInteraction[SystemView]):
         *,
         rule: None = None,
         phase: str = '',
-        traders: Role,
+        traders: str,
         tau: Annotated[float, RealSet.open(0, oo)] = 100.0,
         beta_step: Annotated[float, RealSet.closed_open(0, oo)] = 1.5,
         opening: Annotated[float, RealSet.open(0, oo)] = 10.0,

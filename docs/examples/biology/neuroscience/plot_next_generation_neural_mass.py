@@ -29,7 +29,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 FIELDS = ('r', 's')
 
@@ -106,7 +106,7 @@ class NeuralMassInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         tau: Annotated[float, RealSet.open(0, oo)] = 20.0,
         delta: Annotated[float, RealSet.open(0, oo)] = 1.0,
         H: float = -5.0,
@@ -168,8 +168,8 @@ class SynapticDriveInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        source: Role,
+        target: str,
+        source: str,
         J: float = 1.0,
         field: str = 'r',
     ) -> None:
@@ -237,7 +237,7 @@ class ThetaForcingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         I0: float = 10.0,
         nu: Annotated[float, RealSet.closed_open(0, oo)] = 5.0,
         tau: Annotated[float, RealSet.open(0, oo)] = 20.0,

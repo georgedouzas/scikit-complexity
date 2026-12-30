@@ -29,7 +29,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 EXPONENTIAL_GROWTH_AT_RANDOM_TIMES_SOLVER = RungeKuttaSolver(dt=0.01)
 
@@ -87,7 +87,7 @@ class ObservedGrowthInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'samples',
+        target: str = 'samples',
         x0: float = 1.0,
         mu: float = 1.0,
         lam: float = 1.5,

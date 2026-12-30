@@ -31,7 +31,7 @@ from skcomplex.engine.backends import BaseBackend, NumbaBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class HabitatPatchElement(Element):
@@ -95,7 +95,7 @@ class HoppingInteraction(Interaction):
         self,
         label: str,
         *,
-        patches: tuple[Role, ...],
+        patches: tuple[str, ...],
         beta: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         links: Sequence[tuple[int, int]] = (),
     ) -> None:

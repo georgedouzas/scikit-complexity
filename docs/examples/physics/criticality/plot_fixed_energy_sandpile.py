@@ -25,7 +25,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 THRESHOLD = 4
 
@@ -71,7 +71,7 @@ class ToppleInteraction(Interaction):
             The number of grains at which a site topples, the number of its neighbours.
     """
 
-    def __init__(self, label: str, *, target: Role, threshold: int = 4) -> None:
+    def __init__(self, label: str, *, target: str, threshold: int = 4) -> None:
         super().__init__(label)
         self.target = target
         self.threshold = threshold

@@ -28,7 +28,7 @@ from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 
 class TypedWordView(AgentViewProtocol, Protocol):
@@ -112,7 +112,7 @@ class TypingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         letters: Annotated[int, RealSet.closed_open(1, oo)] = 5,
         space_bar: Annotated[float, RealSet.open(0, 1)] = 0.2,
         keystrokes: Annotated[int, NN] = 1000,

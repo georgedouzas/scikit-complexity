@@ -32,7 +32,7 @@ from skcomplex.engine.backends import BaseBackend, NumbaBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 
 class ZeroRangeHopsInteraction(Interaction):
@@ -65,7 +65,7 @@ class ZeroRangeHopsInteraction(Interaction):
         self,
         label: str,
         *,
-        sites: Role,
+        sites: str,
         p: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         q: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         b: Annotated[float, RealSet.closed_open(0, oo)] = 4.0,

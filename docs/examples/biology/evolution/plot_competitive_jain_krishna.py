@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 
 class CompetingSpeciesView(AgentViewProtocol, Protocol):
@@ -110,7 +110,7 @@ class CompetitiveSelectionInteraction(Interaction):
         self,
         label: str,
         *,
-        species: Role,
+        species: str,
         p: float = 0.05,
         duration: float = 20.0,
         step: float = 0.05,

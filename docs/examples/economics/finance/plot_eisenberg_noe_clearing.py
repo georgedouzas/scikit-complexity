@@ -25,7 +25,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 
 class PaymentClearingInteraction(PolicyRuleInteraction[SystemView]):
@@ -61,7 +61,7 @@ class PaymentClearingInteraction(PolicyRuleInteraction[SystemView]):
         *,
         rule: None = None,
         phase: str = '',
-        banks: Role,
+        banks: str,
         liabilities: Sequence[Sequence[float]] = (),
     ) -> None:
         super().__init__(label, rule=rule, phase=phase)

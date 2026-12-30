@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 
 class DefaultCascadeInteraction(PolicyRuleInteraction[SystemView]):
@@ -67,7 +67,7 @@ class DefaultCascadeInteraction(PolicyRuleInteraction[SystemView]):
         *,
         rule: None = None,
         phase: str = '',
-        banks: Role,
+        banks: str,
         liabilities: Sequence[Sequence[float]] = (),
         threshold: float = 0.0,
         recovery: Annotated[float, RealSet.closed(0, 1)] = 0.0,

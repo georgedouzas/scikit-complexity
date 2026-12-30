@@ -37,7 +37,7 @@ from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role, check_random_state
+from skcomplex.types import Observable, PerMember, check_random_state
 
 PHASE = 'default'
 EMPTY_CELL = -1.0
@@ -95,7 +95,7 @@ class RelocationInteraction(MovementInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         probability: Annotated[float, RealSet.closed(0, 1)] = 1.0,
         choices: int | None = None,
         phase: str = '',
@@ -263,7 +263,7 @@ class BlockMovesInteraction(MovementInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         width: int = 20,
         height: int = 20,
         side: int = 5,

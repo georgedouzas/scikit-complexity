@@ -26,7 +26,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 FREE_GENERATORS = GeneratorNeighborhood(('a', 'b'), center=False)
 MIN_MODULUS = 2
@@ -49,7 +49,7 @@ class MullerRuleInteraction(Interaction):
             The order `n` of the cyclic group `H`.
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells', modulus: int = 2) -> None:
+    def __init__(self, label: str, *, target: str = 'cells', modulus: int = 2) -> None:
         super().__init__(label)
         self.target = target
         self.modulus = modulus

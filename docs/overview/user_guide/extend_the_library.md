@@ -12,8 +12,8 @@ overrides hooks, the private methods that a class reads to let a subclass change
 ### Roles and constants
 
 An interaction of your field names its roles and constants in its own `__init__`, and its `_prepare` sets its laws
-from them. An argument typed `Role` is a [role](glossary.md#role), and every other argument is a constant of the
-interaction. The example fills a tank through a role `stock` at the rate `q`.
+from them. An argument that holds the label of an element, a plain string that the laws read paths through, is a
+[role](glossary.md#role), and every other argument is a constant of the interaction. The example fills a tank through a role `stock` at the rate `q`.
 
 ```python
 import numpy as np
@@ -22,11 +22,10 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Inflow(Interaction):
-    def __init__(self, label, *, stock: Role, q=1.0):
+    def __init__(self, label, *, stock: str, q=1.0):
         super().__init__(label)
         self.stock = stock
         self.q = q
@@ -117,11 +116,10 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import RoleElementError
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class BitFlip(Interaction):
-    def __init__(self, label, *, target: Annotated[Role, 'boolean']):
+    def __init__(self, label, *, target: Annotated[str, 'boolean']):
         super().__init__(label)
         self.target = target
 
@@ -158,11 +156,10 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pairs
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Meal(Interaction):
-    def __init__(self, label, *, eaters: Role = 'eaters', providers: Role = 'providers', amount=2.0):
+    def __init__(self, label, *, eaters: str = 'eaters', providers: str = 'providers', amount=2.0):
         super().__init__(label)
         self.eaters = eaters
         self.providers = providers
@@ -371,7 +368,7 @@ One example for each step follows.
    in `docs/examples/shared/physics` under the physics name `TopplingInteraction`. The satisfiability of logical
    constraints serves one system, so `SatisfiabilityInteraction` lives in the script of the perceptron that uses it.
 4. The satisfiability once had a check of its own in the compiler, which is engine support inside a recipe. The check
-   that a role accepts only Boolean states is a primitive of the core, `Annotated[Role, 'boolean']`, so the recipe
+   that a role accepts only Boolean states is a primitive of the core, `Annotated[str, 'boolean']`, so the recipe
    declares its role with it and the compiler keeps no code for the class.
 5. The experiment `identify` of the core returns a `System` of core components, never a class of
    the gallery, so the library runs without it.

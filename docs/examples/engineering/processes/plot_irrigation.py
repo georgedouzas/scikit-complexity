@@ -29,7 +29,7 @@ from skcomplex.engine.runtime import ConservationObserver
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Quantity, Role
+from skcomplex.types import Observable, Quantity
 
 STOCKS = frozenset({'reservoir', 'soil', 'groundwater'})
 
@@ -121,7 +121,7 @@ class IrrigationSchemeInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         river_inflow: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
         seasonality: Annotated[object, RealSet.closed_open(0, oo)] = 0.9,
         reservoir_capacity: Annotated[object, RealSet.open(0, oo)] = 80.0,

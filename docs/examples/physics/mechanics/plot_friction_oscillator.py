@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 FRICTION_OSCILLATOR_SOLVER = RungeKuttaSolver(dt=0.005)
 
@@ -72,7 +72,7 @@ class StickSlipInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         m: Annotated[float, RealSet.open(0, oo)] = 1.0,
         k: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         c: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,

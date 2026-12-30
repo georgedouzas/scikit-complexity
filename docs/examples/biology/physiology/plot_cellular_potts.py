@@ -40,7 +40,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Indices, Observable, Role, check_random_state
+from skcomplex.types import Array, Indices, Observable, check_random_state
 
 MATRIX_AXES = 2
 
@@ -239,7 +239,7 @@ class RegionSamplingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str,
         contact: Callable[..., object],
         volume: Callable[..., object] | None = None,
@@ -515,7 +515,7 @@ class CellAdhesionInteraction(RegionSamplingInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         kinds: Sequence[int],
         adhesion: npt.ArrayLike,
         temperature: Annotated[float, RealSet.open(0, oo)] = 1.0,

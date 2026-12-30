@@ -28,7 +28,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class NewtonRaphsonMapInteraction(Interaction):
@@ -46,7 +46,7 @@ class NewtonRaphsonMapInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'map',
+        target: str = 'map',
     ) -> None:
         super().__init__(label)
         self.target = target

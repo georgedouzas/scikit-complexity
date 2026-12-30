@@ -32,7 +32,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 DEPOT_BROWNIAN_PARTICLES_SOLVER = SDESolver(dt=0.001)
 
@@ -116,7 +116,7 @@ class DepotPumpingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         gamma: Annotated[float, RealSet.open(0, oo)] = 20.0,
         q: Annotated[float, RealSet.closed_open(0, oo)] = 10.0,
         c: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,

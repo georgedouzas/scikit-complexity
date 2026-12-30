@@ -27,7 +27,7 @@ from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 FITNESS_TESTS = ('none', 'money', 'assets')
 GOODS = ('toys', 'crayons', 'blackboards')
@@ -191,7 +191,7 @@ class ToyMarketInteraction(PolicyRuleInteraction[SystemView]):
         label: str,
         *,
         phase: str = '',
-        traders: Role,
+        traders: str,
         sight: Annotated[float, RealSet.open(0, oo)] = 1.0,
         mutation: Annotated[float, RealSet.closed(0, 1)] = 0.0,
         imitation: Annotated[float, RealSet.closed(0, 1)] = 0.1,

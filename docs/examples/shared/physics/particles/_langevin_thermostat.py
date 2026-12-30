@@ -14,7 +14,6 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 
 class LangevinThermostatInteraction(Interaction):
@@ -49,7 +48,7 @@ class LangevinThermostatInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         temperature: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         gamma: Annotated[float, RealSet.open(0, oo)] = 1.0,
         state: str = 'x',

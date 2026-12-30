@@ -26,7 +26,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Array, Observable, Role
+from skcomplex.types import Array, Observable
 
 FORWARD = Neighborhood('lattice', {'offsets': ((0,), (1,))})
 
@@ -42,7 +42,7 @@ class SubtractionRuleInteraction(Interaction):
             The cells whose state `value` the difference changes.
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells') -> None:
+    def __init__(self, label: str, *, target: str = 'cells') -> None:
         super().__init__(label)
         self.target = target
 

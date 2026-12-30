@@ -23,7 +23,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class DipoleChargeElement(Element):
@@ -84,7 +84,7 @@ class DipoleLorentzInteraction(LagrangianInteraction):
             The product of the charge and the dipole moment, divided by the mass.
     """
 
-    def __init__(self, label: str, *, target: Role, alpha: float = 1.0) -> None:
+    def __init__(self, label: str, *, target: str, alpha: float = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.alpha = alpha

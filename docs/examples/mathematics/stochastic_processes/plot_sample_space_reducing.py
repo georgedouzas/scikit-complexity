@@ -27,7 +27,7 @@ from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 RESTARTS = ('top', 'random')
 
@@ -67,7 +67,7 @@ class ReducingJumpInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'balls',
+        target: str = 'balls',
         n_states: int = 10,
         lam: float = 1.0,
         restart: str = 'top',

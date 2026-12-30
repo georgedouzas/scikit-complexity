@@ -45,7 +45,7 @@ from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import TensorShapeError, ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, Tensor, check_random_state
+from skcomplex.types import Observable, Tensor, check_random_state
 
 GEL_ORDERS = ('nematic', 'polar')
 
@@ -137,7 +137,7 @@ class PolarGelFlowInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         a: float = -1.0,
         c: Annotated[float, RealSet.open(0, oo)] = 1.0,
         K: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
@@ -312,7 +312,7 @@ class NematicGelFlowInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         a: float = -1.0,
         c: Annotated[float, RealSet.open(0, oo)] = 2.0,
         K: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,

@@ -28,7 +28,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Call, IntArray, Observable, Role, check_random_state
+from skcomplex.types import Call, IntArray, Observable, check_random_state
 
 BOOLEAN = FiniteEnumeratedSet([0, 1])
 
@@ -110,7 +110,7 @@ class TruthTablesInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'nodes',
+        target: str = 'nodes',
         k: int = 2,
         update: str = 'synchronous',
         annealed: bool = False,

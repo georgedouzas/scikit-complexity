@@ -400,11 +400,10 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Conduction(Interaction):
-    def __init__(self, label, *, target: Role = 'bracket', D=1.0):
+    def __init__(self, label, *, target: str = 'bracket', D=1.0):
         super().__init__(label)
         self.target = target
         self.D = D

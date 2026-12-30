@@ -10,7 +10,6 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
 
 
 class PhaseElement(Element):
@@ -58,7 +57,7 @@ class PairNoiseInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'pair',
+        target: str = 'pair',
         process: str = 'common',
         conventions: tuple[str, str] = ('ito', 'ito'),
     ) -> None:

@@ -23,7 +23,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 ELEMENTARY = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 
@@ -46,7 +46,7 @@ class ElementaryRuleInteraction(Interaction):
             The Wolfram number from 0 to 255.
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells', rule: int = 30) -> None:
+    def __init__(self, label: str, *, target: str = 'cells', rule: int = 30) -> None:
         super().__init__(label)
         self.target = target
         self.rule = rule

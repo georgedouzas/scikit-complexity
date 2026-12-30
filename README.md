@@ -358,11 +358,10 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Epidemic(Interaction):
-    def __init__(self, label, *, target: Role, beta=0.3, gamma=0.1):
+    def __init__(self, label, *, target: str, beta=0.3, gamma=0.1):
         super().__init__(label)
         self.target = target
         self.beta = beta
@@ -406,7 +405,7 @@ and a `noise` makes a stochastic differential equation, and `random_state` fixes
 
 ```python continuation
 class Market(Interaction):
-    def __init__(self, label, *, target: Role, mu=0.05, sigma=0.2):
+    def __init__(self, label, *, target: str, mu=0.05, sigma=0.2):
         super().__init__(label)
         self.target = target
         self.mu = mu
@@ -445,7 +444,7 @@ with an `update` makes a discrete map, and every step of time is one year.
 
 ```python continuation
 class Breeding(Interaction):
-    def __init__(self, label, *, target: Role, r=2.8):
+    def __init__(self, label, *, target: str, r=2.8):
         super().__init__(label)
         self.target = target
         self.r = r
@@ -477,7 +476,7 @@ The system is a jump process, which the exact algorithm of Gillespie runs. Given
 
 ```python continuation
 class Reaction(Interaction):
-    def __init__(self, label, *, a: Role, b: Role, c: Role, k=0.01):
+    def __init__(self, label, *, a: str, b: str, c: str, k=0.01):
         super().__init__(label)
         self.a = a
         self.b = b
@@ -524,7 +523,7 @@ from skcomplex.components.spaces import LatticeSpace
 
 
 class Conduction(Interaction):
-    def __init__(self, label, *, target: Role, D=1.0):
+    def __init__(self, label, *, target: str, D=1.0):
         super().__init__(label)
         self.target = target
         self.D = D
@@ -568,7 +567,7 @@ NEAREST = Neighborhood('lattice', {'offsets': ((-1, 0), (0, -1), (0, 1), (1, 0))
 
 
 class Ising(Interaction):
-    def __init__(self, label, *, target: Role, J=1.0, T=2.0):
+    def __init__(self, label, *, target: str, J=1.0, T=2.0):
         super().__init__(label)
         self.target = target
         self.J = J

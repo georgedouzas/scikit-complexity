@@ -13,7 +13,6 @@ from skcomplex.components.spaces import BaseSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 PLACEMENTS = ('here', 'neighbor')
 SCHEDULES = ('sequential', 'random-sequential', 'member')
@@ -160,7 +159,7 @@ class BirthDeathInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         birth: Chance | None = None,
         death: Chance | None = None,
         rate: Chance | None = None,
@@ -171,7 +170,7 @@ class BirthDeathInteraction(Interaction):
         mutate: Mutation | None = None,
         schedule: str = 'random-sequential',
         phase: str = '',
-        group: Role | None = None,
+        group: str | None = None,
         values: Values | None = None,
         keep: Chance | None = None,
         reset: Mapping[str, object] | None = None,

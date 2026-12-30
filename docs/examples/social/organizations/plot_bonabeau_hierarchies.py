@@ -29,7 +29,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 
 @runtime_checkable
@@ -115,7 +115,7 @@ class WanderInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         eta: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         relaxation: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
     ) -> None:

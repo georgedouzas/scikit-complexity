@@ -19,7 +19,7 @@ from skcomplex.components.laws.utils import where
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Interaction
-from skcomplex.types import Array, Role
+from skcomplex.types import Array
 
 RULES = ('average', 'cumulative')
 SCHEDULES = (None, 'synchronous', 'sequential', 'random-sequential', 'member')
@@ -87,7 +87,7 @@ class PayoffLearningInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         scores: str | Sequence[str],
         payoff: Callable[..., float | Expression],
         rate: Annotated[float, RealSet.closed(0, 1)] = 0.1,

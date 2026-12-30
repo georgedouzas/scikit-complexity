@@ -33,7 +33,7 @@ from skcomplex.engine.problems._monte_carlo_kernel import _Move, _Sampler
 from skcomplex.engine.runtime import ConservationObserver
 from skcomplex.errors import ConservationError, ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import MatrixGroup, Quantity, Role
+from skcomplex.types import MatrixGroup, Quantity
 
 U1 = MatrixGroup('U', 1)
 F, G, H, MU, Q = var('f g h mu q')
@@ -127,7 +127,7 @@ def test_drive_needs_a_callable_function():
 class ReplayInteraction(Interaction):
     """Drive that sets a chain to one member of an ensemble per step."""
 
-    def __init__(self, label, *, target: Role, ensemble=None):
+    def __init__(self, label, *, target: str, ensemble=None):
         super().__init__(label)
         self.target = target
         self.ensemble = ensemble
@@ -177,7 +177,7 @@ def test_drive_receives_the_keywords_of_every_rule(stochastic):
 class _DriveInteraction(Interaction):
     """Interaction with one drive of a given function."""
 
-    def __init__(self, label, *, target: Role, function=None, stochastic=False):
+    def __init__(self, label, *, target: str, function=None, stochastic=False):
         super().__init__(label)
         self.target = target
         self.function = function
@@ -208,7 +208,7 @@ class PairElement(Element):
 class RotationInteraction(Interaction):
     """Drive that rotates the phase of every link by its number of faces."""
 
-    def __init__(self, label, *, target: Role):
+    def __init__(self, label, *, target: str):
         super().__init__(label)
         self.target = target
 
@@ -240,7 +240,7 @@ def test_drive_of_a_matrix_state_receives_the_components_on_a_last_axis_and_the_
 class PartialInteraction(Interaction):
     """Drive that targets one component of a matrix state."""
 
-    def __init__(self, label, *, target: Role):
+    def __init__(self, label, *, target: str):
         super().__init__(label)
         self.target = target
 

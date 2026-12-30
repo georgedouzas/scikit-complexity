@@ -33,7 +33,7 @@ from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import SpaceError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role, check_random_state
+from skcomplex.types import Observable, PerMember, check_random_state
 
 MONTH = 30
 
@@ -198,8 +198,8 @@ class DailyMovementsInteraction(Interaction):
         self,
         label: str,
         *,
-        women: Role,
-        premises: Role,
+        women: str,
+        premises: str,
         n_cities: int = 3,
         phase: str = '',
         victims_phase: str = '',

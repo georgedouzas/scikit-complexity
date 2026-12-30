@@ -21,7 +21,7 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pairs, transfer
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.systems import Interaction
-from skcomplex.types import PerMember, Role
+from skcomplex.types import PerMember
 
 
 def cobb_douglas(agent: object, goods: Sequence[str], weights: Sequence[float]) -> float:
@@ -230,7 +230,7 @@ class ExchangeInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         goods: tuple[str, ...] = GOODS,
         pairing: str = 'pairs',
         quantity: float = 0.1,

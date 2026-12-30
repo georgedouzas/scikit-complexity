@@ -15,7 +15,7 @@ from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.solvers import SystemView
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class GibratFirmView(AgentViewProtocol, Protocol):
@@ -97,7 +97,7 @@ class GibratGrowthInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'firms',
+        target: str = 'firms',
         mu: float = 1.02,
         sigma: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
         factors: tuple[float, ...] | None = None,

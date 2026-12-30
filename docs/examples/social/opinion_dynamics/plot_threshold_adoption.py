@@ -36,7 +36,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, PerMember, Role, check_random_state
+from skcomplex.types import Array, Observable, PerMember, check_random_state
 
 RULES = ('infection', 'influence')
 THRESHOLDS = ('uniform', 'normal')
@@ -122,7 +122,7 @@ class AdoptionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         rule: str = 'infection',
         reach: Annotated[float, RealSet.open(0, oo)] = 15.0,
         threshold: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 50.0,

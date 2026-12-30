@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class LoziMapInteraction(Interaction):
@@ -50,7 +50,7 @@ class LoziMapInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'map',
+        target: str = 'map',
         a: float = 1.7,
         b: float = 0.5,
     ) -> None:

@@ -32,7 +32,7 @@ from skcomplex.engine.solvers import AgentView, BaseSolver, MesaSolver, SystemVi
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import AnyArray, Array, Observable, Role
+from skcomplex.types import AnyArray, Array, Observable
 
 MIN_PAYOFF_INDIVIDUALS = 2
 
@@ -85,7 +85,7 @@ class MoranStepInteraction(EvolutionInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         advantage: float = 0.0,
         mutation: Annotated[float, RealSet.closed(0, 1)] = 0.0,
         payoff: Sequence[Sequence[float]] | None = None,
@@ -582,7 +582,7 @@ class BitStringElement(Element):
 class ScoringInteraction(Interaction):
     """Scoring that sets the fitness of every member to the count of ones of its strategy."""
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: str) -> None:
         super().__init__(label)
         self.target = target
 
@@ -603,7 +603,7 @@ class AliasEvolutionInteraction(EvolutionInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         renamed: str,
         alias: float,
         phase: str = '',

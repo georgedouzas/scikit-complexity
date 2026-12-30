@@ -35,13 +35,12 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Meetings(Interaction):
     _draws = True
 
-    def __init__(self, label, *, target: Role = 'people', confidence=0.2, convergence=0.5):
+    def __init__(self, label, *, target: str = 'people', confidence=0.2, convergence=0.5):
         super().__init__(label)
         self.target = target
         self.confidence = confidence

@@ -44,7 +44,7 @@ from skcomplex.engine.runtime import ConservationObserver
 from skcomplex.engine.solvers import AgentView, BaseSolver, RungeKuttaSolver, SplitSolver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Member, Observable, Period, Quantity, Role
+from skcomplex.types import Member, Observable, Period, Quantity
 
 from ...conftest import _horizon, _queue_run
 
@@ -147,7 +147,7 @@ class Economy(Element):
 class Gravity(Interaction):
     """Interaction that gives a constant acceleration to its target."""
 
-    def __init__(self, label: str, *, target: Role = 'ball', g: float = 9.81) -> None:
+    def __init__(self, label: str, *, target: str = 'ball', g: float = 9.81) -> None:
         super().__init__(label)
         self.target = target
         self.g = g
@@ -162,7 +162,7 @@ class Gravity(Interaction):
 class Jerk(Interaction):
     """Interaction of Sprott's jerk equation."""
 
-    def __init__(self, label: str, *, target: Role = 'ball', A: float = 0.6) -> None:
+    def __init__(self, label: str, *, target: str = 'ball', A: float = 0.6) -> None:
         super().__init__(label)
         self.target = target
         self.A = A
@@ -178,7 +178,7 @@ class Jerk(Interaction):
 class Mixed(Interaction):
     """Interaction that gives two orders of one state."""
 
-    def __init__(self, label: str, *, target: Role = 'ball') -> None:
+    def __init__(self, label: str, *, target: str = 'ball') -> None:
         super().__init__(label)
         self.target = target
 
@@ -192,7 +192,7 @@ class Mixed(Interaction):
 class Accelerator(Interaction):
     """Interaction of Samuelson's multiplier and accelerator."""
 
-    def __init__(self, label: str, *, target: Role = 'economy', a: float = 1.2, b: float = -0.5) -> None:
+    def __init__(self, label: str, *, target: str = 'economy', a: float = 1.2, b: float = -0.5) -> None:
         super().__init__(label)
         self.target = target
         self.a = a
@@ -210,7 +210,7 @@ class Accelerator(Interaction):
 class Feedback(Interaction):
     """Interaction of a delayed negative feedback."""
 
-    def __init__(self, label: str, *, target: Role = 'ball', tau: float = 1.0) -> None:
+    def __init__(self, label: str, *, target: str = 'ball', tau: float = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.tau = tau
@@ -225,7 +225,7 @@ class Feedback(Interaction):
 class DelayedDamping(Interaction):
     """Interaction of a damping by the velocity a delay ago."""
 
-    def __init__(self, label: str, *, target: Role = 'ball', tau: float = 1.0) -> None:
+    def __init__(self, label: str, *, target: str = 'ball', tau: float = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.tau = tau
@@ -240,7 +240,7 @@ class DelayedDamping(Interaction):
 class Wave(Interaction):
     """Interaction of the wave equation on a lattice."""
 
-    def __init__(self, label: str, *, target: Role = 'string', c: float = 1.0) -> None:
+    def __init__(self, label: str, *, target: str = 'string', c: float = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.c = c
@@ -376,7 +376,7 @@ def test_get_declared_reads_a_delay():
 class ElementDelayFeedback(Interaction):
     """Interaction of a delayed negative feedback whose delay is a value of the element."""
 
-    def __init__(self, label: str, *, target: Role = 'ball') -> None:
+    def __init__(self, label: str, *, target: str = 'ball') -> None:
         super().__init__(label)
         self.target = target
 
@@ -450,7 +450,7 @@ def test_get_declared_rejects_a_reserved_name(name):
 class Diffusion(Interaction):
     """Interaction that spreads a value over the sites of its target."""
 
-    def __init__(self, label: str, *, target: Role = 'plate', D: float = 1.0) -> None:
+    def __init__(self, label: str, *, target: str = 'plate', D: float = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.D = D
@@ -467,7 +467,7 @@ class Diffusion(Interaction):
 class Consensus(Interaction):
     """Interaction that moves every node toward its neighbours on a network."""
 
-    def __init__(self, label: str, *, target: Role = 'nodes', k: float = 1.0) -> None:
+    def __init__(self, label: str, *, target: str = 'nodes', k: float = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.k = k
@@ -525,7 +525,7 @@ def test_get_declared_sums_over_network_neighbours():
 class Resistor(Interaction):
     """Resistor whose current flows from node `a` to node `b` and adds into the balance of both."""
 
-    def __init__(self, label: str, *, a: Role = 'a', b: Role = 'b', R: float = 1.0) -> None:
+    def __init__(self, label: str, *, a: str = 'a', b: str = 'b', R: float = 1.0) -> None:
         super().__init__(label)
         self.a = a
         self.b = b
@@ -548,9 +548,9 @@ class VoltageSource(Interaction):
         self,
         label: str,
         *,
-        branch: Role = 'branch',
-        plus: Role = 'plus',
-        minus: Role = 'minus',
+        branch: str = 'branch',
+        plus: str = 'plus',
+        minus: str = 'minus',
         E: float = 1.0,
         w: float = 0.0,
     ) -> None:
@@ -579,7 +579,7 @@ class VoltageSource(Interaction):
 class Ground(Interaction):
     """Ground that holds a node at zero potential, its current held by `branch`."""
 
-    def __init__(self, label: str, *, branch: Role = 'branch', node: Role = 'node') -> None:
+    def __init__(self, label: str, *, branch: str = 'branch', node: str = 'node') -> None:
         super().__init__(label)
         self.branch = branch
         self.node = node
@@ -596,7 +596,7 @@ class Ground(Interaction):
 class Loop(Interaction):
     """Series RLC loop whose charge follows `L q'' + R q' + q / C = 0`, written as one equation."""
 
-    def __init__(self, label: str, *, target: Role = 'loop', L: float = 1.0, R: float = 0.5, C: float = 0.25) -> None:
+    def __init__(self, label: str, *, target: str = 'loop', L: float = 1.0, R: float = 0.5, C: float = 0.25) -> None:
         super().__init__(label)
         self.target = target
         self.L = L
@@ -653,7 +653,7 @@ def test_get_declared_balances_the_currents_of_three_resistors():
 class Walk(Interaction):
     """Interaction that moves every coordinate of its target by Brownian steps of diffusion `D`."""
 
-    def __init__(self, label: str, *, target: Role = 'walkers', D: float = 0.5) -> None:
+    def __init__(self, label: str, *, target: str = 'walkers', D: float = 0.5) -> None:
         super().__init__(label)
         self.target = target
         self.D = D
@@ -781,7 +781,7 @@ def test_get_declared_reads_a_frozen_argument_as_a_setting():
 class Count(Interaction):
     """Interaction that adds one to a count at every step."""
 
-    def __init__(self, label: str, *, target: Role = 'counter') -> None:
+    def __init__(self, label: str, *, target: str = 'counter') -> None:
         super().__init__(label)
         self.target = target
 
@@ -804,7 +804,7 @@ def test_get_declared_reads_an_int_as_an_integer():
 class Julia(Interaction):
     """Interaction of the map `z -> z**2 + c` of a Julia set."""
 
-    def __init__(self, label: str, *, target: Role = 'point', c: complex = -0.4 + 0.6j) -> None:
+    def __init__(self, label: str, *, target: str = 'point', c: complex = -0.4 + 0.6j) -> None:
         super().__init__(label)
         self.target = target
         self.c = c
@@ -837,7 +837,7 @@ class WandererView(AgentViewProtocol, Protocol):
 class Wander(Interaction):
     """Interaction whose rule moves every member of its target by its speed."""
 
-    def __init__(self, label: str, *, target: Role = 'walkers') -> None:
+    def __init__(self, label: str, *, target: str = 'walkers') -> None:
         super().__init__(label)
         self.target = target
 
@@ -888,7 +888,7 @@ def test_get_declared_reads_the_kind_of_a_value_annotated_as_object_from_the_val
 class Drift(Interaction):
     """Interaction that moves every walker by its velocity, `x <- x + v`, and halves the velocity at every step."""
 
-    def __init__(self, label: str, *, target: Role = 'walkers') -> None:
+    def __init__(self, label: str, *, target: str = 'walkers') -> None:
         super().__init__(label)
         self.target = target
 
@@ -915,7 +915,7 @@ def test_get_declared_reads_the_step_of_a_position_as_its_velocity():
 class Brake(Interaction):
     """Controller that sets the force on a cart to `-2 x'` after every step, while the cart moves as `x'' = force`."""
 
-    def __init__(self, label: str, *, cart: Role = 'cart') -> None:
+    def __init__(self, label: str, *, cart: str = 'cart') -> None:
         super().__init__(label)
         self.cart = cart
 
@@ -1019,7 +1019,7 @@ class Regulation(Interaction):
 class Percolation(Interaction):
     """Activity of every node in the giant component of the active links."""
 
-    def __init__(self, label: str, *, nodes: Role = 'nodes', links: Role = 'links') -> None:
+    def __init__(self, label: str, *, nodes: str = 'nodes', links: str = 'links') -> None:
         super().__init__(label)
         self.nodes = nodes
         self.links = links
@@ -1100,7 +1100,7 @@ def test_get_declared_puts_one_member_on_every_hyperedge():
 class Transport(Interaction):
     """Diffusion of the state `u` of a field, or its transport by the Burgers flux."""
 
-    def __init__(self, label: str, *, target: Role = 'rod', flux: bool = False) -> None:
+    def __init__(self, label: str, *, target: str = 'rod', flux: bool = False) -> None:
         super().__init__(label)
         self.target = target
         self.flux = flux
@@ -1190,7 +1190,7 @@ class Reserve(Element):
 class Extraction(Interaction):
     """Interaction that draws energy from a reserve into a sink, or burns it outside any flow."""
 
-    def __init__(self, label: str, *, target: Role = 'reserve', r: float = 0.5, flow: bool = True) -> None:
+    def __init__(self, label: str, *, target: str = 'reserve', r: float = 0.5, flow: bool = True) -> None:
         super().__init__(label)
         self.target = target
         self.r = r
@@ -1239,7 +1239,7 @@ class Worker(Element):
 class Closing(Interaction):
     """Rule that closes the firm of the first worker and records what each worker's employer is."""
 
-    def __init__(self, label: str, *, target: Role = 'workers', firms: Role = 'firms') -> None:
+    def __init__(self, label: str, *, target: str = 'workers', firms: str = 'firms') -> None:
         super().__init__(label)
         self.target = target
         self.firms = firms
@@ -1273,7 +1273,7 @@ def _spread(center, left, right, *gates, **kwargs):
 class Spread(Interaction):
     """Interaction whose local rule reads a value of every site that no law changes."""
 
-    def __init__(self, label: str, *, target: Role = 'cells') -> None:
+    def __init__(self, label: str, *, target: str = 'cells') -> None:
         super().__init__(label)
         self.target = target
 
@@ -1304,7 +1304,7 @@ def test_get_declared_keeps_a_value_a_local_rule_reads():
 class Relaxation(Interaction):
     """Interaction that relaxes a matrix value to zero."""
 
-    def __init__(self, label: str, *, target: Role = 'shape', rate: float = 1.0) -> None:
+    def __init__(self, label: str, *, target: str = 'shape', rate: float = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.rate = rate
@@ -1357,7 +1357,7 @@ def test_get_declared_keeps_the_drawing_of_the_class(size):
 class Spring(Interaction):
     """Interaction that pulls a position in the plane back to the origin."""
 
-    def __init__(self, label: str, *, target: Role = 'ball', k: float = 1.0) -> None:
+    def __init__(self, label: str, *, target: str = 'ball', k: float = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.k = k
@@ -1430,7 +1430,7 @@ class Rotor(Element):
 class Spin(Interaction):
     """Turn of the angles of a target at the unit rate."""
 
-    def __init__(self, label: str, *, target: Role = 'rotors') -> None:
+    def __init__(self, label: str, *, target: str = 'rotors') -> None:
         super().__init__(label)
         self.target = target
 
@@ -1461,7 +1461,7 @@ def test_get_declared_reads_a_periodic_value_of_a_mover_as_a_heading():
 class Echo(Interaction):
     """Map that sets every angle to a tenth of the sum of the angles of its neighbours two steps ago."""
 
-    def __init__(self, label: str, *, target: Role = 'rotors') -> None:
+    def __init__(self, label: str, *, target: str = 'rotors') -> None:
         super().__init__(label)
         self.target = target
 
@@ -1508,7 +1508,7 @@ class CounterElement(Element):
 class TallyInteraction(Interaction):
     """Rule of the whole system that raises the count of every counter."""
 
-    def __init__(self, label: str, *, target: Role = 'counters') -> None:
+    def __init__(self, label: str, *, target: str = 'counters') -> None:
         super().__init__(label)
         self.target = target
 
@@ -1534,7 +1534,7 @@ def test_a_rule_of_the_system_reads_the_typed_agents_of_a_group_it_binds():
 class WorkInteraction(Interaction):
     """Agent rule of workers with no values that raises the count of every counter."""
 
-    def __init__(self, label: str, *, target: Role = 'workers', counters: Role = 'counters') -> None:
+    def __init__(self, label: str, *, target: str = 'workers', counters: str = 'counters') -> None:
         super().__init__(label)
         self.target = target
         self.counters = counters

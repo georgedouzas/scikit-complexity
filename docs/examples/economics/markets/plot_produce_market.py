@@ -31,7 +31,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, PerMember, Role, check_random_state
+from skcomplex.types import Array, Observable, PerMember, check_random_state
 
 WHOLESALE_PRICES = (0.6, 0.5, 0.7, 0.9, 1.2, 1.5, 0.8, 0.4, 0.5, 0.3, 0.6, 1.0)
 MAX_LIST_LENGTH = 8
@@ -132,8 +132,8 @@ class ShoppingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        stalls: Role,
+        target: str,
+        stalls: str,
         stock: Annotated[npt.ArrayLike, PerMember('stalls'), NN] = 0.0,
         markup: Annotated[npt.ArrayLike, PerMember('stalls'), RealSet.closed_open(0, oo)] = 0.1,
     ) -> None:

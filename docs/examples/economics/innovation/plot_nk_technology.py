@@ -31,7 +31,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 OBSERVABLES = (Observable('total_cost', group='components', kind='sum', variable='cost'),)
 
@@ -92,7 +92,7 @@ class RedesignInteraction(Interaction):
         self,
         label: str,
         *,
-        group: Role,
+        group: str,
         dependencies: Sequence[Sequence[float]] = (),
     ) -> None:
         super().__init__(label)

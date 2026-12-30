@@ -23,13 +23,12 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Persistence(Interaction):
     _draws = True
 
-    def __init__(self, label, *, target: Role, q=0.8):
+    def __init__(self, label, *, target: str, q=0.8):
         super().__init__(label)
         self.target = target
         self.q = q
@@ -88,7 +87,6 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 def draw_row(name, matrix, value):
@@ -100,7 +98,7 @@ def draw_row(name, matrix, value):
 class Weather(Interaction):
     _draws = True
 
-    def __init__(self, label, *, target: Role, stay=0.9):
+    def __init__(self, label, *, target: str, stay=0.9):
         super().__init__(label)
         self.target = target
         self.stay = stay

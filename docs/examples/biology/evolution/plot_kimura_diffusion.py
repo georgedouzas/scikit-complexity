@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 KIMURA_DIFFUSION_SOLVER = SDESolver(dt=0.001)
 
@@ -76,7 +76,7 @@ class KimuraDriftInteraction(Interaction):
             The scaled selection, the population size times the excess fitness.
     """
 
-    def __init__(self, label: str, *, target: Role, Ns: float = 0.0) -> None:
+    def __init__(self, label: str, *, target: str, Ns: float = 0.0) -> None:
         super().__init__(label)
         self.target = target
         self.Ns = Ns

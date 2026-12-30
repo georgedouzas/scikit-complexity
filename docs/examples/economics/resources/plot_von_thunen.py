@@ -27,7 +27,7 @@ from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import sweep
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class LandCellElement(Element):
@@ -103,7 +103,7 @@ class BidRentInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         yields: Sequence[float],
         prices: Sequence[float],
         costs: Sequence[float],

@@ -30,7 +30,7 @@ from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Call, Observable, Role
+from skcomplex.types import Call, Observable
 
 OFFSPRING_LAWS = ('poisson', 'geometric')
 
@@ -119,7 +119,7 @@ class BranchingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'population',
+        target: str = 'population',
         m: float = 1.0,
         offspring: str | Sequence[float] = 'poisson',
     ) -> None:
@@ -216,7 +216,7 @@ class GenerationInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'population',
+        target: str = 'population',
         m: float = 1.0,
         offspring: str | Sequence[float] = 'poisson',
     ) -> None:

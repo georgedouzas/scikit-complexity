@@ -28,7 +28,7 @@ from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver, ScipyODESolve
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import SolverError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 RESTRICTED_THREE_BODY_SOLVER = RungeKuttaSolver()
 
@@ -116,7 +116,7 @@ class RotatingFrameMotionInteraction(Interaction):
             The mass of the lighter primary, as a fraction of the total.
     """
 
-    def __init__(self, label: str, *, target: Role, mu: Annotated[float, RealSet.open(0, oo)] = 0.01215) -> None:
+    def __init__(self, label: str, *, target: str, mu: Annotated[float, RealSet.open(0, oo)] = 0.01215) -> None:
         super().__init__(label)
         self.target = target
         self.mu = mu

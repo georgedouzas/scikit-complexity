@@ -26,7 +26,7 @@ from skcomplex.components.laws.utils import divergence, exterior_derivative, lap
 from skcomplex.components.spaces import BaseSpace, CellComplexSpace, Neighborhood
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction
-from skcomplex.types import Array, ComplexArray, Indices, MatrixGroup, Role
+from skcomplex.types import Array, ComplexArray, Indices, MatrixGroup
 
 
 class AdvectionInteraction(Interaction):
@@ -68,7 +68,7 @@ class AdvectionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 'u',
         drift: Callable[[SimpleNamespace], object] | None = None,
         source: Callable[[SimpleNamespace], object] | None = None,
@@ -145,7 +145,7 @@ class DiffusivityInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 'u',
         coefficient: Callable[[SimpleNamespace], object] | float = 1.0,
     ) -> None:
@@ -279,7 +279,7 @@ class WilsonSamplingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         beta: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
         state: str = 'theta',
         group: MatrixGroup | None = None,

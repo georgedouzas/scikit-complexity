@@ -29,7 +29,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Period, PerMember, Role, check_random_state
+from skcomplex.types import Array, Observable, Period, PerMember, check_random_state
 
 
 class CellOscillatorElement(Element):
@@ -80,7 +80,7 @@ class CellRotationInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         omega: Annotated[npt.ArrayLike, PerMember('target')] = 0.0,
     ) -> None:
         super().__init__(label)
@@ -169,7 +169,7 @@ class AdaptivePhaseCouplingInteraction(Interaction):
         label: str,
         *,
         group: str,
-        links: Role,
+        links: str,
         space: CellSpace | None = None,
         a: Annotated[npt.ArrayLike, PerMember('links'), RealSet.closed(0, 1)] = 0.0,
         N: Annotated[float, RealSet.open(0, oo)] = 1.0,

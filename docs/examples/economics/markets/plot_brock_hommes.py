@@ -33,7 +33,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 PREDICTORS = ('fundamentalist', 'trend')
 PRICING = 'pricing'
@@ -178,7 +178,7 @@ class HeuristicPricingInteraction(PolicyRuleInteraction[SystemView]):
         label: str,
         *,
         phase: str = '',
-        traders: Role,
+        traders: str,
         rate: Annotated[float, RealSet.open(0, oo)] = 1.1,
         strength: float = 1.2,
         cost: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,

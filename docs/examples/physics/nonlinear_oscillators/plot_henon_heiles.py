@@ -28,7 +28,7 @@ from skcomplex.engine.solvers import BaseSolver, ScipyODESolver, SymplecticSolve
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import AnalysisError, ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Period, Role
+from skcomplex.types import Observable, Period
 
 SYMPLECTIC_SOLVER = SymplecticSolver(order=4, dt=0.01)
 
@@ -281,7 +281,7 @@ class _RotorElement(Element):
 class _SpringCouplingInteraction(HamiltonianInteraction):
     """Spring between the coordinates of two oscillators, whose Hamiltonian holds only the coupling energy."""
 
-    def __init__(self, label: str, *, first: Role, second: Role) -> None:
+    def __init__(self, label: str, *, first: str, second: str) -> None:
         super().__init__(label, target=first)
         self.first = first
         self.second = second

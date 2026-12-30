@@ -30,7 +30,7 @@ from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 C0 = 1.10869e-8
 
@@ -120,7 +120,7 @@ class StochasticEnergyBalanceInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         drift: float = 0.0,
         rho: Annotated[float, NONNEGATIVE] = 0.0,
         b_ini: Annotated[float, NONNEGATIVE] = 1.69e-5,

@@ -25,7 +25,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class RateUnitElement(Element):
@@ -74,7 +74,7 @@ class SaturatingGrowthInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         I: float = 1.0,
         tau: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
@@ -122,7 +122,7 @@ class MutualInhibitionInteraction(Interaction):
         self,
         label: str,
         *,
-        units: tuple[Role, ...],
+        units: tuple[str, ...],
         beta: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
         tau: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:

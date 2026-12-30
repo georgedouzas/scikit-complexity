@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend, NumpyBackend
 from skcomplex.engine.solvers import BaseSolver, GradientDescentSolver, IterationSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 TRAINED = ('input.D', 'recurrence.A', 'readout.W', 'hidden.b', 'outputs.c')
 WEIGHT_SCALE = 0.5
@@ -153,7 +153,7 @@ class InputCouplingInteraction(Interaction):
             The input weights, a matrix of shape `(hidden units, input units)`.
     """
 
-    def __init__(self, label: str, *, target: Role, source: Role, D: object = 0.0) -> None:
+    def __init__(self, label: str, *, target: str, source: str, D: object = 0.0) -> None:
         super().__init__(label)
         self.target = target
         self.source = source
@@ -191,7 +191,7 @@ class RecurrenceCouplingInteraction(Interaction):
             The recurrent weights, a square matrix with one row and one column per hidden unit.
     """
 
-    def __init__(self, label: str, *, target: Role, A: object = 0.0) -> None:
+    def __init__(self, label: str, *, target: str, A: object = 0.0) -> None:
         super().__init__(label)
         self.target = target
         self.A = A
@@ -230,7 +230,7 @@ class ReadoutCouplingInteraction(Interaction):
             The readout weights, a matrix of shape `(output units, hidden units)`.
     """
 
-    def __init__(self, label: str, *, target: Role, source: Role, W: object = 0.0) -> None:
+    def __init__(self, label: str, *, target: str, source: str, W: object = 0.0) -> None:
         super().__init__(label)
         self.target = target
         self.source = source

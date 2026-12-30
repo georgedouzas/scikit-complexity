@@ -11,7 +11,6 @@ from shared.general.rewriting._production import Production
 from shared.general.rewriting._substitution import Substitution
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 
 class RewritingInteraction(Interaction):
@@ -43,7 +42,7 @@ class RewritingInteraction(Interaction):
             A rule is neither a production nor a substitution.
     """
 
-    def __init__(self, label: str, *, target: Role, rules: Sequence[Production | Substitution] = ()) -> None:
+    def __init__(self, label: str, *, target: str, rules: Sequence[Production | Substitution] = ()) -> None:
         super().__init__(label)
         self.target = target
         self.rules = rules

@@ -31,7 +31,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, IntArray, Observable, PerMember, Role, check_random_state
+from skcomplex.types import Array, IntArray, Observable, PerMember, check_random_state
 
 TINY = 1e-12
 
@@ -165,7 +165,7 @@ class KineticCrowdInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         length: Annotated[float, RealSet.open(0, oo)] = 20.0,
         width: Annotated[float, RealSet.open(0, oo)] = 5.0,
         cell: Annotated[float, RealSet.open(0, oo)] = 2.5,

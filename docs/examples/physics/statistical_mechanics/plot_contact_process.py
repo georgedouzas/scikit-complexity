@@ -26,7 +26,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 NEAREST = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
 
@@ -78,7 +78,7 @@ class ContactInfectionInteraction(Interaction):
             The rate is negative, or the time slice is not positive.
     """
 
-    def __init__(self, label: str, *, target: Role, rate: float = 3.0, tau: float = 0.1) -> None:
+    def __init__(self, label: str, *, target: str, rate: float = 3.0, tau: float = 0.1) -> None:
         super().__init__(label)
         self.target = target
         self.rate = rate

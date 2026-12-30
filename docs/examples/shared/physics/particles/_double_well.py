@@ -15,7 +15,6 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import Element, Interaction
-from skcomplex.types import Role
 
 
 class DoubleWellElement(Element):
@@ -65,7 +64,7 @@ class DoubleWellInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         amplitude: float = 0.1,
         frequency: float = 0.01,
         D: Annotated[float, RealSet.closed_open(0, oo)] = 0.12,

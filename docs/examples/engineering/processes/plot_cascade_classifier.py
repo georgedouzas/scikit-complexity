@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class StageElement(Element):
@@ -64,7 +64,7 @@ class FeedInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         feed: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:
         super().__init__(label)
@@ -113,9 +113,9 @@ class StageSplitInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        above: Role,
-        below: Role,
+        target: str,
+        above: str,
+        below: str,
         k: Annotated[float, RealSet.closed(0, 1)] = 0.6,
     ) -> None:
         super().__init__(label)

@@ -13,7 +13,7 @@ from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.solvers import BaseSolver, JumpTrajectoriesSolver, LindbladSolver, UnitarySolver
 from skcomplex.errors import SolverError, TagError
 from skcomplex.systems import Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 from ...conftest import _horizon
 from ..conftest import SPIN_HALF, QubitElement, SubsystemElement
@@ -28,7 +28,7 @@ pytestmark = pytest.mark.extra('physics-quantum')
 class RabiInteraction(Interaction):
     """Drive of a qubit at the Rabi frequency `omega`."""
 
-    def __init__(self, label: str, *, target: Role, omega: float = OMEGA) -> None:
+    def __init__(self, label: str, *, target: str, omega: float = OMEGA) -> None:
         super().__init__(label)
         self.target = target
         self.omega = omega
@@ -46,7 +46,7 @@ class RabiInteraction(Interaction):
 class DecayInteraction(Interaction):
     """Decay of a qubit to its ground state at the rate `gamma`."""
 
-    def __init__(self, label: str, *, target: Role, gamma: float = GAMMA) -> None:
+    def __init__(self, label: str, *, target: str, gamma: float = GAMMA) -> None:
         super().__init__(label)
         self.target = target
         self.gamma = gamma
@@ -64,7 +64,7 @@ class DecayInteraction(Interaction):
 class DephasingInteraction(Interaction):
     """Drive of a qubit that loses its coherence."""
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: str) -> None:
         super().__init__(label)
         self.target = target
 

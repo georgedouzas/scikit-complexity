@@ -22,7 +22,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 CONCENTRATIONS = MappingProxyType(
     {
@@ -101,7 +101,7 @@ class GlycolysisInteraction(Interaction):
             The rate constants and the flow by name, or `None` for none.
     """
 
-    def __init__(self, label: str, *, target: Role, constants: Mapping[str, object] | None = None) -> None:
+    def __init__(self, label: str, *, target: str, constants: Mapping[str, object] | None = None) -> None:
         super().__init__(label, constants=constants)
         self.target = target
 

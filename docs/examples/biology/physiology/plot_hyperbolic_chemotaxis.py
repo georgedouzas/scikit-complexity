@@ -29,7 +29,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role
+from skcomplex.types import Array, Observable
 
 HYPERBOLIC_CHEMOTAXIS_SOLVER = ScipyODESolver(method='BDF')
 
@@ -127,7 +127,7 @@ class HyperbolicChemotaxisInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         s: Annotated[float | Array, RealSet.open(0, oo)] = 100.0,
         mu1: Annotated[float | Array, RealSet.closed_open(0, oo)] = 5000.0,
         mu2: Annotated[float | Array, RealSet.closed_open(0, oo)] = 5000.0,

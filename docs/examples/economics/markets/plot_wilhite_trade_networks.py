@@ -35,7 +35,7 @@ from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 TOPOLOGIES = ('complete', 'isolated', 'linked', 'small_world')
 GOODS = ('good1', 'good2')
@@ -212,8 +212,8 @@ class BilateralBarterInteraction(MatchingInteraction[SystemView]):
         self,
         label: str,
         *,
-        requesters: Role,
-        providers: Role,
+        requesters: str,
+        providers: str,
         rule: str | Pairing = 'random-search',
         rule_params: Mapping[str, object] | None = None,
         reserve: str | tuple[str, str] = 'reserve',

@@ -28,7 +28,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class CompetitionInteraction(Interaction):
@@ -70,8 +70,8 @@ class CompetitionInteraction(Interaction):
         self,
         label: str,
         *,
-        first: Role,
-        second: Role,
+        first: str,
+        second: str,
         r1: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         r2: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         K1: Annotated[float, RealSet.open(0, oo)] = 100.0,

@@ -32,7 +32,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Period, Role, check_random_state
+from skcomplex.types import Array, Observable, Period, check_random_state
 
 
 class FlockerView(AgentViewProtocol, Protocol):
@@ -134,7 +134,7 @@ class BinaryCollisionsInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         speed: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         lam: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         sigma: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,

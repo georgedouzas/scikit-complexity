@@ -335,9 +335,10 @@ fit are built from residuals. See [Evaluate](evaluate.md#a-run-against-the-recor
 
 ## Role
 
-A role is a constructor argument of an interaction class, annotated `Role`, such as `predator` or `prey`, that holds
-the label of an element. The laws read the element by the path that starts with it, such as `f'{self.prey}.n'`, and
-`get_requirements()` names the kinds of element and the states each role reads. See
+A role is a constructor argument of an interaction class, such as `predator` or `prey`, that holds the label of an
+element as a plain string. The laws read the element by the path that starts with it, such as `f'{self.prey}.n'`, so
+the library finds the role from the paths, and `get_requirements()` names the kinds of element and the states each role
+reads. See
 [Check a system](check.md#what-an-interaction-needs).
 
 ## Role of data

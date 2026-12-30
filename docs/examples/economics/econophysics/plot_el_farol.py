@@ -34,7 +34,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, PerMember, Role, check_random_state
+from skcomplex.types import Array, Observable, PerMember, check_random_state
 
 N_SEEDED_WEEKS = 10
 MAX_ATTENDANCE = 100.0
@@ -167,7 +167,7 @@ class ForecastingInteraction(Interaction):
 
     _attendance: ClassVar[str] = 'attendance'
 
-    def __init__(self, label: str, *, target: Role, phase: str = 'forecast') -> None:
+    def __init__(self, label: str, *, target: str, phase: str = 'forecast') -> None:
         super().__init__(label)
         self.target = target
         self.phase = phase
@@ -291,8 +291,8 @@ class PredictingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        pool: Role,
+        target: str,
+        pool: str,
         phase: str = 'predict',
         predictors: Annotated[npt.ArrayLike, PerMember('target'), NN] = 1.0,
     ) -> None:

@@ -30,7 +30,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 DOUBLING_DENOMINATOR = 1125899906840747.0
 
@@ -49,7 +49,7 @@ class DoublingMapInteraction(Interaction):
             The denominator of the grid.
     """
 
-    def __init__(self, label: str, *, target: Role = 'points', q: float = DOUBLING_DENOMINATOR) -> None:
+    def __init__(self, label: str, *, target: str = 'points', q: float = DOUBLING_DENOMINATOR) -> None:
         super().__init__(label)
         self.target = target
         self.q = q

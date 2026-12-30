@@ -31,7 +31,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 SPECIES_NEIGHBORHOODS: dict[str, Neighborhood] = {
     'ring': Neighborhood('lattice', {'offsets': ((-1,), (1,))}),
@@ -105,7 +105,7 @@ class ExtinctionInteraction(Interaction):
 
     _draws = True
 
-    def __init__(self, label: str, *, target: Role, neighbors: str = 'ring', k: int = 3) -> None:
+    def __init__(self, label: str, *, target: str, neighbors: str = 'ring', k: int = 3) -> None:
         super().__init__(label)
         self.target = target
         self.neighbors = neighbors

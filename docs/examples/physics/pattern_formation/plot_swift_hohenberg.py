@@ -30,7 +30,7 @@ from skcomplex.engine.solvers import BaseSolver, ScipyODESolver, SplitSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 SWIFT_HOHENBERG_SOLVER = SplitSolver(method='etdrk4', dt=0.5)
 
@@ -83,7 +83,7 @@ class SwiftHohenbergEnergyInteraction(GradientInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 'u',
         r: float = 0.3,
         g: float = 0.0,
@@ -289,7 +289,7 @@ KAPPA = 0.5
 class OrderRateInteraction(Interaction):
     """Rate of an order parameter `phi` written by hand as a function of it."""
 
-    def __init__(self, label: str, *, target: Role, rate: Callable[[Expression], Expression]) -> None:
+    def __init__(self, label: str, *, target: str, rate: Callable[[Expression], Expression]) -> None:
         super().__init__(label)
         self.target = target
         self.rate = rate
@@ -318,8 +318,8 @@ class PairWellInteraction(GradientInteraction):
         self,
         label: str,
         *,
-        first: Role,
-        second: Role,
+        first: str,
+        second: str,
         k: float = 1.0,
     ) -> None:
         super().__init__(label, target=first, inertia=True)

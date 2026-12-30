@@ -29,7 +29,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import Element, Interaction
-from skcomplex.types import Observable, Period, Role
+from skcomplex.types import Observable, Period
 
 
 class BallisticPendulumElement(Element):
@@ -90,7 +90,7 @@ class BlockSwingInteraction(LagrangianInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         g: Annotated[float, RealSet.open(0, oo)] = 9.81,
         l: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
@@ -156,7 +156,7 @@ class BulletImpactInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         m: Annotated[float, RealSet.open(0, oo)] = 0.01,
         M: Annotated[float, RealSet.open(0, oo)] = 1.0,
         swing: str = 'swing',

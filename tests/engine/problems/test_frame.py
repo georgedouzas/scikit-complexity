@@ -8,7 +8,6 @@ from sage.all__sagemath_symbolics import sin
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.runtime import BaseObserver
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
 
 from ...conftest import _horizon
 
@@ -16,7 +15,7 @@ from ...conftest import _horizon
 class _Swinging(Interaction):
     """Interaction of a pendulum, `phi'' = -sin(phi)`."""
 
-    def __init__(self, label: str, *, target: Role = 'swing') -> None:
+    def __init__(self, label: str, *, target: str = 'swing') -> None:
         super().__init__(label)
         self.target = target
 

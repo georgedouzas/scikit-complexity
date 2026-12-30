@@ -21,7 +21,7 @@ from skcomplex.components.laws.utils import draw, neighbors, reduction, where
 from skcomplex.components.spaces import BaseSpace, CellSpace, Neighborhood
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction
-from skcomplex.types import Array, PerMember, Role
+from skcomplex.types import Array, PerMember
 
 
 class BooleanNodeElement(Element):
@@ -86,7 +86,7 @@ class DegreeClassInfectionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         beta: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         k: Annotated[npt.ArrayLike, PerMember('target'), RealSet.open(0, oo)] = 1.0,
         P: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 1.0,
@@ -304,7 +304,7 @@ class SpreadingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 'state',
         beta: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         gamma: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,

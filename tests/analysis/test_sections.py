@@ -12,7 +12,6 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.errors import AnalysisError, TagError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
 
 from ..conftest import _logistic_growth, _logistic_map
 from .conftest import _harmonic_oscillator
@@ -123,7 +122,7 @@ def test_section_needs_its_settings():
 class _Spring(Interaction):
     """Interaction of a unit spring, `x'' = -x`."""
 
-    def __init__(self, label: str, *, target: Role = 'mass') -> None:
+    def __init__(self, label: str, *, target: str = 'mass') -> None:
         super().__init__(label)
         self.target = target
 

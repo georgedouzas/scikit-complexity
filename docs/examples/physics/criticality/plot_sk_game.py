@@ -31,7 +31,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 
 class LearningAgentElement(Element):
@@ -96,7 +96,7 @@ class SKReinforcementInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         couplings: npt.ArrayLike | None = None,
         alpha: Annotated[float, RealSet.open(0, oo)] = 0.5,
         temperature: Annotated[float, RealSet.open(0, oo)] = 0.5,

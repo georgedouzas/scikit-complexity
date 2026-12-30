@@ -19,7 +19,6 @@ from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.enums import ScheduleKind
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 RULES = ('logit', 'metropolis', 'fermi', 'best')
 PROPOSALS = ('others', 'all')
@@ -120,7 +119,7 @@ class ChoiceInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str,
         options: Sequence[float],
         utility: Callable[..., float | Expression],

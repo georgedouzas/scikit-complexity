@@ -29,7 +29,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 PLANTS = {'free_particle': 0.0, 'harmonic_oscillator': -1.0, 'saddle': 1.0}
 
@@ -95,7 +95,7 @@ class BangBangPlantInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         a: Annotated[float, FiniteEnumeratedSet([-1, 0, 1])] = 0.0,
     ) -> None:
         super().__init__(label)

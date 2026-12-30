@@ -13,7 +13,7 @@ from dataclasses import is_dataclass, replace
 from operator import is_ as operator_is
 from operator import lt as operator_lt
 from types import SimpleNamespace, UnionType
-from typing import ClassVar, Self, Union, cast, get_args, get_origin
+from typing import Annotated, ClassVar, Self, Union, cast, get_args, get_origin
 
 import numpy as np
 import numpy.typing as npt
@@ -45,10 +45,16 @@ CREATED_POSITION = 'created'
 COMPOSITE_SEPARATOR = '__'
 ACTIVE = '_active'
 WIENER_SIZE = 3
-CACHE_ATTRIBUTES = frozenset({'_declared_from', '_declared_fields'})
+CACHE_ATTRIBUTES = frozenset({'_declared_from', '_declared_fields', '_finding_labels'})
 MAX_PROBES = 32
 NEIGHBOR_NAMES = frozenset({'degree', 'other'})
 PACKAGE = 'skcomplex.'
+MEMBER_READ = re.compile(r"""_get_member\(\s*\w+\s*,\s*(['"])(?P<role>\w+)\1""")
+GROUP_READ = re.compile(
+    r"""\.(?:get_agents|get_groups|count|get_composition|get_occupancy|create)\(\s*"""
+    r"""(?:self\.(?P<attribute>\w+)|(['"])(?P<name>\w+)\2)""",
+)
+SELF_PATH = re.compile(r"""get_value\(\s*(?:f(['"])[^'"]*?\{self\.(?P<inner>\w+)|self\.(?P<whole>\w+))""")
 LITERAL_PATH = re.compile(r"""get_value\(\s*(['"])(?P<path>[^'"{}]+)\1(?P<rest>[^)]*)\)""")
 PROBE_ERRORS = (
     AttributeError,
@@ -68,11 +74,11 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
 
     An interaction binds elements through roles, such as `'source'` and `'target'`, reads their values, and returns the
     laws that change them in `laws_` when it is prepared. It holds no values of its own, and a value on a link, such as
-    the weight of an edge, lives in an element on the edges of a network. A subclass takes each role, typed `Role`, and
-    each param as a plain argument of its `__init__` and stores it under the same name, as a scikit-learn estimator
-    does, and lists the laws it may return in `_law_classes`, so that `get_requirements` and `get_tags` name them before
-    a run. Its subclasses spread an infection in an epidemic, run a chemical reaction, and pay wages from a firm to its
-    workers.
+    the weight of an edge, lives in an element on the edges of a network. A subclass takes the label of each component
+    it acts on and each param as a plain argument of its `__init__` and stores it under the same name, as a scikit-learn
+    estimator does, and lists the laws it may return in `_law_classes`, so that `get_requirements` and `get_tags` name
+    them before a run. Its subclasses spread an infection in an epidemic, run a chemical reaction, and pay wages from a
+    firm to its workers.
 
     Read more in the user guide, under Interactions.
 
@@ -219,9 +225,73 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 'tensor': tensor,
             }
             declared[name] = (self._get_matrix_entries(value, tensor), fields)
+        if not getattr(self, '_finding_labels', False):
+            self._finding_labels = True
+            try:
+                declared.update(self._find_label_arguments(declarations, declared))
+            finally:
+                self._finding_labels = False
         for label in self._get_participants():
             declared[self._get_participant_role(label)] = (label, {'kind': 'role'})
         return declared
+
+    def _find_label_arguments(
+        self,
+        declarations: Mapping[str, object],
+        declared: Mapping[str, tuple[object, Declaration]],
+    ) -> dict[str, tuple[object, Declaration]]:
+        """Return the arguments that hold labels of components the laws read, as roles.
+
+        An argument holds a label when its value is the head of a path a law reads outside the cells it runs over, such
+        as `body='ball'` for a law that reads `get_value(f'{self.body}.x')`, or when the source of the laws reads a path
+        through it. It holds labels when it is a sequence of strings or a mapping keyed by strings one of which is such
+        a head, such as the reactants of a reaction. A value that names another argument, such as `looked_up='counted'`,
+        holds no label. The words `Annotated` gives beside the string, such as `Annotated[str, 'boolean']`, are the
+        domains the role accepts.
+        """
+        names = {name: SR.var(name) for name in [*declared, *declarations] if name.isidentifier()}
+        paths, _ = self._get_probed_reads(names)
+        heads = {
+            head if member is None else f'{head}[{member}]'
+            for head, member, at in [*paths, *self._get_source_paths(names)]
+            if at is None
+        }
+        read = self._get_source_arguments()
+        found: dict[str, tuple[object, Declaration]] = {}
+        params = self._get_compiled_params()
+        for name, value in params.items():
+            if name in declarations or name in declared or name == 'label':
+                continue
+            items = list(value) if isinstance(value, Mapping | list | tuple) else [value]
+            labels = [item for item in items if isinstance(item, str)]
+            if not labels or len(labels) < len(items) or set(labels) <= set(params) - {name}:
+                continue
+            if name not in read and not any(self._is_read(label, heads) for label in labels):
+                continue
+            fields: Declaration = {'kind': 'role', 'variadic': not isinstance(value, str)}
+            domains = self._get_label_domains(name)
+            if domains:
+                fields['domains'] = domains
+            found[name] = (value, fields)
+        return found
+
+    @staticmethod
+    def _is_read(label: str, heads: Collection[str]) -> bool:
+        """Return whether a label heads a read path, or holds the composite that does."""
+        return any(head == label or head.startswith(f'{label}{COMPOSITE_SEPARATOR}') for head in heads)
+
+    @classmethod
+    @functools.cache
+    def _get_label_domains(cls, name: str) -> tuple[str, ...]:
+        """Return the words `Annotated` gives beside an argument, such as `('boolean',)`."""
+        argument = inspect.signature(cls, eval_str=True).parameters.get(name)
+        if argument is None:
+            return ()
+        hints = [argument.annotation, *(arg for arg in get_args(argument.annotation) if arg is not type(None))]
+        for hint in hints:
+            if get_origin(hint) is Annotated:
+                return tuple(item for item in get_args(hint)[1:] if isinstance(item, str))
+        return ()
 
     def _get_participants(self) -> tuple[str, ...]:
         """Return the labels of the participants that no role binds."""
@@ -294,18 +364,67 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             setattr(space, name, SR.var(f'read_{name}'))
         return paths, values
 
-    def _get_source_paths(self, names: Mapping[str, Expression]) -> list[tuple[str, int | None, str | None]]:
-        """Return the paths of components the source of the laws names as literal strings."""
+    def _get_sources(self) -> list[str]:
+        """Return the source of the law function and of each `_prepare` of a user class."""
         sources = [self.laws] if callable(getattr(self, 'laws', None)) else []
-        hook = type(self)._prepare
-        if not hook.__module__.startswith(PACKAGE):
-            sources.append(hook)
-        paths: list[tuple[str, int | None, str | None]] = []
+        hooks = [vars(klass)['_prepare'] for klass in type(self).__mro__ if '_prepare' in vars(klass)]
+        sources += [hook for hook in hooks if not hook.__module__.startswith(PACKAGE)]
+        texts = []
         for law in sources:
             try:
-                source = inspect.getsource(cast(Callable[..., object], law))
+                texts.append(inspect.getsource(cast(Callable[..., object], law)))
             except (OSError, TypeError):
                 continue
+        return texts
+
+    def _get_method_sources(self) -> list[str]:
+        """Return the source of the law function and of each method outside the library."""
+        functions = [self.laws] if callable(getattr(self, 'laws', None)) else []
+        functions += [
+            value
+            for klass in type(self).__mro__
+            for value in vars(klass).values()
+            if inspect.isfunction(value) and not value.__module__.startswith(PACKAGE)
+        ]
+        texts = []
+        for method in functions:
+            try:
+                texts.append(inspect.getsource(method))
+            except (OSError, TypeError):
+                continue
+        return texts
+
+    def _get_source_arguments(self) -> set[str]:
+        """Return the attributes the laws read paths through, such as `self.body`.
+
+        A role a law reads with `_get_member`, such as `'target'`, is read under the name of its subclass. An agent rule
+        names a group by the argument that holds its label, such as `system.count('target')` or
+        `system.count(self.target)`.
+
+        A path read at a position of a cell, with `at=`, names the group the cells run among, which binds no role.
+        """
+        sources = self._get_method_sources()
+        members = {self._get_role(match.group('role')) for source in sources for match in MEMBER_READ.finditer(source)}
+        groups = {
+            match.group('attribute') or match.group('name')
+            for source in sources
+            for match in GROUP_READ.finditer(source)
+        }
+        return (
+            members
+            | groups
+            | {
+                match.group('inner') or match.group('whole')
+                for source in sources
+                for match in SELF_PATH.finditer(source)
+                if 'at=' not in source[match.end() :].partition(')')[0]
+            }
+        )
+
+    def _get_source_paths(self, names: Mapping[str, Expression]) -> list[tuple[str, int | None, str | None]]:
+        """Return the paths of components the source of the laws names as literal strings."""
+        paths: list[tuple[str, int | None, str | None]] = []
+        for source in self._get_sources():
             for match in LITERAL_PATH.finditer(source):
                 path, rest = match.group('path'), match.group('rest')
                 head, tail = BaseInteraction._get_flat_path(path).partition('.')[::2]
@@ -481,19 +600,24 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             value = value.diff(time, order)
         return shift_member(cast(Expression, value), offset) if offset else value
 
-    @classmethod
-    def _get_roles(cls, *, single: bool = False) -> tuple[str, ...]:
+    def _get_roles(self, *, single: bool = False) -> tuple[str, ...]:
         """Return the names of the arguments that bind elements.
 
-        They come in the order of the constructor.
-
-        With `single`, only the roles that bind one element, such as `target: Role`, and not several, such as
-        `reactants: tuple[Role, ...]`, or Wiener processes.
+        They are the arguments that hold the labels of the components the laws read and those annotated with
+        `WienerProcess`, in the order of the constructor. With `single`, only the roles that bind one element, such as
+        `body='ball'`, and not several, such as `reactants=('h2', 'o2')`, or Wiener processes.
         """
+        params = inspect.signature(type(self)).parameters
+        found = {} if getattr(self, '_finding_labels', False) else self._get_declared()
+        declarations = {
+            **self._get_annotated_declarations(),
+            **{name: self._get_declaration_of(fields) for name, (_, fields) in found.items() if name in params},
+        }
         return tuple(
             name
-            for name, declaration in cls._get_annotated_declarations().items()
-            if isinstance(declaration, _RoleBinding) and not (single and (declaration.variadic or declaration.noise))
+            for name in params
+            if isinstance(declaration := declarations.get(name), _RoleBinding)
+            and not (single and (declaration.variadic or declaration.noise))
         )
 
     @staticmethod
@@ -1643,9 +1767,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         Examples:
             >>> from skcomplex.systems import Interaction
             >>> from skcomplex.components.laws import DynamicLaw
-            >>> from skcomplex.types import Role
             >>> class GrowthInteraction(Interaction):
-            ...     def __init__(self, label: str, target: Role = 'rabbits') -> None:
+            ...     def __init__(self, label: str, target: str = 'rabbits') -> None:
             ...         super().__init__(label)
             ...         self.target = target
             ...     def _prepare(self, s):
@@ -1654,17 +1777,24 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             ('n',)
         """
         laws = self._get_law_classes()
+        roles = {
+            name: declaration
+            for name, declaration in self._get_own_declarations().items()
+            if isinstance(declaration, _RoleBinding)
+        }
         return RequirementsResult(
             roles={
                 name: self._get_fields_of(
                     replace(
                         declaration,
-                        states=self._get_state_names(declaration.states or self._get_state_arguments(declaration))
+                        states=self._get_state_names(
+                            declaration.states
+                            or tuple(item for item in self._get_state_arguments(declaration) if item not in roles),
+                        )
                         or self._get_values_named(name),
                     ),
                 )
-                for name, declaration in self._get_own_declarations().items()
-                if isinstance(declaration, _RoleBinding)
+                for name, declaration in roles.items()
             },
             laws=laws,
         )

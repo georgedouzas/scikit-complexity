@@ -23,7 +23,7 @@ from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.solvers import MesaSolver
 from skcomplex.errors import RoleError, ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role
+from skcomplex.types import Observable, PerMember
 
 from ...conftest import (
     GrowthInteraction,
@@ -176,8 +176,8 @@ class ReadInteraction(Interaction):
         self,
         label: str,
         *,
-        probe: Role,
-        source: Role,
+        probe: str,
+        source: str,
     ) -> None:
         super().__init__(label)
         self.probe = probe
@@ -207,8 +207,8 @@ class InflowInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        source: Role,
+        target: str,
+        source: str,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -375,9 +375,9 @@ class MixedReductionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        first: Role,
-        second: Role,
+        target: str,
+        first: str,
+        second: str,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -403,8 +403,8 @@ class ForeignReductionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        first: Role,
+        target: str,
+        first: str,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -500,7 +500,7 @@ def test_field_observable_with_an_operator_reads_the_constants_of_an_interaction
 class ScaleInteraction(Interaction):
     """Interaction that holds one scale `k` per member of its target and changes nothing."""
 
-    def __init__(self, label, *, target: Role, k: Annotated[object, PerMember('target')] = 1.0):
+    def __init__(self, label, *, target: str, k: Annotated[object, PerMember('target')] = 1.0):
         super().__init__(label)
         self.target = target
         self.k = k
@@ -710,7 +710,7 @@ def test_observable_of_an_element_rejects_a_delay_no_law_uses():
 class SpringInteraction(Interaction):
     """Spring `x'' = -x` of the element it binds."""
 
-    def __init__(self, label, *, target: Role = 'mass'):
+    def __init__(self, label, *, target: str = 'mass'):
         super().__init__(label)
         self.target = target
 

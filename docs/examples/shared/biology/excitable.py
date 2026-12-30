@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import cos
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.systems import Element, Interaction
-from skcomplex.types import Array, Period, PerMember, Role
+from skcomplex.types import Array, Period, PerMember
 
 
 class SpikeResetInteraction(Interaction):
@@ -56,7 +56,7 @@ class SpikeResetInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 'v',
         threshold: float = 1.0,
         after: float = 0.0,
@@ -144,7 +144,7 @@ class ThetaNeuronInteraction(Interaction):
             The excitability of every neuron.
     """
 
-    def __init__(self, label: str, *, target: Role, eta: Annotated[npt.ArrayLike, PerMember('target')] = 1.0) -> None:
+    def __init__(self, label: str, *, target: str, eta: Annotated[npt.ArrayLike, PerMember('target')] = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.eta = eta

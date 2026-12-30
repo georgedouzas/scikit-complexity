@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 ON_OFF_INTERMITTENCY_SOLVER = SDESolver(method='heun', dt=0.01)
 
@@ -77,7 +77,7 @@ class IntermittencyInteraction(Interaction):
             The noise intensity, positive.
     """
 
-    def __init__(self, label: str, *, target: Role = 'variables', epsilon: float = 0.0, D: float = 0.5) -> None:
+    def __init__(self, label: str, *, target: str = 'variables', epsilon: float = 0.0, D: float = 0.5) -> None:
         super().__init__(label)
         self.target = target
         self.epsilon = epsilon

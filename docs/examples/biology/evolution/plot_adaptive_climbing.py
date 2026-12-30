@@ -25,7 +25,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, System
-from skcomplex.types import Array, Observable, Role
+from skcomplex.types import Array, Observable
 
 
 class ClimbingIndividualElement(IndividualElement):
@@ -66,7 +66,7 @@ class AdaptiveClimbingInteraction(EvolutionInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         mutation: Annotated[float, RealSet.closed(0, 1)] = 0.1,
         length: int = 20,
         seed: int = 0,

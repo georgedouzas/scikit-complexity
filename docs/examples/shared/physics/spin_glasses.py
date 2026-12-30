@@ -20,7 +20,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MetropolisSolver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element
-from skcomplex.types import Observable, PerMember, Role, check_random_state
+from skcomplex.types import Observable, PerMember, check_random_state
 
 NEAREST = Neighborhood('lattice', {'offsets': ((-1, 0), (0, -1), (0, 1), (1, 0))})
 
@@ -100,7 +100,7 @@ class BondSamplingInteraction(ThermalSamplingInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         h: float = 0.0,
         temperature: Annotated[float, RealSet.open(0, oo)] = 1.0,
         J_up: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,

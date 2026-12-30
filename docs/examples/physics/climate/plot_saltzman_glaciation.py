@@ -24,7 +24,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class SaltzmanMaaschElement(Element):
@@ -94,7 +94,7 @@ class SaltzmanMaaschInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         p: float = 1.0,
         q: float = 2.5,
         r: float = 1.3,

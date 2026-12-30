@@ -31,7 +31,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, PerMember, Role, check_random_state
+from skcomplex.types import Array, Observable, PerMember, check_random_state
 
 
 class ContourCellElement(Element):
@@ -96,7 +96,7 @@ class ContourUptakeInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         r: Annotated[float, RealSet.closed_open(0, oo)] = 2.5,
         c: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 0.1,
         p: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 0.5,

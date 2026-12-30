@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 COORDINATES = ('u', 'theta', 'v', 'phi', 'psi')
 KEPLERIAN_DUMBBELL_SOLVER = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-12)
@@ -167,7 +167,7 @@ class DumbbellMotionInteraction(LagrangianInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         delta: Annotated[float, RealSet.open(0, 1)] = 0.5,
         epsilon: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         mu: Annotated[float, RealSet.open(0, 1)] = 0.9,

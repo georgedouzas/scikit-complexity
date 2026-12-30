@@ -32,7 +32,7 @@ from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 
 class ParticipantElement(Element):
@@ -96,7 +96,7 @@ class ExposureInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         rate: Annotated[float, RealSet.closed_open(0, oo)] = 0.06,
         exponent: Annotated[float, RealSet.open(0, oo)] = 2.0,
         recovery: Annotated[float, RealSet.closed(0, 1)] = 0.05,

@@ -23,7 +23,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 
 class FateLandscapeElement(Element):
@@ -92,7 +92,7 @@ class EllipticUmbilicInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         a: float = -0.2,
         theta1: float = 0.0,
         theta2: float = 0.0,

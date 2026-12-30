@@ -23,7 +23,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class AdlerInteraction(Interaction):
@@ -43,7 +43,7 @@ class AdlerInteraction(Interaction):
             The strength of the coupling.
     """
 
-    def __init__(self, label: str, *, target: Role, detuning: float = 0.5, epsilon: float = 1.0) -> None:
+    def __init__(self, label: str, *, target: str, detuning: float = 0.5, epsilon: float = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.detuning = detuning

@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class SwingInteraction(Interaction):
@@ -53,7 +53,7 @@ class SwingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         P: float = 0.0,
         gamma: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
     ) -> None:
@@ -102,8 +102,8 @@ class TransmissionLineInteraction(Interaction):
         self,
         label: str,
         *,
-        a: Role,
-        b: Role,
+        a: str,
+        b: str,
         K: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)

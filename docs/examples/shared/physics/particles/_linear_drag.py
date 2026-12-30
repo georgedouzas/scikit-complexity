@@ -15,7 +15,6 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 
 class LinearDragInteraction(Interaction):
@@ -45,7 +44,7 @@ class LinearDragInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         gamma: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         coordinates: Sequence[str] = ('x',),
         inertia: str = 'inertia',

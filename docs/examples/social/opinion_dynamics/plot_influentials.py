@@ -32,7 +32,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, PerMember, Role, check_random_state
+from skcomplex.types import Array, Observable, PerMember, check_random_state
 
 N_LEVELS = 4
 PASSIONATE = 3
@@ -119,7 +119,7 @@ class BeliefLearningInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         increment: Annotated[float, RealSet.closed_open(0, oo)] = LEARNING,
         influence: Annotated[npt.ArrayLike, PerMember('target'), RealSet.open(0, oo)] = 1.0,
     ) -> None:

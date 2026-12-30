@@ -18,7 +18,6 @@ from skcomplex.components.interactions import BaseInteraction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction
-from skcomplex.types import Role
 
 
 class TumourImmuneChemotherapyElement(Element):
@@ -134,7 +133,7 @@ class TumourImmuneChemotherapyInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         s: Annotated[float, RealSet.closed_open(0, oo)] = 0.33,
         rho: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
         alpha: Annotated[float, RealSet.open(0, oo)] = 0.3,
@@ -251,7 +250,7 @@ class TherapySwitchInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         signal: Callable[[SimpleNamespace], object],
         threshold: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         value: float = 1.0,

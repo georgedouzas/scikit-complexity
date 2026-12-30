@@ -25,7 +25,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.experiments import sweep
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role
+from skcomplex.types import Observable, PerMember
 
 
 class LanguageElement(Element):
@@ -98,8 +98,8 @@ class LeastEffortInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        words: Role,
+        target: str,
+        words: str,
         cost: Annotated[npt.ArrayLike, PerMember('words')] = 1.0,
     ) -> None:
         super().__init__(label)

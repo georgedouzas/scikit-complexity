@@ -25,7 +25,7 @@ from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role
+from skcomplex.types import Array, Observable
 
 MODES = ('undirected', 'directed')
 
@@ -97,7 +97,7 @@ class PolymerJoiningInteraction(Interaction):
 
     _draws = True
 
-    def __init__(self, label: str, *, polymers: Role, mode: str = 'undirected') -> None:
+    def __init__(self, label: str, *, polymers: str, mode: str = 'undirected') -> None:
         super().__init__(label)
         self.polymers = polymers
         self.mode = mode

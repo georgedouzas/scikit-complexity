@@ -28,7 +28,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import AnyArray, Observable, Role, check_random_state
+from skcomplex.types import AnyArray, Observable, check_random_state
 
 MOORE_OFFSETS = ((0, 1), (1, -1), (1, 0), (1, 1))
 BIRTH, SURVIVAL = 3, 2
@@ -48,7 +48,7 @@ class NetworkLifeInteraction(Interaction):
             The cells whose state `alive` the rules update.
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells') -> None:
+    def __init__(self, label: str, *, target: str = 'cells') -> None:
         super().__init__(label)
         self.target = target
 

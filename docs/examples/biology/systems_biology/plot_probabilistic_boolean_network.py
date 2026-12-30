@@ -30,7 +30,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 SHMULEVICH_INPUTS = ('x1', 'x2', 'x3')
 
@@ -106,8 +106,8 @@ class ProbabilisticFunctionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        inputs: tuple[Role, ...],
+        target: str,
+        inputs: tuple[str, ...],
         tables: Sequence[Sequence[int]] = ((0,),),
         probabilities: Sequence[float] = (1.0,),
     ) -> None:

@@ -33,7 +33,7 @@ from skcomplex.engine.solvers import BaseSolver, MetropolisSolver, SymplecticSol
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import AnalysisError, ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Period, Role, check_random_state
+from skcomplex.types import Array, Observable, Period, check_random_state
 
 DYNAMICS = ('monte-carlo', 'hamiltonian')
 
@@ -126,7 +126,7 @@ class MaxwellInteraction(Interaction):
             The static charge of every site, whose codifferential the electric field keeps, or `()` for none.
     """
 
-    def __init__(self, label: str, *, target: Role, charges: Sequence[float] = ()) -> None:
+    def __init__(self, label: str, *, target: str, charges: Sequence[float] = ()) -> None:
         super().__init__(label)
         self.target = target
         self.charges = charges

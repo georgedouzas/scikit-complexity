@@ -28,7 +28,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class BakerMapInteraction(Interaction):
@@ -55,7 +55,7 @@ class BakerMapInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'map',
+        target: str = 'map',
         alpha: float = 1 / 3,
         lambda_a: float = 1 / 3,
         lambda_b: float = 2 / 3,

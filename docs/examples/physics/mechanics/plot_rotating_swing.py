@@ -30,7 +30,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Observable, Period, Role
+from skcomplex.types import Observable, Period
 
 
 class RotatingSwingElement(Element):
@@ -112,7 +112,7 @@ class RotatingSwingInteraction(LagrangianInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         g: Annotated[float, RealSet.open(0, oo)] = 9.81,
         torque: float = 0.0,
         friction: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
@@ -441,7 +441,7 @@ assert np.ptp(omega) > 0.1
 class _DampedSpringInteraction(LagrangianInteraction):
     """Mass on a spring with viscous damping and a constant force."""
 
-    def __init__(self, label: str, *, target: Role, c: float = 0.0, F: float = 0.0) -> None:
+    def __init__(self, label: str, *, target: str, c: float = 0.0, F: float = 0.0) -> None:
         super().__init__(label)
         self.target = target
         self.c = c
@@ -464,7 +464,7 @@ class _DampedSpringInteraction(LagrangianInteraction):
 class _CartesianPairInteraction(LagrangianInteraction):
     """Two coordinates whose kinetic energy couples their velocities."""
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: str) -> None:
         super().__init__(label)
         self.target = target
 

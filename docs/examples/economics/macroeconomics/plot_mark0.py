@@ -27,7 +27,7 @@ from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 CREDIT_POLICIES = ('none', 'naive', 'adaptive')
 
@@ -218,7 +218,7 @@ class Mark0EconomyInteraction(PolicyRuleInteraction[SystemView]):
         *,
         rule: None = None,
         phase: str = '',
-        firms: Role,
+        firms: str,
         c0: Annotated[float, RealSet.open(0, 1)] = 0.5,
         beta: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
         gamma: Annotated[float, RealSet.closed_open(0, 1)] = 0.01,

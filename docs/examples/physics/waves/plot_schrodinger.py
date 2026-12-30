@@ -36,7 +36,7 @@ from skcomplex.engine.solvers import BaseSolver, SplitSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role
+from skcomplex.types import Observable, PerMember
 
 FORMULATIONS = ('fields', 'operators')
 
@@ -142,7 +142,7 @@ class SchrodingerInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         D: Annotated[float, RealSet.open(0, oo)] = 0.5,
         V: Annotated[npt.ArrayLike, PerMember('target')] = 0.0,
     ) -> None:
@@ -185,7 +185,7 @@ class LatticeHamiltonianInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         D: Annotated[float, RealSet.open(0, oo)] = 0.5,
     ) -> None:
         super().__init__(label)
@@ -231,7 +231,7 @@ class PositionDephasingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         gamma: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         n_sites: int = 1,
     ) -> None:

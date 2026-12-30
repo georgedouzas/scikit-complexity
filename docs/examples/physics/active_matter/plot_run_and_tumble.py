@@ -30,7 +30,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Period, Role
+from skcomplex.types import Observable, Period
 
 
 class TumblerView(AgentViewProtocol, Protocol):
@@ -125,7 +125,7 @@ class RunAndTumbleInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         speed: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         tumble_rate: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         width: Annotated[float, RealSet.open(0, oo)] = 10.0,

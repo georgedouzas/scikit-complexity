@@ -28,7 +28,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role
+from skcomplex.types import Observable, PerMember
 
 
 class WatchmakerView(AgentViewProtocol, Protocol):
@@ -106,7 +106,7 @@ class AssemblyInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         interruption: Annotated[float, RealSet.closed(0, 1)] = 0.01,
         task_size: Annotated[npt.ArrayLike, PerMember('target'), NN] = 10.0,
         tasks: Annotated[npt.ArrayLike, PerMember('target'), NN] = 111.0,

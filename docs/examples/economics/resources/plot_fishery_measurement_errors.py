@@ -28,7 +28,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class MeasuredFisheryElement(Element):
@@ -105,7 +105,7 @@ class QuotaHarvestInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         r0: Annotated[float, RealSet.open(0, oo)] = 1.0,
         sigma_r: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         K: Annotated[float, RealSet.open(0, oo)] = 1.0,

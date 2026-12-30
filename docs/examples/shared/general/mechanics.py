@@ -17,7 +17,6 @@ from sage.modules.free_module_element import FreeModuleElement
 from skcomplex.components.laws import StaticLaw
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 TIME = 'time'
 
@@ -77,7 +76,7 @@ class EulerLagrangeInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         coordinates: str | Sequence[str] = 'x',
         lagrangian: Callable[[SimpleNamespace], object] | None = None,
         dissipation: Callable[[SimpleNamespace], object] | None = None,

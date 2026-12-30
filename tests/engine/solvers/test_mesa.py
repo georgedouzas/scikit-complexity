@@ -29,12 +29,13 @@ from skcomplex.errors import (
     BackendError,
     IncompatibleLawsError,
     LabelError,
+    RoleError,
     SimulationError,
     SpaceError,
     ValidationError,
 )
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Member, Observable, PerMember, Role, Step
+from skcomplex.types import Member, Observable, PerMember, Step
 
 from ...conftest import QueueInteraction, _boids, _exponential_growth_laws, _horizon, _queue_run
 
@@ -173,7 +174,7 @@ def _employers(size):
 class Give(Interaction):
     """Boltzmann exchange, where an agent with wealth gives the transfer to a random agent of its group."""
 
-    def __init__(self, label: str, *, target: Role, transfer: float = 1.0) -> None:
+    def __init__(self, label: str, *, target: str, transfer: float = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.transfer = transfer
@@ -202,7 +203,7 @@ def _money_system():
 class Pay(Interaction):
     """Every agent pays the first entry of a tuple of fees that the system does not compile."""
 
-    def __init__(self, label: str, *, target: Role, fees: tuple[float, ...] = (0.25, 0.5)) -> None:
+    def __init__(self, label: str, *, target: str, fees: tuple[float, ...] = (0.25, 0.5)) -> None:
         super().__init__(label)
         self.target = target
         self.fees = fees
@@ -230,7 +231,7 @@ def test_get_constant_reads_one_number_of_a_sequence_argument():
 class Tax(Interaction):
     """Every agent pays the transfer that the interaction labelled by `source` holds."""
 
-    def __init__(self, label: str, *, target: Role, source: str = 'give') -> None:
+    def __init__(self, label: str, *, target: str, source: str = 'give') -> None:
         super().__init__(label)
         self.target = target
         self.source = source
@@ -282,7 +283,7 @@ class Levy(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         fee: Annotated[npt.ArrayLike, PerMember('target')] = 0.25,
         breed: bool = False,
     ) -> None:
@@ -415,7 +416,7 @@ def test_set_constant_raises_for_an_agent_created_during_the_run():
 class Culler(Interaction):
     """System rule that removes the agent with the smallest id once."""
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: str) -> None:
         super().__init__(label)
         self.target = target
 
@@ -590,8 +591,8 @@ class Census(Interaction):
         self,
         label: str,
         *,
-        counted: Role,
-        others: Role,
+        counted: str,
+        others: str,
         threshold: float = 0.9,
         looked_up: str = 'counted',
     ) -> None:
@@ -662,9 +663,9 @@ def test_rule_reads_group_by_relative_path():
     assert records[0]['counted'] == 43
 
 
-def test_rule_reading_unknown_name_raises_error():
-    """Test that a rule reading no role and no group lists the owner's roles and the available groups."""
-    with pytest.raises(SimulationError, match=r"'meadow'.*counted, others.*farm/cows, farm/patches"):
+def test_rule_reading_unknown_label_raises_error():
+    """Test that an argument a rule reads a group through, holding no label of the system, fails at prepare."""
+    with pytest.raises(RoleError, match=r"'looked_up' to 'meadow'.*relative to farm"):
         _census(looked_up='meadow')
 
 
@@ -881,7 +882,7 @@ def test_reference_to_a_group_the_system_lacks_names_no_member():
 class Budding(Interaction):
     """Interaction whose rule gives the first agent a child at the cell `(3, 4)`."""
 
-    def __init__(self, label: str, *, target: Role = 'cells') -> None:
+    def __init__(self, label: str, *, target: str = 'cells') -> None:
         super().__init__(label)
         self.target = target
 
@@ -908,7 +909,7 @@ def test_created_agent_takes_the_coordinates_of_its_location():
 class Hop(Interaction):
     """Interaction whose rule moves every walker to the next node of a ring of named towns."""
 
-    def __init__(self, label: str, *, target: Role = 'walkers') -> None:
+    def __init__(self, label: str, *, target: str = 'walkers') -> None:
         super().__init__(label)
         self.target = target
 
@@ -984,7 +985,7 @@ def _tick(agent, system):
 class Echo(Interaction):
     """Interaction whose members log their id in their own activation, with the gain of the interaction."""
 
-    def __init__(self, label: str, *, target: Role, gain: float = 2.0) -> None:
+    def __init__(self, label: str, *, target: str, gain: float = 2.0) -> None:
         super().__init__(label)
         self.target = target
         self.gain = gain
@@ -1577,7 +1578,7 @@ def test_sequential_and_by_type_order():
 class AgentRule(Interaction):
     """Interaction whose rule changes every member of its target group at each step."""
 
-    def __init__(self, label, *, target: Role, rule=None, phase=''):
+    def __init__(self, label, *, target: str, rule=None, phase=''):
         super().__init__(label)
         self.target = target
         self.rule = rule
@@ -1592,7 +1593,7 @@ class AgentRule(Interaction):
 class Branching(Interaction):
     """Galton-Watson branching, where every individual is replaced by a Poisson number of offspring."""
 
-    def __init__(self, label, *, target: Role, mean=1.0):
+    def __init__(self, label, *, target: str, mean=1.0):
         super().__init__(label)
         self.target = target
         self.mean = mean
@@ -1704,7 +1705,7 @@ def test_phases_of_the_solver_run_in_order():
         clerk.best = max(trader.bid for trader in system.get_agents('traders'))
 
     class Settle(AgentRule):
-        def __init__(self, label, *, target: Role, traders: Role, rule=None, phase=''):
+        def __init__(self, label, *, target: str, traders: str, rule=None, phase=''):
             super().__init__(label, target=target, rule=rule, phase=phase)
             self.traders = traders
 
@@ -1822,7 +1823,7 @@ def test_a_rule_of_the_whole_road_runs_once_per_step_after_the_cars(p, moved):
 class Arrive(Interaction):
     """A rule of the whole system that adds one member with a given age to its group every step."""
 
-    def __init__(self, label: str, *, target: Role = 'people') -> None:
+    def __init__(self, label: str, *, target: str = 'people') -> None:
         super().__init__(label)
         self.target = target
 

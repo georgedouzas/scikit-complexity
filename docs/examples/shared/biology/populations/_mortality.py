@@ -11,7 +11,6 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 
 class MortalityInteraction(Interaction):
@@ -35,7 +34,7 @@ class MortalityInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         d: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         state: str = 'x',
     ) -> None:

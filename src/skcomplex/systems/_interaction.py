@@ -36,7 +36,7 @@ class Interaction(GenericInteraction, BaseSystem):
     `[DynamicLaw(target=system.get_value('ball.x', order=2), rate=-system.get_value('gravity.g'))]`. The components its
     laws name outside itself are its participants, listed after `prepare` in `participants_`. With a space of cells,
     such as `network.get_cells('edges')`, the laws run once per cell and read the members of a cell with
-    `get_value(path, at=position)`. A subclass takes the labels of the components it acts on as arguments typed `Role`
+    `get_value(path, at=position)`. A subclass takes the labels of the components it acts on as plain string arguments
     and its constants as arguments of its `__init__`, and sets `laws_` in its `_prepare`. It is a system, so it prepares
     and simulates on its own. It states predation between two populations, a reaction between two chemicals, and an
     infection along the contacts of a network.

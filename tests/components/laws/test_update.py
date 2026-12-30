@@ -13,7 +13,6 @@ from skcomplex.components.laws.utils import draw, reduction, shift_member, where
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
 
 ROW = LatticeSpace(5)
 AROUND = Neighborhood('radius', {'radius': 1, 'center': True})
@@ -331,7 +330,7 @@ def test_update_check_rejects_a_bad_local_rule(settings, message):
 class StepTransferInteraction(Interaction):
     """Moves of one unit along a ring of cells in one step, each with probability one half."""
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: str) -> None:
         super().__init__(label)
         self.target = target
 

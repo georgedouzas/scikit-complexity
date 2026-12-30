@@ -14,7 +14,6 @@ from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.enums import FormKind
 from skcomplex.errors import SolverError, ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
 
 from ...conftest import _horizon
 
@@ -26,7 +25,7 @@ class BranchInteraction(Interaction):
     component at `a` and out of it at `b`. A subclass returns the equation of its branch.
     """
 
-    def __init__(self, label: str, *, a: Role, b: Role, branch: Role) -> None:
+    def __init__(self, label: str, *, a: str, b: str, branch: str) -> None:
         super().__init__(label)
         self.a = a
         self.b = b
@@ -55,7 +54,7 @@ class BranchInteraction(Interaction):
 class ResistorInteraction(BranchInteraction):
     """Resistor that obeys Ohm's law."""
 
-    def __init__(self, label: str, *, a: Role, b: Role, branch: Role, R: float = 1.0) -> None:
+    def __init__(self, label: str, *, a: str, b: str, branch: str, R: float = 1.0) -> None:
         super().__init__(label, a=a, b=b, branch=branch)
         self.R = R
 
@@ -68,7 +67,7 @@ class ResistorInteraction(BranchInteraction):
 class CapacitorInteraction(BranchInteraction):
     """Capacitor of voltage `u`, held by its branch."""
 
-    def __init__(self, label: str, *, a: Role, b: Role, branch: Role, C: float = 1.0) -> None:
+    def __init__(self, label: str, *, a: str, b: str, branch: str, C: float = 1.0) -> None:
         super().__init__(label, a=a, b=b, branch=branch)
         self.C = C
 
@@ -82,7 +81,7 @@ class CapacitorInteraction(BranchInteraction):
 class VoltageSourceInteraction(BranchInteraction):
     """Source of the constant voltage `V`."""
 
-    def __init__(self, label: str, *, a: Role, b: Role, branch: Role, V: float = 1.0) -> None:
+    def __init__(self, label: str, *, a: str, b: str, branch: str, V: float = 1.0) -> None:
         super().__init__(label, a=a, b=b, branch=branch)
         self.V = V
 
@@ -94,7 +93,7 @@ class VoltageSourceInteraction(BranchInteraction):
 class CurrentSourceInteraction(BranchInteraction):
     """Source that drives the constant current `current` out of its node `a`."""
 
-    def __init__(self, label: str, *, a: Role, b: Role, branch: Role, current: float = 1.0) -> None:
+    def __init__(self, label: str, *, a: str, b: str, branch: str, current: float = 1.0) -> None:
         super().__init__(label, a=a, b=b, branch=branch)
         self.current = current
 
@@ -107,7 +106,7 @@ class CurrentSourceInteraction(BranchInteraction):
 class DiodeInteraction(BranchInteraction):
     """Exponential diode."""
 
-    def __init__(self, label: str, *, a: Role, b: Role, branch: Role, Is: float = 1e-6, Vt: float = 0.025) -> None:
+    def __init__(self, label: str, *, a: str, b: str, branch: str, Is: float = 1e-6, Vt: float = 0.025) -> None:
         super().__init__(label, a=a, b=b, branch=branch)
         self.Is = Is
         self.Vt = Vt
@@ -122,7 +121,7 @@ class DiodeInteraction(BranchInteraction):
 class GroundInteraction(Interaction):
     """Reference that holds a node at zero potential, feeding the current `i` of its branch into the node."""
 
-    def __init__(self, label: str, *, node: Role, branch: Role) -> None:
+    def __init__(self, label: str, *, node: str, branch: str) -> None:
         super().__init__(label)
         self.node = node
         self.branch = branch
@@ -477,7 +476,7 @@ def test_noise_law_reads_a_symbolic_solution():
 class SquareInteraction(Interaction):
     """Constraint `y = a x^2` of every point of a group."""
 
-    def __init__(self, label: str, *, target: Role = 'points', a: float = 2.0) -> None:
+    def __init__(self, label: str, *, target: str = 'points', a: float = 2.0) -> None:
         super().__init__(label)
         self.target = target
         self.a = a
@@ -497,7 +496,7 @@ class SquareInteraction(Interaction):
 class ShiftInteraction(Interaction):
     """Step `x <- x + 1` of every point, or the growth `x' = x` with `rate=True`."""
 
-    def __init__(self, label: str, *, target: Role = 'points', rate: bool = False) -> None:
+    def __init__(self, label: str, *, target: str = 'points', rate: bool = False) -> None:
         super().__init__(label)
         self.target = target
         self.rate = rate

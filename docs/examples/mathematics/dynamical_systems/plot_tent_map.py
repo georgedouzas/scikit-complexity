@@ -36,7 +36,7 @@ from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import calibrate, orbit_diagram
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Observable, Quantity, Role
+from skcomplex.types import Observable, Quantity
 
 
 class TentMapSystem(DynamicalSystem):
@@ -337,7 +337,7 @@ class LorenzSystem(DynamicalSystem):
 class LorenzInteraction(Interaction):
     """The Lorenz flow written as one interaction."""
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: str) -> None:
         super().__init__(label)
         self.target = target
 

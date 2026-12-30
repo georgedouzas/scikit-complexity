@@ -32,7 +32,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Period, Role, check_random_state
+from skcomplex.types import Array, Observable, Period, check_random_state
 
 
 class SynapseElement(Element):
@@ -120,7 +120,7 @@ class SpikeTraceInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         tau_plus: Annotated[float, RealSet.open(0, oo)] = 2.0,
         tau_minus: Annotated[float, RealSet.open(0, oo)] = 2.0,
     ) -> None:

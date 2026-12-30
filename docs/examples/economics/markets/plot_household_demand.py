@@ -29,7 +29,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, PerMember, Role, check_random_state
+from skcomplex.types import Array, Observable, PerMember, check_random_state
 
 DEMANDS = ('cobb-douglas', 'elasticity')
 FOOD_SHARES = (0.15, 0.13, 0.12, 0.10, 0.08)
@@ -128,7 +128,7 @@ class HouseholdDemandInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         kind: str = 'cobb-douglas',
         change: Annotated[float, RealSet.open(-1, oo)] = 0.1,
         initial_price: Annotated[float, RealSet.open(0, oo)] = 1.0,

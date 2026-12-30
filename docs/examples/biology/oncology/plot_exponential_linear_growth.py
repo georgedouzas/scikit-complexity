@@ -28,7 +28,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class ExponentialLinearGrowthInteraction(Interaction):
@@ -57,7 +57,7 @@ class ExponentialLinearGrowthInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         r0: Annotated[float, RealSet.open(0, oo)] = 0.31,
         r: Annotated[float, RealSet.open(0, oo)] = 67.8,
     ) -> None:

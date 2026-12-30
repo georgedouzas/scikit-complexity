@@ -20,7 +20,7 @@ from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.solvers import SymplecticSolver
 from skcomplex.errors import SolverError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role, Step
+from skcomplex.types import Step
 
 from ...conftest import _horizon
 
@@ -55,7 +55,7 @@ class SoftSphereInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         cutoff: float = 1.0,
         k: Annotated[float, RealSet.open(0, oo)] = 100.0,
     ) -> None:

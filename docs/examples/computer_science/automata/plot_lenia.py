@@ -31,7 +31,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import AnyArray, Array, Observable, Role
+from skcomplex.types import AnyArray, Array, Observable
 
 ORBIUM = np.array(
     [
@@ -139,7 +139,7 @@ class LeniaUpdateInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'world',
+        target: str = 'world',
         channel: str = 'A',
         kernels: Sequence[RingKernel] = (('A', 13.0, 1.0, (1.0,), 0.15, 0.015),),
         T: float = 10.0,

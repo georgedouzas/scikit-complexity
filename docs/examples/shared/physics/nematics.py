@@ -15,7 +15,6 @@ from shared.general.gradients import GradientInteraction
 from skcomplex.components.laws.utils import (
     laplacian,
 )
-from skcomplex.types import Role
 
 
 class LandauDeGennesEnergyInteraction(GradientInteraction):
@@ -57,7 +56,7 @@ class LandauDeGennesEnergyInteraction(GradientInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 'Q',
         a: float = -1.0,
         c: Annotated[float, RealSet.open(0, oo)] = 2.0,

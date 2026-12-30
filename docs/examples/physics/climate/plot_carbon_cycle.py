@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class CarbonCycleInteraction(Interaction):
@@ -82,7 +82,7 @@ class CarbonCycleInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         mu: float = 250.0,
         b: float = 4.0,
         theta: float = 5.0,

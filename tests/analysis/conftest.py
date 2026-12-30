@@ -20,7 +20,7 @@ from skcomplex.components.spaces import BaseSpace, CellSpace, ContinuousSpace, L
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.solvers import RungeKuttaSolver, SplitSolver
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Observable, Period, PerMember, Role, check_random_state
+from skcomplex.types import Observable, Period, PerMember, check_random_state
 
 from ..conftest import DrawingInteraction, HeadingElement, SystemParams
 
@@ -55,7 +55,7 @@ class IntermittencyInteraction(Interaction):
 
     _law_classes = (RateTerm, NoiseTerm)
 
-    def __init__(self, label: str, *, target: Role, epsilon: float = 0.0, D: float = 0.5) -> None:
+    def __init__(self, label: str, *, target: str, epsilon: float = 0.0, D: float = 0.5) -> None:
         super().__init__(label)
         self.target = target
         self.epsilon = epsilon

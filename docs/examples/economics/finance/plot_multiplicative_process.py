@@ -30,7 +30,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class ReflectingFloorInteraction(Interaction):
@@ -57,7 +57,7 @@ class ReflectingFloorInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         c: Annotated[float, RealSet.closed_open(0, oo)] = 0.9,
         phase: str = '',
     ) -> None:

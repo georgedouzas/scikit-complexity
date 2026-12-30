@@ -21,7 +21,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Period, PerMember, Role, check_random_state
+from skcomplex.types import Array, Observable, Period, PerMember, check_random_state
 
 CLOSE = 0.2
 
@@ -118,7 +118,7 @@ class CohesiveAlignmentInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         eta: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         alpha: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         beta: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
@@ -256,7 +256,7 @@ class HeadingAlignmentInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         nematic: bool = False,
         neighborhood: BaseNeighborhood | None = None,
         latency: int = 0,

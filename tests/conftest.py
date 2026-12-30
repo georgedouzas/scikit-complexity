@@ -33,7 +33,7 @@ from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.engine.solvers import BaseSolver, MetropolisSolver, RungeKuttaSolver, SystemView
 from skcomplex.extras import load_extra
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Array, Observable, Period, PerMember, Role, WienerProcess, check_random_state
+from skcomplex.types import Array, Observable, Period, PerMember, WienerProcess, check_random_state
 
 QUEUE_LENGTH = 2
 EMPTY_CELL = -1.0
@@ -157,7 +157,7 @@ def _horizon(until: float | None, dt: float | None = None) -> float | npt.NDArra
     return np.minimum(np.arange(steps + 1) * float(dt), until)
 
 
-def _summed(inputs: tuple[Role, ...], weights: float | Sequence[float] = 1.0) -> System:
+def _summed(inputs: tuple[str, ...], weights: float | Sequence[float] = 1.0) -> System:
     """Return the system of a weighted sum of inputs read from three elements and a group of ten nodes."""
     elements = [
         NodeElement('a', x=1.0),
@@ -191,7 +191,7 @@ def _correlated(covariance: npt.ArrayLike | None) -> System:
 class CallableGrowthInteraction(Interaction):
     """Growth whose rate is a Python callable."""
 
-    def __init__(self, label: str, *, target: Role, r: float = 1.0) -> None:
+    def __init__(self, label: str, *, target: str, r: float = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.r = r
@@ -211,7 +211,7 @@ class CallableGrowthInteraction(Interaction):
 class DriveInteraction(Interaction):
     """Unit noise on two elements from the two processes of Wiener processes."""
 
-    def __init__(self, label: str, *, first: Role, second: Role, noise: WienerProcess) -> None:
+    def __init__(self, label: str, *, first: str, second: str, noise: WienerProcess) -> None:
         super().__init__(label)
         self.first = first
         self.second = second
@@ -242,8 +242,8 @@ class WeightedSumInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        inputs: tuple[Role, ...],
+        target: str,
+        inputs: tuple[str, ...],
         weights: float | Sequence[float] = 1.0,
     ) -> None:
         super().__init__(label)
@@ -269,8 +269,8 @@ class WeightedInputInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        source: Role,
+        target: str,
+        source: str,
         W: npt.ArrayLike = 0.0,
         reduce: str = 'sum',
     ) -> None:
@@ -314,7 +314,7 @@ def _weighted(
 class GrowthInteraction(Interaction):
     """Growth of the amount `n` of a target at the rate `r`."""
 
-    def __init__(self, label: str, *, target: Role, r: float = 0.0) -> None:
+    def __init__(self, label: str, *, target: str, r: float = 0.0) -> None:
         super().__init__(label)
         self.target = target
         self.r = r
@@ -352,7 +352,7 @@ class QueueInteraction(Interaction):
 
     _reports: ClassVar[tuple[str, ...]] = ('longest',)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: str) -> None:
         super().__init__(label)
         self.target = target
 

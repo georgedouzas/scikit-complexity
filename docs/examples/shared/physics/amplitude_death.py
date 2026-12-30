@@ -23,7 +23,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 QUANTILE_GRID_SIZE = 20001
 
@@ -57,7 +57,7 @@ class GlobalCouplingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 'x',
         K: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
     ) -> None:

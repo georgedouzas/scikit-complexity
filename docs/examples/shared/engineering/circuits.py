@@ -14,7 +14,6 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.laws import StaticLaw
 from skcomplex.systems import Element, Interaction
-from skcomplex.types import Role
 
 
 class KirchhoffVoltageInteraction(Interaction):
@@ -54,7 +53,7 @@ class KirchhoffVoltageInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 'q',
         L: Annotated[float, RealSet.open(0, oo)] = 1.0,
         R: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,

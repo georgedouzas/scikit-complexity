@@ -28,7 +28,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 
 class MajorityNodeElement(Element):
@@ -87,7 +87,7 @@ class NoisyMajorityInteraction(Interaction):
         self,
         label: str,
         *,
-        nodes: Role,
+        nodes: str,
         inputs: Sequence[Sequence[float]] | scipy.sparse.sparray = ((0.0,),),
         eta: Annotated[float, RealSet.closed(0, 1)] = 0.0,
     ) -> None:

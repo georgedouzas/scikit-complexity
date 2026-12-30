@@ -31,7 +31,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.experiments import orbit_diagram
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role
+from skcomplex.types import Observable, PerMember
 
 
 class LogisticMapInteraction(Interaction):
@@ -55,7 +55,7 @@ class LogisticMapInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'map',
+        target: str = 'map',
         r: Annotated[npt.ArrayLike, PerMember('target')] = 3.7,
     ) -> None:
         super().__init__(label)

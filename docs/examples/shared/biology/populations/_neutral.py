@@ -12,7 +12,6 @@ from sage.sets.real_set import RealSet
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 
 class NeutralBirthInteraction(Interaction):
@@ -38,7 +37,7 @@ class NeutralBirthInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         b0: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         b1: Annotated[float, RealSet.closed_open(0, oo)] = 0.9,
     ) -> None:
@@ -87,7 +86,7 @@ class NeutralDeathInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         d0: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         d1: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
     ) -> None:

@@ -19,7 +19,6 @@ from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.enums import ScheduleKind
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 RULES = ('random', 'majority', 'best', 'better', 'fermi')
 SCHEDULES = (
@@ -115,7 +114,7 @@ class ImitationInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 'state',
         payoff: str = 'payoff',
         options: Sequence[float] = (0.0, 1.0),

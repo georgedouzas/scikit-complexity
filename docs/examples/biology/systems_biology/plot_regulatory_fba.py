@@ -35,7 +35,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, CoSimulationSolver, RungeKuttaSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 GROWTH = 'Biomass_Ecoli_core'
 
@@ -81,8 +81,8 @@ class GlucoseSensorInteraction(Interaction):
         self,
         label: str,
         *,
-        node: Role = 'node',
-        source: Role = 'source',
+        node: str = 'node',
+        source: str = 'source',
         threshold: float | None = None,
     ) -> None:
         super().__init__(label)

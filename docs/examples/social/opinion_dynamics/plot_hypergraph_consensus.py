@@ -31,7 +31,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role, check_random_state
+from skcomplex.types import Observable, PerMember, check_random_state
 
 TRIANGLE = 3
 
@@ -99,7 +99,7 @@ class ThreeBodyConsensusInteraction(Interaction):
         label: str,
         *,
         group: str,
-        triangles: Role,
+        triangles: str,
         reinforcement: float = 0.0,
         period: Annotated[float, RealSet.open(0, oo)] = 1.0,
         space: CellSpace | None = None,

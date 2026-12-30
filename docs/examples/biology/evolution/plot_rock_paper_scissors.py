@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, LatticeSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 NEAREST = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'})
 
@@ -78,7 +78,7 @@ class CyclicInvasionInteraction(Interaction):
             The sites whose state `strategy` the rule updates.
     """
 
-    def __init__(self, label: str, *, target: Role = 'lattice') -> None:
+    def __init__(self, label: str, *, target: str = 'lattice') -> None:
         super().__init__(label)
         self.target = target
 

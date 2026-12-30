@@ -34,7 +34,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.experiments import calibrate
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, PerMember, Role, check_random_state
+from skcomplex.types import Array, Observable, PerMember, check_random_state
 
 BINARY = FiniteEnumeratedSet([0, 1])
 
@@ -160,7 +160,7 @@ class CovidTransmissionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         contacts: tuple[scipy.sparse.csr_array | npt.NDArray[np.float64], ...],
         temperature: float = 0.1,
         hard: bool = False,
@@ -245,8 +245,8 @@ class CaseCountInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        source: Role,
+        target: str,
+        source: str,
         children: npt.NDArray[np.float64],
     ) -> None:
         super().__init__(label)

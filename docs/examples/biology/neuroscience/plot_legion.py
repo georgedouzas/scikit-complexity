@@ -36,7 +36,7 @@ from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, PerMember, Role, check_random_state
+from skcomplex.types import Array, Observable, PerMember, check_random_state
 
 SILENT = -2.0
 
@@ -82,7 +82,7 @@ class InhibitorDecayInteraction(Interaction):
             The rate of the inhibitor.
     """
 
-    def __init__(self, label: str, *, target: Role, phi: Annotated[float, RealSet.open(0, oo)] = 3.0) -> None:
+    def __init__(self, label: str, *, target: str, phi: Annotated[float, RealSet.open(0, oo)] = 3.0) -> None:
         super().__init__(label)
         self.target = target
         self.phi = phi
@@ -178,7 +178,7 @@ class TermanWangInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         I: Annotated[npt.ArrayLike, PerMember('target')] = 0.2,
         epsilon: Annotated[float, RealSet.open(0, oo)] = 0.02,
         gamma: Annotated[float, RealSet.open(0, oo)] = 6.0,
@@ -242,8 +242,8 @@ class GlobalInhibitionInteraction(Interaction):
         self,
         label: str,
         *,
-        oscillators: Role,
-        inhibitor: Role,
+        oscillators: str,
+        inhibitor: str,
         W_z: Annotated[float, RealSet.closed_open(0, oo)] = 1.5,
         theta_z: float = 0.1,
         kappa: Annotated[float, RealSet.open(0, oo)] = 0.02,
@@ -305,8 +305,8 @@ class InhibitorDriveInteraction(Interaction):
         self,
         label: str,
         *,
-        inhibitor: Role,
-        oscillators: Role,
+        inhibitor: str,
+        oscillators: str,
         phi: Annotated[float, RealSet.open(0, oo)] = 3.0,
         theta_x: float = -0.5,
         kappa: Annotated[float, RealSet.open(0, oo)] = 0.02,
@@ -584,7 +584,7 @@ class _PreviousOscillationInteraction(Interaction):
         self,
         label,
         *,
-        target: Role,
+        target: str,
         I: Annotated[object, PerMember('target')] = 0.2,
         W=6.0,
         epsilon=0.02,

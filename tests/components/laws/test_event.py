@@ -10,7 +10,7 @@ from skcomplex.components.laws.terms import EventTerm, RateTerm
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.errors import BackendWarning, ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Call, Role
+from skcomplex.types import Call
 
 from ...conftest import _horizon
 
@@ -18,7 +18,7 @@ from ...conftest import _horizon
 class BounceInteraction(Interaction):
     """Fall and bounce of a ball, with the guard and the reset given by the argument `law`."""
 
-    def __init__(self, label: str, *, target: Role, law: str = 'symbols') -> None:
+    def __init__(self, label: str, *, target: str, law: str = 'symbols') -> None:
         super().__init__(label)
         self.target = target
         self.law = law

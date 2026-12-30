@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class HopfFormInteraction(Interaction):
@@ -53,7 +53,7 @@ class HopfFormInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'form',
+        target: str = 'form',
         mu: float = 0.25,
         omega: float = 1.0,
         a: float = -1.0,

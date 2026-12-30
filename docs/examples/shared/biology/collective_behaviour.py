@@ -14,7 +14,7 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Interaction
-from skcomplex.types import Array, Role
+from skcomplex.types import Array
 
 REDUCTIONS = ('sum', 'mean')
 
@@ -93,7 +93,7 @@ class ZoneCouplingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         source: str | None = None,
         write: str | Sequence[str] = 'x',
         combine: AgentCombination | None = None,

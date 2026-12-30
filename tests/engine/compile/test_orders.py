@@ -10,7 +10,6 @@ from skcomplex.components.laws.utils import hyperedges
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
 
 from ...conftest import _horizon
 
@@ -18,7 +17,7 @@ from ...conftest import _horizon
 class _Drag(Interaction):
     """Interaction whose law differentiates a product in time, `(m v)' = -c v`, or the speed itself."""
 
-    def __init__(self, label: str, *, target: Role = 'body', c: float = 1.0, reads_speed: bool = False) -> None:
+    def __init__(self, label: str, *, target: str = 'body', c: float = 1.0, reads_speed: bool = False) -> None:
         super().__init__(label)
         self.target = target
         self.c = c

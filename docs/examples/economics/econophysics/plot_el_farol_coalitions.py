@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 
 class CoalitionPatronView(AgentViewProtocol, Protocol):
@@ -124,7 +124,7 @@ class CoalitionBarInteraction(PolicyRuleInteraction[SystemView]):
         label: str,
         *,
         phase: str = '',
-        patrons: Role,
+        patrons: str,
         strategies: tuple[tuple[tuple[float, ...], ...], ...] = (),
         capacity: Annotated[float, RealSet.open(0, oo)] = 60.0,
         smoothing: Annotated[float, RealSet.closed(0, 1)] = 0.1,

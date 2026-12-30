@@ -43,7 +43,7 @@ from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 HEIGHT_AXIS = 1
 
@@ -91,11 +91,11 @@ class SizeGrowthInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 'u',
         drift: Callable[[SimpleNamespace], object] | None = None,
         source: Callable[[SimpleNamespace], object] | None = None,
-        sources: tuple[Role, ...] = (),
+        sources: tuple[str, ...] = (),
     ) -> None:
         super().__init__(label)
         self.target = target

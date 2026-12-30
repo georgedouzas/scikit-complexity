@@ -29,7 +29,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 GROUPS = ('partition', 'sample')
 
@@ -127,7 +127,7 @@ class SampledDiscussionsInteraction(Interaction):
             The number of citizens each citizen draws.
     """
 
-    def __init__(self, label: str, *, target: Role, size: int = 3) -> None:
+    def __init__(self, label: str, *, target: str, size: int = 3) -> None:
         super().__init__(label)
         self.target = target
         self.size = size

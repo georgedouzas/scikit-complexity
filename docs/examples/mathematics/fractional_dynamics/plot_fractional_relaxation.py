@@ -28,7 +28,7 @@ from skcomplex.engine.solvers import BaseSolver, FractionalSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class FractionalRelaxationInteraction(Interaction):
@@ -52,7 +52,7 @@ class FractionalRelaxationInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'relaxation',
+        target: str = 'relaxation',
         order: float = 0.6,
         lam: float = 1.0,
     ) -> None:

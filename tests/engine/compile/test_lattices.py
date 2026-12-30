@@ -22,7 +22,7 @@ from skcomplex.engine.viz import RerunObserver, SiteVisual
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import sweep
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Array, PerMember, Role
+from skcomplex.types import Array, PerMember
 
 from ...conftest import _ising
 
@@ -383,7 +383,7 @@ class CellElement(Element):
 class LifeInteraction(Interaction):
     """Game of Life written as an update with a neighbourhood."""
 
-    def __init__(self, label: str, *, target: Role = 'cells') -> None:
+    def __init__(self, label: str, *, target: str = 'cells') -> None:
         super().__init__(label)
         self.target = target
 
@@ -430,7 +430,7 @@ class CarryInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'ring',
+        target: str = 'ring',
         weight: Annotated[npt.ArrayLike, PerMember('target')] = 0.0,
     ) -> None:
         super().__init__(label)

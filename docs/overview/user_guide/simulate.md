@@ -23,11 +23,10 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Predation(Interaction):
-    def __init__(self, label, *, prey: Role, predators: Role, r=0.55, a=0.028, b=0.024, d=0.80):
+    def __init__(self, label, *, prey: str, predators: str, r=0.55, a=0.028, b=0.024, d=0.80):
         super().__init__(label)
         self.prey = prey
         self.predators = predators
@@ -639,7 +638,6 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.types import Call
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 @numba.njit
@@ -648,7 +646,7 @@ def saturating(t, n, r):
 
 
 class Saturation(Interaction):
-    def __init__(self, label, *, target: Role, r=1.0):
+    def __init__(self, label, *, target: str, r=1.0):
         super().__init__(label)
         self.target = target
         self.r = r
@@ -692,11 +690,10 @@ from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.engine.solvers import LammpsSolver
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class LennardJones(Interaction):
-    def __init__(self, label, *, target: Role, cutoff=2.5, epsilon=1.0, sigma=1.0):
+    def __init__(self, label, *, target: str, cutoff=2.5, epsilon=1.0, sigma=1.0):
         super().__init__(label)
         self.target = target
         self.cutoff = cutoff
@@ -720,7 +717,7 @@ class LennardJones(Interaction):
 
 
 class Drag(Interaction):
-    def __init__(self, label, *, target: Role, gamma=1.0):
+    def __init__(self, label, *, target: str, gamma=1.0):
         super().__init__(label)
         self.target = target
         self.gamma = gamma
@@ -846,11 +843,10 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Heating(Interaction):
-    def __init__(self, label, *, room: Role, heater: Role, k=0.1):
+    def __init__(self, label, *, room: str, heater: str, k=0.1):
         super().__init__(label)
         self.room = room
         self.heater = heater
@@ -868,7 +864,7 @@ class Heating(Interaction):
 
 
 class Thermostat(Interaction):
-    def __init__(self, label, *, heater: Role, room: Role):
+    def __init__(self, label, *, heater: str, room: str):
         super().__init__(label)
         self.heater = heater
         self.room = room

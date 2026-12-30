@@ -13,7 +13,6 @@ from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
 
 CUTOFF = 2.5
 
@@ -25,7 +24,7 @@ class SoftSphereInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         cutoff: float = 1.0,
         epsilon: Annotated[float, RealSet.open(0, oo)] = 1.0,
         sigma: Annotated[float, RealSet.open(0, oo)] = 1.0,

@@ -14,7 +14,7 @@ from skcomplex.components.laws.utils import reduction, where
 from skcomplex.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import PerMember, Role
+from skcomplex.types import PerMember
 
 from .conftest import QuadraticElement, phase_system, quadratic_system
 
@@ -102,7 +102,7 @@ def test_complex_constant_per_site_is_read_and_updated():
 class SpreadInteraction(Interaction):
     """Rule of the system that spreads a value of a group through a square matrix of weights."""
 
-    def __init__(self, label: str, *, target: Role = 'nodes', weights=None) -> None:
+    def __init__(self, label: str, *, target: str = 'nodes', weights=None) -> None:
         super().__init__(label)
         self.target = target
         self.weights = weights
@@ -131,7 +131,7 @@ def test_a_square_matrix_of_an_interaction_is_laid_out_as_its_entries():
 class Coupling(Interaction):
     """Coupling `x_i <- sum_j a_ij x_j` of the members of a group through a matrix."""
 
-    def __init__(self, label: str, *, target: Role = 'nodes', a: object = 1.0) -> None:
+    def __init__(self, label: str, *, target: str = 'nodes', a: object = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.a = a
@@ -150,8 +150,8 @@ class SpeciesGrowthInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        resources: Role | None = None,
+        target: str,
+        resources: str | None = None,
         r: Annotated[object, PerMember('target'), RealSet.closed_open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
@@ -208,7 +208,7 @@ def test_constant_per_member_rejects_values_outside_its_domain_or_shape(r, messa
 class DriftInteraction(Interaction):
     """Drift `x_i' = v_i0 + 2 v_i1` of every particle by its own vector `v_i`."""
 
-    def __init__(self, label: str, *, target: Role, v: Annotated[object, PerMember('target')] = 0.0) -> None:
+    def __init__(self, label: str, *, target: str, v: Annotated[object, PerMember('target')] = 0.0) -> None:
         super().__init__(label)
         self.target = target
         self.v = v

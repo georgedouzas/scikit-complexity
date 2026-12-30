@@ -15,7 +15,6 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 
 class RestoringForceInteraction(Interaction):
@@ -48,7 +47,7 @@ class RestoringForceInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         k: Annotated[float, RealSet.open(0, oo)] = 1.0,
         center: float = 0.0,
         coordinates: Sequence[str] = ('x',),

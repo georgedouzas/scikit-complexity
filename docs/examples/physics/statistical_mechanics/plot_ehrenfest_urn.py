@@ -28,7 +28,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class EhrenfestMoveInteraction(Interaction):
@@ -47,7 +47,7 @@ class EhrenfestMoveInteraction(Interaction):
             The number of balls.
     """
 
-    def __init__(self, label: str, *, target: Role, n_balls: Annotated[float, RealSet.open(0, oo)] = 40) -> None:
+    def __init__(self, label: str, *, target: str, n_balls: Annotated[float, RealSet.open(0, oo)] = 40) -> None:
         super().__init__(label)
         self.target = target
         self.n_balls = n_balls

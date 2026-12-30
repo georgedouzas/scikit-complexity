@@ -31,7 +31,7 @@ from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import sweep
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role
+from skcomplex.types import Observable, PerMember
 
 COMMUNITY_GROWTH = (1.0, 0.8, 0.6)
 
@@ -85,7 +85,7 @@ class MicrobialGrowthInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         b: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
     ) -> None:
         super().__init__(label)
@@ -138,7 +138,7 @@ class GeneralizedLotkaVolterraInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         a: object = -1.0,
         state: str = 'x',
     ) -> None:

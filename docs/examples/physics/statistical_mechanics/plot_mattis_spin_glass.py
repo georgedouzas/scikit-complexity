@@ -33,7 +33,7 @@ from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.types import Observable, PerMember, Role, check_random_state
+from skcomplex.types import Observable, PerMember, check_random_state
 
 
 class MattisSpinElement(BondSpinElement):
@@ -84,7 +84,7 @@ class MattisSamplingInteraction(BondSamplingInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         h: float = 0.0,
         temperature: Annotated[float, RealSet.open(0, oo)] = 1.0,
         J_up: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,

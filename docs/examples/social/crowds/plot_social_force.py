@@ -33,7 +33,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 SOCIAL_FORCE_SOLVER = RungeKuttaSolver(dt=0.05)
 
@@ -65,7 +65,7 @@ class MotivationInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         speed: Annotated[float, RealSet.closed_open(0, oo)] = 1.34,
         direction: npt.ArrayLike = 0.0,
         tau: Annotated[float, RealSet.open(0, oo)] = 0.5,
@@ -128,8 +128,8 @@ class SocialRepulsionInteraction(Interaction):
         self,
         label: str,
         *,
-        first: Role,
-        second: Role,
+        first: str,
+        second: str,
         cutoff: float = 1.0,
         strength: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
         falloff: Annotated[float, RealSet.open(0, oo)] = 0.3,
@@ -199,7 +199,7 @@ class WallsInteraction(GradientInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         width: Annotated[float, RealSet.open(0, oo)] = 10.0,
         strength: Annotated[float, RealSet.closed_open(0, oo)] = 10.0,
         falloff: Annotated[float, RealSet.open(0, oo)] = 0.2,

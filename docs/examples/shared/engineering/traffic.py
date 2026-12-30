@@ -17,7 +17,6 @@ from shared.general.dynamics import RelaxationInteraction
 from skcomplex.components.laws.utils import mod, shift_member
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.systems import Element
-from skcomplex.types import Role
 
 
 class CarElement(Element):
@@ -127,7 +126,7 @@ class OptimalVelocityInteraction(SpeedAdaptationInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         a: Annotated[float, RealSet.open(0, oo)] = 1.0,
         V0: Annotated[float, RealSet.open(0, oo)] = 1.0,
         hc: Annotated[float, RealSet.open(0, oo)] = 2.0,

@@ -32,7 +32,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MetropolisSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import Element, System
-from skcomplex.types import Indices, Observable, Period, Role, check_random_state
+from skcomplex.types import Indices, Observable, Period, check_random_state
 
 
 class XYSpinElement(Element):
@@ -91,7 +91,7 @@ class XYSamplingInteraction(ThermalSamplingInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         J: float = 1.0,
         temperature: Annotated[float, RealSet.open(0, oo)] = 0.5,
         state: str = 'theta',

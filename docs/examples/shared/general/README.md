@@ -208,15 +208,14 @@ message
 The message reads "Reaction 'nothing' has neither reactants nor products. Give at least one of them." The fix is a
 reactant, such as `reactants={('A', 'x'): 1}` for a decay.
 
-**A field realization.** Epidemiology binds the species under roles of its own names. The subclass types the roles
-with `Role` and returns the stoichiometry from the hooks `_get_reactants` and `_get_products`.
+**A field realization.** Epidemiology takes the labels of the species as arguments of its own names, plain strings,
+and returns the stoichiometry from the hooks `_get_reactants` and `_get_products`.
 
 ```python continuation
-from skcomplex.types import Role
 
 
 class InfectionInteraction(ReactionInteraction):
-    def __init__(self, label, *, susceptible: Role, infected: Role, k=5e-4):
+    def __init__(self, label, *, susceptible: str, infected: str, k=5e-4):
         super().__init__(label, k=k)
         self.susceptible = susceptible
         self.infected = infected
@@ -1890,12 +1889,11 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import MesaSolver
 from skcomplex.systems import System
-from skcomplex.types import Role
 from shared.general.matching import MatchingInteraction
 
 
 class QuoteInteraction(Interaction):
-    def __init__(self, label, *, target: Role):
+    def __init__(self, label, *, target: str):
         super().__init__(label)
         self.target = target
 
@@ -1911,7 +1909,7 @@ class QuoteInteraction(Interaction):
 class ClerkInteraction(Interaction):
     _reports = ('traded',)
 
-    def __init__(self, label, *, buyers: Role = 'buyers', fee=0.0):
+    def __init__(self, label, *, buyers: str = 'buyers', fee=0.0):
         super().__init__(label)
         self.buyers = buyers
         self.fee = fee

@@ -25,7 +25,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class LangfordInteraction(Interaction):
@@ -64,7 +64,7 @@ class LangfordInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'langford',
+        target: str = 'langford',
         a: float = 0.95,
         b: float = 0.7,
         c: float = 0.6,

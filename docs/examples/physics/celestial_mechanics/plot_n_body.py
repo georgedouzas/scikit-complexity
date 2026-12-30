@@ -29,7 +29,7 @@ from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 type Preset = tuple[float, list[float], list[list[float]], list[list[float]]]
 
@@ -88,8 +88,8 @@ class GravityInteraction(Interaction):
         self,
         label: str,
         *,
-        first: Role,
-        second: Role,
+        first: str,
+        second: str,
         G: Annotated[float, RealSet.open(0, oo)] = 1.0,
         inertia: tuple[str, str] = ('first_inertia', 'second_inertia'),
     ) -> None:

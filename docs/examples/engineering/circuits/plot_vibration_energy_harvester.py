@@ -28,7 +28,7 @@ from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import LabelError, ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class RoadInteraction(Interaction):
@@ -65,7 +65,7 @@ class RoadInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 'y1',
         mass: str = 'suspension.m1',
         k1: Annotated[float, RealSet.closed_open(0, oo)] = 200000.0,

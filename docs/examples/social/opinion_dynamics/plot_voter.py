@@ -35,7 +35,7 @@ from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role, check_random_state
+from skcomplex.types import Observable, PerMember, check_random_state
 
 UPDATES = ('random-sequential', 'single')
 NETWORKS = ('fixed', 'coevolving')
@@ -118,7 +118,7 @@ class VotingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         threshold: float = 0.0,
         update: str = 'random-sequential',
         contrarian: Annotated[npt.ArrayLike, PerMember('target'), FiniteEnumeratedSet([0, 1])] = 0.0,

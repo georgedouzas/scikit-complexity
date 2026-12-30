@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class ExponentialWellInteraction(Interaction):
@@ -53,7 +53,7 @@ class ExponentialWellInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         k: Annotated[float, RealSet.open(0, oo)] = 2.0,
         inertia: str = 'inertia',
     ) -> None:

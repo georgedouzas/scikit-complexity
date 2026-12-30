@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class PredatorPreyEventsInteraction(Interaction):
@@ -76,8 +76,8 @@ class PredatorPreyEventsInteraction(Interaction):
         self,
         label: str,
         *,
-        prey: Role,
-        predators: Role,
+        prey: str,
+        predators: str,
         r: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         K: Annotated[float, RealSet.open(0, oo)] = 200.0,
         a: Annotated[float, RealSet.closed_open(0, oo)] = 0.02,

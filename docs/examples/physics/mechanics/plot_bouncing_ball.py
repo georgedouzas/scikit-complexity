@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import Element, Interaction
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class BouncingBallElement(Element):
@@ -68,7 +68,7 @@ class FloorImpactInteraction(Interaction):
             The coefficient of restitution, the ratio of the speeds after and before the impact.
     """
 
-    def __init__(self, label: str, *, target: Role, e: Annotated[float, RealSet.closed(0, 1)] = 1.0) -> None:
+    def __init__(self, label: str, *, target: str, e: Annotated[float, RealSet.closed(0, 1)] = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.e = e

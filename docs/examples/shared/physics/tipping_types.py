@@ -19,7 +19,7 @@ from skcomplex.components.laws.utils import ramp
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 REAL_TOLERANCE = 1e-9
 
@@ -86,7 +86,7 @@ class RampedFoldInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         a: float = -1.0,
         b: float = 1.0,
         sigma: Annotated[float, NONNEGATIVE] = 0.02,

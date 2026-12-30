@@ -9,7 +9,6 @@ from skcomplex.components.laws import StaticLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.engine.solvers import MinimizeSolver
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
 
 
 class PointElement(Element):
@@ -23,7 +22,7 @@ class PointElement(Element):
 class PullInteraction(Interaction):
     """Interaction that pulls a point towards a goal with a quadratic cost."""
 
-    def __init__(self, label: str, *, target: Role = 'a', goal: float = 1.0) -> None:
+    def __init__(self, label: str, *, target: str = 'a', goal: float = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.goal = goal
@@ -46,8 +45,8 @@ class BudgetInteraction(Interaction):
         self,
         label: str,
         *,
-        a: Role = 'a',
-        b: Role = 'b',
+        a: str = 'a',
+        b: str = 'b',
     ) -> None:
         super().__init__(label)
         self.a = a
@@ -75,8 +74,8 @@ class ImplicitInteraction(Interaction):
         self,
         label: str,
         *,
-        a: Role = 'a',
-        b: Role = 'b',
+        a: str = 'a',
+        b: str = 'b',
     ) -> None:
         super().__init__(label)
         self.a = a

@@ -25,7 +25,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class MixedFlowInteraction(Interaction):
@@ -41,7 +41,7 @@ class MixedFlowInteraction(Interaction):
             The element whose coordinates `x`, `y`, and `z` the flow moves.
     """
 
-    def __init__(self, label: str, *, target: Role = 'flow') -> None:
+    def __init__(self, label: str, *, target: str = 'flow') -> None:
         super().__init__(label)
         self.target = target
 

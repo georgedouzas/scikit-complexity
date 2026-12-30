@@ -28,7 +28,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class FermiUlamMapInteraction(Interaction):
@@ -49,7 +49,7 @@ class FermiUlamMapInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'map',
+        target: str = 'map',
         epsilon: float = 0.1,
     ) -> None:
         super().__init__(label)

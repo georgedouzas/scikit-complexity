@@ -35,7 +35,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role, check_random_state
+from skcomplex.types import Observable, PerMember, check_random_state
 
 STRATEGIES = ('random', 'targeted')
 
@@ -115,7 +115,7 @@ class AttackInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'nodes',
+        target: str = 'nodes',
         strategy: str = 'targeted',
         removal: str = 'gradual',
         rate: float = 0.01,

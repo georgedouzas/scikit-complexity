@@ -31,7 +31,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver, SymplecticSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 SPRING_CHAIN_SOLVER = SymplecticSolver(dt=0.01)
 
@@ -67,7 +67,7 @@ class PotentialEnergyInteraction(GradientInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         potential: Callable[[SimpleNamespace], object] | None = None,
         coordinates: str | tuple[str, ...] = 'x',
         inertia: str | tuple[str, str] = 'inertia',
@@ -104,7 +104,7 @@ class HarmonicPotentialInteraction(PotentialEnergyInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         k: Annotated[float, RealSet.open(0, oo)] = 1.0,
         center: npt.ArrayLike = 0.0,
         coordinates: str = 'x',
@@ -168,8 +168,8 @@ class SpringInteraction(PotentialEnergyInteraction):
         self,
         label: str,
         *,
-        first: Role,
-        second: Role,
+        first: str,
+        second: str,
         k: Annotated[float, RealSet.open(0, oo)] = 1.0,
         length: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         coordinates: str = 'x',
@@ -231,7 +231,7 @@ class DrivenAnchorInteraction(HarmonicPotentialInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         k: Annotated[float, RealSet.open(0, oo)] = 1.0,
         center: npt.ArrayLike = 0.0,
         amplitude: float = 0.0,

@@ -10,7 +10,6 @@ from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
 from shared.general.reactions import ReactionInteraction, Stoichiometry
-from skcomplex.types import Role
 
 
 class InfectionInteraction(ReactionInteraction):
@@ -43,8 +42,8 @@ class InfectionInteraction(ReactionInteraction):
         self,
         label: str,
         *,
-        susceptible: Role,
-        infected: Role,
+        susceptible: str,
+        infected: str,
         beta: Annotated[float, RealSet.closed_open(0, oo)] = 0.001,
         mode: str = 'rate',
     ) -> None:
@@ -106,8 +105,8 @@ class RecoveryInteraction(ReactionInteraction):
         self,
         label: str,
         *,
-        infected: Role,
-        recovered: Role,
+        infected: str,
+        recovered: str,
         gamma: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         mode: str = 'rate',
     ) -> None:

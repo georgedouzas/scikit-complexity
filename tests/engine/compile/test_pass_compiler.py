@@ -77,7 +77,7 @@ from skcomplex.errors import (
     ValidationError,
 )
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Observable, Role, Tensor, WienerProcess
+from skcomplex.types import Observable, Tensor, WienerProcess
 
 from ...conftest import (
     BodyElement,
@@ -117,7 +117,7 @@ def _rule(label: str, make) -> Interaction:
     return Interaction(label, laws=make)
 
 
-def _exponential_growth(label: str, target: Role, r: float = 1.0) -> Interaction:
+def _exponential_growth(label: str, target: str, r: float = 1.0) -> Interaction:
     """Return the growth of the amount `x` of a target at the per-capita rate `r`."""
     return Interaction(
         label,
@@ -128,7 +128,7 @@ def _exponential_growth(label: str, target: Role, r: float = 1.0) -> Interaction
     )
 
 
-def _logistic_growth(label: str, target: Role, r: float = 1.0, K: float = 100.0) -> Interaction:
+def _logistic_growth(label: str, target: str, r: float = 1.0, K: float = 100.0) -> Interaction:
     """Return the logistic growth of the amount `x` of a target towards the carrying capacity `K`."""
     return Interaction(
         label,
@@ -144,7 +144,7 @@ def _logistic_growth(label: str, target: Role, r: float = 1.0, K: float = 100.0)
     )
 
 
-def _predation(label: str, predator: Role, prey: Role, a: float = 0.1, b: float = 0.01) -> Interaction:
+def _predation(label: str, predator: str, prey: str, a: float = 0.1, b: float = 0.01) -> Interaction:
     """Return the loss of prey and the gain of predators from their encounters."""
 
     def laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -158,7 +158,7 @@ def _predation(label: str, predator: Role, prey: Role, a: float = 0.1, b: float 
     return Interaction(label, constants={'a': a, 'b': b}, laws=laws)
 
 
-def _infection(label: str, susceptible: Role, infected: Role, beta: float = 0.0003) -> Interaction:
+def _infection(label: str, susceptible: str, infected: str, beta: float = 0.0003) -> Interaction:
     """Return the infection `S + I -> 2 I` as a jump."""
 
     def laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -183,7 +183,7 @@ def _infection(label: str, susceptible: Role, infected: Role, beta: float = 0.00
     )
 
 
-def _recovery(label: str, infected: Role, recovered: Role, gamma: float = 0.1) -> Interaction:
+def _recovery(label: str, infected: str, recovered: str, gamma: float = 0.1) -> Interaction:
     """Return the recovery `I -> R` as a jump."""
 
     def laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -206,7 +206,7 @@ def _recovery(label: str, infected: Role, recovered: Role, gamma: float = 0.1) -
     )
 
 
-def _geometric_brownian_motion(label: str, target: Role, mu: float = 0.05, sigma: float = 0.2) -> Interaction:
+def _geometric_brownian_motion(label: str, target: str, mu: float = 0.05, sigma: float = 0.2) -> Interaction:
     """Return the drift and the noise of the price of an asset, both proportional to the price."""
 
     def laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -220,7 +220,7 @@ def _geometric_brownian_motion(label: str, target: Role, mu: float = 0.05, sigma
     return Interaction(label, constants={'mu': mu, 'sigma': sigma}, laws=laws)
 
 
-def _cobweb(label: str, target: Role, a: float = 10.0, b: float = 0.5) -> Interaction:
+def _cobweb(label: str, target: str, a: float = 10.0, b: float = 0.5) -> Interaction:
     """Return the cobweb update of the price of a market, `price' = a - b price`."""
     return Interaction(
         label,
@@ -239,7 +239,7 @@ def _inertia(label: str, mass: float = 1.0) -> Interaction:
     return Interaction(label, constants={'mass': mass}, laws=lambda s: [])
 
 
-def _constant_force(label: str, target: Role, F: float = 0.0) -> Interaction:
+def _constant_force(label: str, target: str, F: float = 0.0) -> Interaction:
     """Return the constant force `F` on a body, divided by the mass of the interaction `inertia`."""
 
     def laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -251,7 +251,7 @@ def _constant_force(label: str, target: Role, F: float = 0.0) -> Interaction:
     return Interaction(label, constants={'F': F}, laws=laws)
 
 
-def _harmonic_potential(label: str, target: Role, k: float = 1.0, center: float = 0.0) -> Interaction:
+def _harmonic_potential(label: str, target: str, k: float = 1.0, center: float = 0.0) -> Interaction:
     """Return the force `-k (x - center)` of a harmonic trap on a body, divided by the mass of `inertia`."""
 
     def laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -266,7 +266,7 @@ def _harmonic_potential(label: str, target: Role, k: float = 1.0, center: float 
 class ZeroRangeHopInteraction(Interaction):
     """Hop of a particle along a link of two sites, at a rate that saturates with the occupation of the site."""
 
-    def __init__(self, label: str, *, link: tuple[Role, ...], p: float = 1.0, q: float = 0.0, b: float = 4.0) -> None:
+    def __init__(self, label: str, *, link: tuple[str, ...], p: float = 1.0, q: float = 0.0, b: float = 4.0) -> None:
         super().__init__(label)
         self.link = link
         self.p = p
@@ -486,7 +486,7 @@ class CounterElement(Element):
         self.k = k
 
 
-def _tick(label: str, target: Role) -> Interaction:
+def _tick(label: str, target: str) -> Interaction:
     """Return the update that raises the count of its target by one every step."""
     return _rule(
         label,
@@ -497,7 +497,7 @@ def _tick(label: str, target: Role) -> Interaction:
 class GrowthInteraction(Interaction):
     """Exponential growth of the value `n` of its target."""
 
-    def __init__(self, label: str, *, target: Role, r: float = 1.0) -> None:
+    def __init__(self, label: str, *, target: str, r: float = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.r = r
@@ -569,7 +569,7 @@ def _plant(*, noisy: bool = False) -> Interaction:
 class MisuseInteraction(Interaction):
     """Rate law that uses the handle of a Wiener process as a value."""
 
-    def __init__(self, label: str, *, target: Role, noise: WienerProcess) -> None:
+    def __init__(self, label: str, *, target: str, noise: WienerProcess) -> None:
         super().__init__(label)
         self.target = target
         self.noise = noise
@@ -583,7 +583,7 @@ class MisuseInteraction(Interaction):
 class CoupledInteraction(Interaction):
     """Stratonovich noise on a value, through a Wiener process another component also draws."""
 
-    def __init__(self, label: str, *, target: Role, other: Role, noise: WienerProcess) -> None:
+    def __init__(self, label: str, *, target: str, other: str, noise: WienerProcess) -> None:
         super().__init__(label)
         self.target = target
         self.other = other
@@ -605,7 +605,7 @@ class CoupledInteraction(Interaction):
 class SingleInteraction(Interaction):
     """Itô noise on one element from a Wiener process."""
 
-    def __init__(self, label: str, *, target: Role, noise: WienerProcess) -> None:
+    def __init__(self, label: str, *, target: str, noise: WienerProcess) -> None:
         super().__init__(label)
         self.target = target
         self.noise = noise
@@ -1136,7 +1136,7 @@ def _site_drive(site):
 class SitesDriveInteraction(Interaction):
     """Growth of a hub at the rate of the summed values of several sites."""
 
-    def __init__(self, label: str, *, hub: Role, sites: tuple[Role, ...]) -> None:
+    def __init__(self, label: str, *, hub: str, sites: tuple[str, ...]) -> None:
         super().__init__(label)
         self.hub = hub
         self.sites = sites
@@ -1171,8 +1171,8 @@ class LennardJonesInteraction(Interaction):
         self,
         label: str,
         *,
-        first: Role,
-        second: Role,
+        first: str,
+        second: str,
         cutoff: float = 1.0,
         epsilon: Annotated[float, RealSet.open(0, oo)] = 1.0,
         sigma: Annotated[float, RealSet.open(0, oo)] = 1.0,
@@ -1219,7 +1219,7 @@ def _lennard_jones_gas(n, seed=0):
 class RecorderInteraction(Interaction):
     """Interaction that records the symbols it receives and adds no change."""
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: str) -> None:
         super().__init__(label)
         self.target = target
 
@@ -1465,7 +1465,6 @@ def test_compile_variadic_member_reference_reads_one_member(backend):
     [
         (['a', 'nodes[12]'], r"sum .*'nodes\[12\]'.*'inputs'.*10 members"),
         (['a', 'missing'], "'missing'"),
-        ('a', 'Bind a list'),
     ],
 )
 def test_compile_variadic_role_with_wrong_entry_raises_error(inputs, match):
@@ -2304,7 +2303,7 @@ def test_role_element_names_a_variadic_role():
     class ReadingSourcesInteraction(Interaction):
         """Interaction that reads a value of the elements of a variadic role."""
 
-        def __init__(self, label: str, *, target: Role, sources: tuple[Role, ...]) -> None:
+        def __init__(self, label: str, *, target: str, sources: tuple[str, ...]) -> None:
             super().__init__(label)
             self.target = target
             self.sources = sources

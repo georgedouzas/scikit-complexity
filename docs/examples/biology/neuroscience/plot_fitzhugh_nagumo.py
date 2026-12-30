@@ -34,7 +34,7 @@ from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 LATTICE_RANK = 2
 
@@ -81,7 +81,7 @@ class FitzHughNagumoInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         fast: str = 'v',
         slow: str = 'w',
         a: float = 0.7,

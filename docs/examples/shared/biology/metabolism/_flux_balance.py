@@ -19,7 +19,6 @@ from skcomplex.components.laws import StaticLaw
 from skcomplex.components.laws.utils import both, either
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction
-from skcomplex.types import Role
 
 SWITCH_THRESHOLD = 0.5
 NO_REACTIONS: Mapping[str, Reaction] = {}
@@ -91,13 +90,13 @@ class FluxBalanceInteraction(Interaction):
         self,
         label: str = 'fba',
         *,
-        cell: Role = 'cell',
+        cell: str = 'cell',
         reactions: Mapping[str, Reaction] = NO_REACTIONS,
         objective: Mapping[str, float] = NO_OBJECTIVE,
         parsimonious: bool = False,
         infeasible: str = 'raise',
         name: str | None = None,
-        biomass: Role | None = None,
+        biomass: str | None = None,
         threshold: float | None = None,
     ) -> None:
         super().__init__(label)

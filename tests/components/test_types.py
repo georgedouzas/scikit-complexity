@@ -13,7 +13,6 @@ from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, Process, RequirementsResult, SystemViewProtocol, Target
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
 
 
 def test_targets_are_symbolic_expressions_or_vectors():
@@ -100,7 +99,7 @@ def test_law_and_interaction_return_requirements():
     """Test that an interaction returns a result, and a law gives its times in its tags instead."""
 
     class GrowthInteraction(Interaction):
-        def __init__(self, label, *, target: Role = 'rabbits'):
+        def __init__(self, label, *, target: str = 'rabbits'):
             super().__init__(label)
             self.target = target
 

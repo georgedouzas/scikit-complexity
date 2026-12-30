@@ -10,7 +10,6 @@ from skcomplex.analysis import linearization
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import AnalysisError, ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
 
 
 def _system(label, laws, constants=None, **states):
@@ -139,7 +138,7 @@ def test_regulator_needs_both_weights():
 class PushInteraction(Interaction):
     """Push `x'' = force` of the element it binds."""
 
-    def __init__(self, label, *, target: Role):
+    def __init__(self, label, *, target: str):
         super().__init__(label)
         self.target = target
 

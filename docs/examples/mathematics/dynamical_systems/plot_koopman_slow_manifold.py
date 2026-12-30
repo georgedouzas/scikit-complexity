@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class KoopmanSlowManifoldInteraction(Interaction):
@@ -51,7 +51,7 @@ class KoopmanSlowManifoldInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'flow',
+        target: str = 'flow',
         mu: float = -0.05,
         lam: float = -1.0,
     ) -> None:

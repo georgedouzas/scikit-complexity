@@ -11,7 +11,6 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 
 class PredationInteraction(Interaction):
@@ -40,8 +39,8 @@ class PredationInteraction(Interaction):
         self,
         label: str,
         *,
-        predator: Role,
-        prey: Role,
+        predator: str,
+        prey: str,
         a: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         b: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
     ) -> None:

@@ -13,7 +13,6 @@ from skcomplex.components.laws.utils._contractions import contractions_in
 from skcomplex.engine.backends import JaxBackend, NumbaBackend, NumpyBackend
 from skcomplex.errors import ParamError, ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
 
 BACKENDS = pytest.mark.parametrize(
     'backend',
@@ -38,7 +37,7 @@ class CubicInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         T: object = 0.0,
     ) -> None:
         super().__init__(label)

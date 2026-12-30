@@ -29,7 +29,7 @@ from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 SELLING_RULES = ('threshold', 'leverage')
 
@@ -128,8 +128,8 @@ class FireSaleInteraction(PolicyRuleInteraction[SystemView]):
         *,
         rule: None = None,
         phase: str = '',
-        banks: Role,
-        assets: Role,
+        banks: str,
+        assets: str,
         holdings: tuple[tuple[float, ...], ...] = (),
         liabilities: tuple[float, ...] = (),
         alpha: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,

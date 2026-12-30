@@ -23,7 +23,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class VanDerPolIceAgesInteraction(Interaction):
@@ -57,7 +57,7 @@ class VanDerPolIceAgesInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         alpha: float = 30.0,
         beta: float = 0.75,
         gamma: float = 0.0,

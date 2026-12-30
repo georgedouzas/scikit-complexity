@@ -10,7 +10,7 @@ from skcomplex.components.laws.utils import transfer
 from skcomplex.engine.solvers import AgentView
 from skcomplex.errors import ConservationError, ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Observable, Quantity, Role
+from skcomplex.types import Observable, Quantity
 
 
 def _balance(agent):
@@ -87,7 +87,7 @@ def _credit_system(settles):
 class PaymentsInteraction(Interaction):
     """Payments between holders, which create money when asked."""
 
-    def __init__(self, label: str, *, holders: Role, creates: float = 0.0) -> None:
+    def __init__(self, label: str, *, holders: str, creates: float = 0.0) -> None:
         super().__init__(label)
         self.holders = holders
         self.creates = creates

@@ -21,7 +21,6 @@ from skcomplex.components.laws.utils import distribute_operators, laplacian, par
 from skcomplex.components.types import Target
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 
 class GradientInteraction(Interaction):
@@ -86,10 +85,10 @@ class GradientInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         coordinates: str | tuple[str, ...] = 'x',
         potential: Callable[[SimpleNamespace], object] | None = None,
-        sources: tuple[Role, ...] = (),
+        sources: tuple[str, ...] = (),
         variational: bool = False,
         conserved: bool = False,
         inertia: bool | str | tuple[str, str] = False,

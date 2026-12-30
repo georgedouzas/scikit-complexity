@@ -29,7 +29,6 @@ from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.solvers import SDESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import Interaction, System
-from skcomplex.types import Role
 
 SYSTEM = 'active_brownian_particles'
 
@@ -117,7 +116,7 @@ assert math.isclose(angles.var(), 2 * 0.25 * 2.0, rel_tol=0.05)
 class TurningInteraction(Interaction):
     """Turning of a heading at the angular velocity `omega`."""
 
-    def __init__(self, label: str, *, target: Role, omega: float = 1.0) -> None:
+    def __init__(self, label: str, *, target: str, omega: float = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.omega = omega

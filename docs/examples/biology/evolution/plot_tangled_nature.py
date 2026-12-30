@@ -31,7 +31,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 ORGANISMS = 'organisms'
 
@@ -96,7 +96,7 @@ class TangledNatureLifeCycleInteraction(BirthDeathInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         k: Annotated[float, RealSet.closed_open(0, oo)] = 5.0,
         mu: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
         p_mut: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,

@@ -33,7 +33,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, PerMember, Role, check_random_state
+from skcomplex.types import Array, Observable, PerMember, check_random_state
 
 UPPER = 0
 MIDDLE = 1
@@ -125,7 +125,7 @@ class AdoptionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'households',
+        target: str = 'households',
         growth: float = 0.02,
         threshold: Annotated[float, RealSet.closed_open(0, oo)] = 1.2,
         social_class: Annotated[npt.ArrayLike, PerMember('target'), NN] = float(MIDDLE),

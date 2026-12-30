@@ -26,7 +26,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.enums import FormKind
 from skcomplex.errors import IncompatibleLawsError, OperatorTermError, ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Array, Observable, Role
+from skcomplex.types import Array, Observable
 
 from ..conftest import (
     QUBIT,
@@ -122,7 +122,7 @@ class ExchangeInteraction(Interaction):
 class DecayInteraction(Interaction):
     """Decay of a qubit at a rate."""
 
-    def __init__(self, label: str, *, target: Role = 'q', gamma: float = 0.5) -> None:
+    def __init__(self, label: str, *, target: str = 'q', gamma: float = 0.5) -> None:
         super().__init__(label)
         self.target = target
         self.gamma = gamma
@@ -140,7 +140,7 @@ class DecayInteraction(Interaction):
 class RuleInteraction(Interaction):
     """Laws of a qubit, a function of its namespace."""
 
-    def __init__(self, label: str, *, target: Role = 'q', rule=None) -> None:
+    def __init__(self, label: str, *, target: str = 'q', rule=None) -> None:
         super().__init__(label)
         self.target = target
         self.rule = rule

@@ -31,7 +31,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 TONER_TU_SOLVER = SDESolver(dt=0.02)
 
@@ -112,7 +112,7 @@ class TonerTuInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         a: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         rho_c: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         beta: Annotated[float, RealSet.open(0, oo)] = 1.0,

@@ -26,7 +26,7 @@ from skcomplex.engine.solvers import (
 )
 from skcomplex.errors import LabelError, TagError, ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 from ..conftest import _horizon, _lotka_volterra
 
@@ -215,7 +215,7 @@ def test_nested_system_runs_in_parent() -> None:
 class _Consensus(Interaction):
     """Interaction that moves every member toward its neighbours, or toward the mean of its group."""
 
-    def __init__(self, label: str, *, target: Role = 'nodes', over: str = 'neighbours') -> None:
+    def __init__(self, label: str, *, target: str = 'nodes', over: str = 'neighbours') -> None:
         super().__init__(label)
         self.target = target
         self.over = over
@@ -252,7 +252,7 @@ def _keep(center, *around, **kwargs):
 class _Rules(Interaction):
     """Interaction with a named local rule and a lookup local rule of the same cells."""
 
-    def __init__(self, label: str, *, target: Role = 'cells') -> None:
+    def __init__(self, label: str, *, target: str = 'cells') -> None:
         super().__init__(label)
         self.target = target
 
@@ -283,7 +283,7 @@ def test_prepare_writes_local_rules_by_their_names():
 class _Process(Interaction):
     """Interaction whose laws make one kind of problem."""
 
-    def __init__(self, label: str, *, target: Role = 'p', kind: str = 'ode') -> None:
+    def __init__(self, label: str, *, target: str = 'p', kind: str = 'ode') -> None:
         super().__init__(label)
         self.target = target
         self.kind = kind
@@ -356,7 +356,7 @@ def test_prepare_names_the_solvers_of_a_map_given_an_ode_solver():
 class _Conversion(Interaction):
     """Interaction that converts units of `a` into `b` one at a time at a rate."""
 
-    def __init__(self, label: str, *, a: Role = 'A', b: Role = 'B', k: float = 1.0) -> None:
+    def __init__(self, label: str, *, a: str = 'A', b: str = 'B', k: float = 1.0) -> None:
         super().__init__(label)
         self.a = a
         self.b = b
@@ -390,7 +390,7 @@ def test_one_reaction_runs_as_jumps_or_as_its_mean_with_two_solvers():
 class _Hold(Interaction):
     """Controller that sets its input once per step to the negative half of the plant."""
 
-    def __init__(self, label: str, *, control: Role = 'input', plant: Role = 'plant') -> None:
+    def __init__(self, label: str, *, control: str = 'input', plant: str = 'plant') -> None:
         super().__init__(label)
         self.control = control
         self.plant = plant
@@ -406,7 +406,7 @@ class _Hold(Interaction):
 class _Plant(Interaction):
     """Plant that relaxes towards its input, `x' = -x + u`."""
 
-    def __init__(self, label: str, *, plant: Role = 'plant', control: Role = 'input') -> None:
+    def __init__(self, label: str, *, plant: str = 'plant', control: str = 'input') -> None:
         super().__init__(label)
         self.plant = plant
         self.control = control
@@ -444,7 +444,7 @@ def test_system_without_laws_is_static() -> None:
 class _Balance(Interaction):
     """Interaction that sets the price where the supply `p` meets the demand `d - p`."""
 
-    def __init__(self, label: str, *, target: Role = 'market', d: float = 4.0) -> None:
+    def __init__(self, label: str, *, target: str = 'market', d: float = 4.0) -> None:
         super().__init__(label)
         self.target = target
         self.d = d
@@ -466,7 +466,7 @@ def test_system_of_constraints_alone_is_static() -> None:
 class _Attraction(Interaction):
     """Interaction whose members move towards the mean of all the others of the group."""
 
-    def __init__(self, label: str, *, target: Role = 'crowd') -> None:
+    def __init__(self, label: str, *, target: str = 'crowd') -> None:
         super().__init__(label)
         self.target = target
 
@@ -543,7 +543,7 @@ def test_prepare_reduces_over_the_members_of_a_hyperedge():
 class _Lookup(Interaction):
     """Interaction whose rate is a lookup table of the state, as in system dynamics."""
 
-    def __init__(self, label: str, *, target: Role = 'stock') -> None:
+    def __init__(self, label: str, *, target: str = 'stock') -> None:
         super().__init__(label)
         self.target = target
 

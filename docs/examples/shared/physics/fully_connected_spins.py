@@ -19,7 +19,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 INITIALS = ('up', 'random')
 
@@ -77,7 +77,7 @@ class GlauberFlipInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         J: float = 1.0,
         h: float = 0.0,
         temperature: Annotated[float, RealSet.open(0, oo)] = 0.5,

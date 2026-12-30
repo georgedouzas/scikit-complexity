@@ -41,7 +41,7 @@ from skcomplex.engine.viz import ExpectationVisual, RerunObserver
 from skcomplex.errors import AnalysisError, IncompatibleLawsError, ParamError, ValidationError
 from skcomplex.extras import load_extra
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 MIN_SPIN_DIMENSION = 2
 
@@ -165,7 +165,7 @@ class DephasingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         gamma: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
     ) -> None:
         super().__init__(label)
@@ -262,7 +262,7 @@ class ZeemanFieldInteraction(Interaction):
             The field.
     """
 
-    def __init__(self, label: str, *, target: Role, h: float = 0.0) -> None:
+    def __init__(self, label: str, *, target: str, h: float = 0.0) -> None:
         super().__init__(label)
         self.target = target
         self.h = h
@@ -574,7 +574,7 @@ class _SpinsElement(SubsystemElement):
 class _DriveInteraction(Interaction):
     """Field along x and decay of a qubit."""
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: str) -> None:
         super().__init__(label)
         self.target = target
 
@@ -589,7 +589,7 @@ class _DriveInteraction(Interaction):
 class _ClassicalInteraction(Interaction):
     """Classical rate law on a qubit."""
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: str) -> None:
         super().__init__(label)
         self.target = target
 

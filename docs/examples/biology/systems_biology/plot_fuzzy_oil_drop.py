@@ -51,7 +51,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import PointsVisual, RerunObserver
 from skcomplex.errors import AnalysisError, ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, Visual
+from skcomplex.types import Array, Observable, Visual
 
 CHAIN_DIMENSIONS = 3
 
@@ -255,7 +255,7 @@ class EnsembleReplayInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str,
         ensemble: Array,
     ) -> None:

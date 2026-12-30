@@ -36,7 +36,7 @@ from skcomplex.engine.solvers import AgentView, BaseSolver, MesaSolver, SystemVi
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role, check_random_state
+from skcomplex.types import Observable, PerMember, check_random_state
 
 PROTOCOLS = ('order_book', 'call_auction')
 
@@ -203,8 +203,8 @@ class QuotingInteraction(Interaction):
         self,
         label: str,
         *,
-        buyers: Role,
-        sellers: Role,
+        buyers: str,
+        sellers: str,
         ceiling: Annotated[float, RealSet.open(0, oo)] = 200.0,
         constrained: Annotated[float, RealSet.closed(0, 1)] = 1.0,
         phase: str = 'trade',
@@ -682,7 +682,7 @@ def _clear(
 class _MatchQuotingInteraction(Interaction):
     """Quotes of the members of a group in the phase `quote`, by a rule of one member."""
 
-    def __init__(self, label, *, target: Role, rule=None):
+    def __init__(self, label, *, target: str, rule=None):
         super().__init__(label)
         self.target = target
         self.rule = rule

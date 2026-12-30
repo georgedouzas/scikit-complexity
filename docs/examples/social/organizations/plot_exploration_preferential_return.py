@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class ExplorationInteraction(Interaction):
@@ -64,7 +64,7 @@ class ExplorationInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         rho: Annotated[float, RealSet.closed(0, 1)] = 0.6,
         gamma: Annotated[float, RealSet.closed_open(0, oo)] = 0.21,
         beta: Annotated[float, RealSet.open(1, oo)] = 1.55,

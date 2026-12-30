@@ -11,11 +11,10 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class MackeyGlass(Interaction):
-    def __init__(self, label, *, target: Role, beta=0.2, gamma=0.1, n=10.0, tau=17.0):
+    def __init__(self, label, *, target: str, beta=0.2, gamma=0.1, n=10.0, tau=17.0):
         super().__init__(label)
         self.target = target
         self.beta = beta
@@ -155,11 +154,10 @@ $dv = -v / \tau \, dt + \sigma (E - v) \, dW$. Here 10000 cells relax towards 0 
 
 ```python continuation
 from skcomplex.engine.solvers import SDESolver
-from skcomplex.types import Role
 
 
 class ChannelNoise(Interaction):
-    def __init__(self, label, *, target: Role, tau=1.0, sigma=0.5, E=1.0, convention='stratonovich'):
+    def __init__(self, label, *, target: str, tau=1.0, sigma=0.5, E=1.0, convention='stratonovich'):
         super().__init__(label)
         self.target = target
         self.tau = tau
@@ -222,11 +220,11 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import SDESolver
 from skcomplex.systems import System
-from skcomplex.types import Role, WienerProcess
+from skcomplex.types import WienerProcess
 
 
 class SharedFlow(Interaction):
-    def __init__(self, label, *, first: Role, second: Role, flow: WienerProcess, D=0.5):
+    def __init__(self, label, *, first: str, second: str, flow: WienerProcess, D=0.5):
         super().__init__(label)
         self.first = first
         self.second = second

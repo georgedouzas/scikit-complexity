@@ -30,7 +30,7 @@ from skcomplex.engine.viz import RerunObserver
 from skcomplex.enums import FormKind
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class LeadCarInteraction(Interaction):
@@ -60,7 +60,7 @@ class LeadCarInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         u: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         amplitude: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         omega: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
@@ -122,8 +122,8 @@ class DelayedFollowingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        leader: Role,
+        target: str,
+        leader: str,
         reaction: Annotated[float, RealSet.open(0, oo)] = 1.0,
         T: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         power: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,

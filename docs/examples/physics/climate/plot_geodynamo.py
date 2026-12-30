@@ -23,7 +23,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class GeodynamoInteraction(Interaction):
@@ -53,7 +53,7 @@ class GeodynamoInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         mu: float = 0.119,
         nu: float = 0.1,
         Gamma: float = 0.9,

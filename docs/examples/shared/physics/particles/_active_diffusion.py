@@ -14,7 +14,6 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 
 class ActiveDiffusionInteraction(Interaction):
@@ -45,7 +44,7 @@ class ActiveDiffusionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         D_t: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         D_r: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         omega: float = 0.0,

@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 POSITIVE = RealSet.open(0, oo)
 
@@ -49,7 +49,7 @@ class HeatCapacityInteraction(Interaction):
             The heat capacity.
     """
 
-    def __init__(self, label: str, *, node: Role, C: Annotated[float, POSITIVE] = 1.0) -> None:
+    def __init__(self, label: str, *, node: str, C: Annotated[float, POSITIVE] = 1.0) -> None:
         super().__init__(label)
         self.node = node
         self.C = C
@@ -85,7 +85,7 @@ class ThermalConductorInteraction(Interaction):
             The thermal conductance.
     """
 
-    def __init__(self, label: str, *, a: Role, b: Role, G: Annotated[float, POSITIVE] = 1.0) -> None:
+    def __init__(self, label: str, *, a: str, b: str, G: Annotated[float, POSITIVE] = 1.0) -> None:
         super().__init__(label)
         self.a = a
         self.b = b
@@ -128,7 +128,7 @@ class ConvectionInteraction(Interaction):
         self,
         label: str,
         *,
-        node: Role,
+        node: str,
         h: Annotated[float, POSITIVE] = 1.0,
         fluid: float = 0.0,
     ) -> None:
@@ -181,10 +181,10 @@ class HeatingResistorInteraction(BranchInteraction):
         self,
         label: str,
         *,
-        a: Role,
-        b: Role,
-        heated: Role,
-        switch: Role,
+        a: str,
+        b: str,
+        heated: str,
+        switch: str,
         R: Annotated[float, POSITIVE] = 1.0,
     ) -> None:
         super().__init__(label, a=a, b=b)
@@ -234,8 +234,8 @@ class SwitchInteraction(Interaction):
         self,
         label: str,
         *,
-        sensor: Role,
-        switch: Role,
+        sensor: str,
+        switch: str,
         threshold: float = 0.0,
         value: float = 0.0,
         direction: int = 1,

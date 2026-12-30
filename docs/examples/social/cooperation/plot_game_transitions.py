@@ -31,7 +31,7 @@ from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, IntArray, Observable, Role, check_random_state
+from skcomplex.types import Array, IntArray, Observable, check_random_state
 
 UPDATES = ('death-birth', 'pairwise')
 
@@ -139,7 +139,7 @@ class GameTransitionsInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         first_benefit: float = 3.5,
         second_benefit: float = 2.6,
         cost: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,

@@ -36,7 +36,7 @@ from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import sweep
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 SEEDS = 2**31
 ANNEALING = 'annealing'
@@ -104,7 +104,7 @@ class OptimizationInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str,
         objective: Callable[[Array], npt.ArrayLike],
         bounds: tuple[npt.ArrayLike, npt.ArrayLike],
@@ -313,7 +313,7 @@ class AnnealingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str,
         energy: Callable[[SimpleNamespace], Expression],
         temperature: Annotated[float, RealSet.open(0, oo)] = 1.0,
@@ -396,8 +396,8 @@ class RunningBestInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        source: Role,
+        target: str,
+        source: str,
     ) -> None:
         super().__init__(label)
         self.target = target

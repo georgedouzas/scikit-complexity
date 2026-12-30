@@ -234,11 +234,10 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Push(Interaction):
-    def __init__(self, label, *, target: Role):
+    def __init__(self, label, *, target: str):
         super().__init__(label)
         self.target = target
 

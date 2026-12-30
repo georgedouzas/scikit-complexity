@@ -15,7 +15,6 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 
 class ReplicatorInteraction(Interaction):
@@ -50,7 +49,7 @@ class ReplicatorInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         fitness: Callable[[SimpleNamespace], object] | None = None,
         state: str = 'x',
     ) -> None:

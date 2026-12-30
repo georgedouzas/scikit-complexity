@@ -28,7 +28,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, IntArray, Observable, PerMember, Role, check_random_state
+from skcomplex.types import Array, IntArray, Observable, PerMember, check_random_state
 
 SUSCEPTIBLE, INFECTED, RECOVERED = 0.0, 1.0, 2.0
 
@@ -122,7 +122,7 @@ class ColocationInteraction(Interaction):
         self,
         label: str,
         *,
-        people: Role,
+        people: str,
         p: float = 0.05,
         gamma: float = 0.1,
         closed: bool = False,

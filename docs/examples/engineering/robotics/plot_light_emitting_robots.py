@@ -31,7 +31,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Period, Role, check_random_state
+from skcomplex.types import Array, Observable, Period, check_random_state
 
 
 class LightEmittingRobotView(AgentViewProtocol, Protocol):
@@ -138,7 +138,7 @@ class SensoryDelayInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         I0: float = 5.0,
         r0: float = 1.0,
         V0: float = 1.0,

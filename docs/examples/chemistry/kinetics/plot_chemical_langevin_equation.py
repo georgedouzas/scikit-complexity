@@ -32,7 +32,7 @@ from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 X = ('reactor', 'x')
 FIELDS = ('rate', 'noise', 'jumps')
@@ -553,8 +553,8 @@ class ConversionInteraction(ReactionInteraction):
         self,
         label: str,
         *,
-        source: Role,
-        sink: Role,
+        source: str,
+        sink: str,
         c: float = 1.0,
     ) -> None:
         super().__init__(label)
@@ -582,7 +582,7 @@ class SiteReactionInteraction(ReactionInteraction):
         self,
         label: str,
         *,
-        sites: Role,
+        sites: str,
         reactants: dict | None = None,
         products: dict | None = None,
         k: float = 1.0,

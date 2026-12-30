@@ -19,7 +19,7 @@ from skcomplex.components.spaces import BaseSpace
 from skcomplex.components.types import AgentViewProtocol, Feasibility, Pairing, SystemViewProtocol
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Interaction
-from skcomplex.types import Preference, Role
+from skcomplex.types import Preference
 
 SIGNS = (-1, 1)
 DEFAULT_STATES = ('reserve', 'quantity', 'cap')
@@ -157,8 +157,8 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
         self,
         label: str,
         *,
-        requesters: Role,
-        providers: Role,
+        requesters: str,
+        providers: str,
         rule: str | Pairing = 'random-search',
         rule_params: Mapping[str, object] | None = None,
         reserve: str | tuple[str, str] = 'reserve',

@@ -28,7 +28,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role, check_random_state
+from skcomplex.types import Observable, PerMember, check_random_state
 
 
 class WillingVoterView(AgentViewProtocol, Protocol):
@@ -97,7 +97,7 @@ class WillingMajorityInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         group_size: Annotated[int, NN] = 3,
         willingness: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed(0, 1)] = 1.0,
     ) -> None:

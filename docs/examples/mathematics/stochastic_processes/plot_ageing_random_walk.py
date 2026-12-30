@@ -30,7 +30,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class AgeingWalkerView(AgentViewProtocol, Protocol):
@@ -95,7 +95,7 @@ class AgeingStepInteraction(Interaction):
 
     _draws = True
 
-    def __init__(self, label: str, *, target: Role = 'walkers', p: float = 0.5, nu: float = 1.0) -> None:
+    def __init__(self, label: str, *, target: str = 'walkers', p: float = 0.5, nu: float = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.p = p

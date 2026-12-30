@@ -32,7 +32,7 @@ from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role, check_random_state
+from skcomplex.types import Observable, PerMember, check_random_state
 
 UPDATES = ('random-sequential', 'synchronous')
 
@@ -76,7 +76,7 @@ class ThresholdActivationInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         update: str = 'random-sequential',
         threshold: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 0.18,
     ) -> None:

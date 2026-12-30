@@ -21,7 +21,7 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import NamespaceFunction, PairPotential, Target
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Interaction
-from skcomplex.types import Array, Call, Role
+from skcomplex.types import Array, Call
 
 TENSORS = ('free-draining', 'oseen', 'rotne-prager-yamakawa')
 FORMS = ('rate', 'map')
@@ -294,7 +294,7 @@ class StokesianMobilityInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         position: str = 'x',
         orientation: str | None = None,
         tensor: str = 'rotne-prager-yamakawa',

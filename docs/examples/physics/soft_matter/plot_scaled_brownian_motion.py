@@ -28,7 +28,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 SDE_SOLVER = SDESolver(dt=0.01)
 
@@ -80,7 +80,7 @@ class ScaledNoiseInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         K: Annotated[float, RealSet.open(0, oo)] = 1.0,
         alpha: Annotated[float, RealSet.open(0, oo)] = 0.5,
         t0: Annotated[float, RealSet.open(0, oo)] = 0.01,

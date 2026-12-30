@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Observable, Period, Role
+from skcomplex.types import Observable, Period
 
 
 class GyroscopeElement(Element):
@@ -111,7 +111,7 @@ class GyroscopeInteraction(LagrangianInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         torque: float = 1.0,
         A: Annotated[float, RealSet.open(0, oo)] = 1.0,
         C: Annotated[float, RealSet.open(0, oo)] = 2.0,

@@ -11,7 +11,6 @@ from skcomplex.components.laws.terms import BaseTerm, NoiseTerm
 from skcomplex.engine.solvers import FractionalEulerMaruyamaSolver, SDESolver
 from skcomplex.errors import SolverError, TagError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
 
 from ...conftest import _horizon
 
@@ -19,7 +18,7 @@ from ...conftest import _horizon
 class NoiseInteraction(Interaction):
     """Unit noise of the walkers, fractional with a Hurst index or ordinary without one."""
 
-    def __init__(self, label: str, *, target: Role = 'w', hurst: float | None = None) -> None:
+    def __init__(self, label: str, *, target: str = 'w', hurst: float | None = None) -> None:
         super().__init__(label)
         self.target = target
         self.hurst = hurst

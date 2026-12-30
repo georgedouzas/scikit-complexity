@@ -14,7 +14,6 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.laws import StaticLaw
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 __all__: list[str] = [
     'BranchInteraction',
@@ -52,7 +51,7 @@ class BranchInteraction(Interaction):
             The path of the node the current enters.
     """
 
-    def __init__(self, label: str, *, a: Role, b: Role) -> None:
+    def __init__(self, label: str, *, a: str, b: str) -> None:
         super().__init__(label)
         self.a = a
         self.b = b
@@ -98,7 +97,7 @@ class ResistorInteraction(BranchInteraction):
             The resistance.
     """
 
-    def __init__(self, label: str, *, a: Role, b: Role, R: Annotated[float, POSITIVE] = 1.0) -> None:
+    def __init__(self, label: str, *, a: str, b: str, R: Annotated[float, POSITIVE] = 1.0) -> None:
         super().__init__(label, a=a, b=b)
         self.R = R
 
@@ -134,9 +133,9 @@ class CapacitorInteraction(BranchInteraction):
         self,
         label: str,
         *,
-        a: Role,
-        b: Role,
-        branch: Role,
+        a: str,
+        b: str,
+        branch: str,
         C: Annotated[float, POSITIVE] = 1.0,
     ) -> None:
         super().__init__(label, a=a, b=b)
@@ -178,9 +177,9 @@ class InductorInteraction(BranchInteraction):
         self,
         label: str,
         *,
-        a: Role,
-        b: Role,
-        branch: Role,
+        a: str,
+        b: str,
+        branch: str,
         L: Annotated[float, POSITIVE] = 1.0,
     ) -> None:
         super().__init__(label, a=a, b=b)
@@ -223,7 +222,7 @@ class VoltageSourceInteraction(BranchInteraction):
             The voltage.
     """
 
-    def __init__(self, label: str, *, a: Role, b: Role, branch: Role, V: float = 1.0) -> None:
+    def __init__(self, label: str, *, a: str, b: str, branch: str, V: float = 1.0) -> None:
         super().__init__(label, a=a, b=b)
         self.branch = branch
         self.V = V
@@ -255,7 +254,7 @@ class CurrentSourceInteraction(BranchInteraction):
             The current the source drives into `a`.
     """
 
-    def __init__(self, label: str, *, a: Role, b: Role, current: float = 1.0) -> None:
+    def __init__(self, label: str, *, a: str, b: str, current: float = 1.0) -> None:
         super().__init__(label, a=a, b=b)
         self.current = current
 
@@ -281,7 +280,7 @@ class GroundInteraction(Interaction):
             The path of the element that holds the current `i` from the ground into the node.
     """
 
-    def __init__(self, label: str, *, node: Role, branch: Role) -> None:
+    def __init__(self, label: str, *, node: str, branch: str) -> None:
         super().__init__(label)
         self.node = node
         self.branch = branch
@@ -325,8 +324,8 @@ class DiodeInteraction(BranchInteraction):
         self,
         label: str,
         *,
-        a: Role,
-        b: Role,
+        a: str,
+        b: str,
         Is: Annotated[float, POSITIVE] = 1e-6,
         Vt: Annotated[float, POSITIVE] = 0.025,
     ) -> None:
@@ -364,7 +363,7 @@ class ChuaDiodeInteraction(BranchInteraction):
             The slope of the characteristic outside the breakpoints.
     """
 
-    def __init__(self, label: str, *, a: Role, b: Role, m0: float = -8 / 7, m1: float = -5 / 7) -> None:
+    def __init__(self, label: str, *, a: str, b: str, m0: float = -8 / 7, m1: float = -5 / 7) -> None:
         super().__init__(label, a=a, b=b)
         self.m0 = m0
         self.m1 = m1
@@ -401,7 +400,7 @@ class OperationalAmplifierInteraction(Interaction):
             The path of the element that holds the output current `i`.
     """
 
-    def __init__(self, label: str, *, p: Role, n: Role, out: Role, branch: Role) -> None:
+    def __init__(self, label: str, *, p: str, n: str, out: str, branch: str) -> None:
         super().__init__(label)
         self.p = p
         self.n = n

@@ -13,7 +13,7 @@ from skcomplex.components.laws.terms import RateTerm
 from skcomplex.engine.solvers import SymplecticSolver
 from skcomplex.errors import ConservationError, ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Period, Quantity, Role
+from skcomplex.types import Period, Quantity
 
 from ...conftest import _horizon
 from .conftest import PRECISE, MassElement
@@ -40,7 +40,7 @@ class SwingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         g: Annotated[float, RealSet.open(0, oo)] = 9.81,
         l: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
@@ -64,7 +64,7 @@ class SwingInteraction(Interaction):
 class SpringInteraction(Interaction):
     """Spring on the mass of its target."""
 
-    def __init__(self, label: str, *, target: Role, k: float = 8.0) -> None:
+    def __init__(self, label: str, *, target: str, k: float = 8.0) -> None:
         super().__init__(label)
         self.target = target
         self.k = k
@@ -84,7 +84,7 @@ class SpringInteraction(Interaction):
 class DamperInteraction(Interaction):
     """Damper on the mass of its target."""
 
-    def __init__(self, label: str, *, target: Role, c: float = 0.4) -> None:
+    def __init__(self, label: str, *, target: str, c: float = 0.4) -> None:
         super().__init__(label)
         self.target = target
         self.c = c
@@ -106,7 +106,7 @@ class DamperInteraction(Interaction):
 class MismatchedInteraction(Interaction):
     """Rate that gives the first derivative of a state of order 2."""
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: str) -> None:
         super().__init__(label)
         self.target = target
 

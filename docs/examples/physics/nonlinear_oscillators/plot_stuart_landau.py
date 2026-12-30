@@ -22,7 +22,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class StuartLandauInteraction(Interaction):
@@ -51,7 +51,7 @@ class StuartLandauInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         mu: float = 1.0,
         omega: float = 1.0,
         beta: float = 0.0,

@@ -28,7 +28,7 @@ from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 PATIENT_FACTORS = {
     1: {
@@ -139,7 +139,7 @@ class PiecewiseLinearAndrogenInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         w11_on: float = -0.043844,
         w21_on: float = 0.00130716,
         w22_on: float = -0.004282,

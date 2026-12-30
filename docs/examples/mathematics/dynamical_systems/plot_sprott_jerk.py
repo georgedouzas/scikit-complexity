@@ -28,7 +28,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class SprottJerkInteraction(Interaction):
@@ -45,7 +45,7 @@ class SprottJerkInteraction(Interaction):
             The damping of the second derivative.
     """
 
-    def __init__(self, label: str, *, target: Role = 'jerk', A: float = 0.6) -> None:
+    def __init__(self, label: str, *, target: str = 'jerk', A: float = 0.6) -> None:
         super().__init__(label)
         self.target = target
         self.A = A

@@ -30,7 +30,7 @@ from skcomplex.engine.runtime import ConservationObserver
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Quantity, Role
+from skcomplex.types import Observable, Quantity
 
 STOCKS = frozenset({'in_transit', 'warehouse'})
 
@@ -94,7 +94,7 @@ class ReliefPipelineInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         affected: Annotated[object, RealSet.closed_open(0, oo)] = 100000.0,
         ration: Annotated[object, RealSet.closed_open(0, oo)] = 0.0005,
         onset: Annotated[object, RealSet.closed_open(0, oo)] = 10.0,

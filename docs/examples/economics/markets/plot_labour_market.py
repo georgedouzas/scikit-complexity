@@ -31,7 +31,7 @@ from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Member, Observable, Role, check_random_state
+from skcomplex.types import Member, Observable, check_random_state
 
 
 @runtime_checkable
@@ -212,8 +212,8 @@ class JobOffersInteraction(Interaction):
         self,
         label: str,
         *,
-        firms: Role,
-        workers: Role,
+        firms: str,
+        workers: str,
         vacancy_rate: Annotated[float, RealSet.closed(0, 1)] = 0.5,
         low_wage: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         high_wage: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,

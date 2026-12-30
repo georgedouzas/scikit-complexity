@@ -14,7 +14,6 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import Element, Interaction
-from skcomplex.types import Role
 
 
 class ForestCoverElement(Element):
@@ -73,7 +72,7 @@ class ForestGrowthInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         Tv: float = 30.0,
         a: float = 5.0,
         g0: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,

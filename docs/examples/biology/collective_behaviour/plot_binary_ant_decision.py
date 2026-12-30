@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class BranchElement(CompartmentElement):
@@ -90,8 +90,8 @@ class TrailChoiceInteraction(ReactionInteraction):
         self,
         label: str,
         *,
-        chosen: Role,
-        other: Role,
+        chosen: str,
+        other: str,
         flux: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         k: Annotated[float, RealSet.closed_open(0, oo)] = 20.0,
         h: Annotated[float, RealSet.open(0, oo)] = 2.0,

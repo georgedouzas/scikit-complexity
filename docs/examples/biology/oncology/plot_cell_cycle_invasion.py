@@ -29,7 +29,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.experiments import calibrate
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 BINARY = FiniteEnumeratedSet([0, 1])
 
@@ -158,7 +158,7 @@ class CellCycleInvasionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         offsets: tuple[int, ...],
         Rr: Annotated[float, RealSet.closed_open(0, oo)] = 0.04,
         Ry: Annotated[float, RealSet.closed_open(0, oo)] = 0.17,

@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class MutualismInteraction(Interaction):
@@ -62,8 +62,8 @@ class MutualismInteraction(Interaction):
         self,
         label: str,
         *,
-        first: Role,
-        second: Role,
+        first: str,
+        second: str,
         a: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         b: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         handling: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,

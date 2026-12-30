@@ -30,7 +30,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 
 class CowElement(Element):
@@ -129,7 +129,7 @@ class PastureRegrowthInteraction(Interaction):
         self,
         label: str,
         *,
-        pasture: Role,
+        pasture: str,
         growth: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
     ) -> None:
         super().__init__(label)
@@ -184,8 +184,8 @@ class GrazingInteraction(Interaction):
         self,
         label: str,
         *,
-        cows: Role,
-        pasture: Role,
+        cows: str,
+        pasture: str,
         bite: Annotated[float, RealSet.closed_open(0, oo)] = 0.75,
     ) -> None:
         super().__init__(label)
@@ -247,8 +247,8 @@ class HerdingInteraction(MovementInteraction):
         self,
         label: str,
         *,
-        cows: Role,
-        pasture: Role,
+        cows: str,
+        pasture: str,
         threshold: Annotated[float, RealSet.closed_open(0, oo)] = 0.9,
     ) -> None:
         super().__init__(label, target=cows, step=self._herd)

@@ -43,7 +43,7 @@ from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import SpaceError, SpaceTooLargeError, ValidationError
 from skcomplex.extras import load_extra
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 
 class FreeGroupAutomatonSystem(BaseSystem):
@@ -253,7 +253,7 @@ class CayleyRuleInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'cells',
+        target: str = 'cells',
         value=MAJORITY,
         rule='totalistic',
         neighborhood=FREE_MEMORY,

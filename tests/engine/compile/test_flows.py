@@ -9,7 +9,7 @@ from skcomplex.analysis import loops
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import ConservationError, LabelError, ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Quantity, Role
+from skcomplex.types import Quantity
 
 RATES = {'births': 0.1, 'deaths': 0.05}
 
@@ -49,7 +49,7 @@ class LedgerElement(Element):
 class TermsInteraction(Interaction):
     """An interaction that returns the flows of a function of its namespace."""
 
-    def __init__(self, label: str, *, target: Role, terms=None) -> None:
+    def __init__(self, label: str, *, target: str, terms=None) -> None:
         super().__init__(label)
         self.target = target
         self.terms = terms
@@ -121,7 +121,7 @@ def test_a_flow_between_elements_is_reported_under_its_interaction():
     class TwoTanksInteraction(Interaction):
         """A flow from the upper tank to the lower one."""
 
-        def __init__(self, label: str, *, upper: Role, lower: Role) -> None:
+        def __init__(self, label: str, *, upper: str, lower: str) -> None:
             super().__init__(label)
             self.upper = upper
             self.lower = lower

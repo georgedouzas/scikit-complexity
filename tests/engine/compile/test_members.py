@@ -16,7 +16,6 @@ from skcomplex.engine.compile._members import MemberLowering
 from skcomplex.engine.solvers import RungeKuttaSolver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
 
 from ...conftest import _horizon
 
@@ -29,7 +28,7 @@ def _departure_rate(n: Expression, b: Expression) -> Expression:
 class ZeroRangeHopInteraction(Interaction):
     """Hop of one particle along a link, forward at the rate `p u(n)` and back at the rate `q u(n')`."""
 
-    def __init__(self, label: str, *, link: tuple[Role, ...], p: float = 1.0, q: float = 0.0, b: float = 4.0) -> None:
+    def __init__(self, label: str, *, link: tuple[str, ...], p: float = 1.0, q: float = 0.0, b: float = 4.0) -> None:
         super().__init__(label)
         self.link = link
         self.p = p
@@ -64,7 +63,7 @@ class ZeroRangeHopInteraction(Interaction):
 class ZeroRangeHopsInteraction(Interaction):
     """Hops of one particle from every site of a ring to the right at the rate `p u(n)` and back at `q u(n')`."""
 
-    def __init__(self, label: str, *, sites: Role, p: float = 1.0, q: float = 0.0, b: float = 4.0) -> None:
+    def __init__(self, label: str, *, sites: str, p: float = 1.0, q: float = 0.0, b: float = 4.0) -> None:
         super().__init__(label)
         self.sites = sites
         self.p = p
@@ -116,7 +115,7 @@ class LookAheadInteraction(Interaction):
         self,
         label: str,
         *,
-        cars: Role,
+        cars: str,
         offset: int = 1,
         boundary: str = 'periodic',
         fill: float = 0.0,
@@ -141,7 +140,7 @@ class RingInteraction(Interaction):
         self,
         label: str,
         *,
-        cars: Role,
+        cars: str,
     ) -> None:
         super().__init__(label)
         self.cars = cars
@@ -220,7 +219,7 @@ class ShiftedGapInteraction(Interaction):
         self,
         label: str,
         *,
-        cars: Role,
+        cars: str,
         gap: float = 1.0,
     ) -> None:
         super().__init__(label)
@@ -265,7 +264,7 @@ class HopInteraction(Interaction):
         self,
         label: str,
         *,
-        sites: Role,
+        sites: str,
         boundary: str = 'periodic',
     ) -> None:
         super().__init__(label)

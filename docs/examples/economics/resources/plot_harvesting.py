@@ -31,7 +31,7 @@ from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class StockElement(Element):
@@ -73,7 +73,7 @@ class StockGrowthInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         r: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         K: Annotated[float, RealSet.open(0, oo)] = 1000.0,
     ) -> None:
@@ -159,7 +159,7 @@ class CatchInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         resource: str = 'land/stock.n',
         effort: str = 'harvest.effort',
     ) -> None:
@@ -224,8 +224,8 @@ class HarvestInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        harvesters: Role,
+        target: str,
+        harvesters: str,
         effort: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
         state: str = 'n',
     ) -> None:

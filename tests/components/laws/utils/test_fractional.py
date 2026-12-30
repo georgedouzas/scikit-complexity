@@ -15,7 +15,6 @@ from skcomplex.components.laws.utils._fractional import fractional_of
 from skcomplex.engine.solvers import FractionalSolver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
 
 from ....conftest import _horizon
 
@@ -27,7 +26,7 @@ class AnomalousRelaxation(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'cell',
+        target: str = 'cell',
         k: float = 1.0,
         alpha: float = 0.5,
         extra: str = '',

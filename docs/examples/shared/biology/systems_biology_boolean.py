@@ -17,7 +17,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 type Rule = Callable[..., bool]
 
@@ -58,8 +58,8 @@ class BooleanFunctionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        inputs: tuple[Role, ...],
+        target: str,
+        inputs: tuple[str, ...],
         table: tuple[int, ...] = (0,),
     ) -> None:
         super().__init__(label)

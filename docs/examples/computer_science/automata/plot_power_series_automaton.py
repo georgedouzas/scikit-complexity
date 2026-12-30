@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, PowerSeries, Role
+from skcomplex.types import Array, Observable, PowerSeries
 
 RATIONAL_SERIES = PowerSeries()
 FORWARD = Neighborhood('lattice', {'offsets': ((0,), (1,))})
@@ -89,7 +89,7 @@ class PowerSeriesDifferenceInteraction(Interaction):
             The truncated power series ring of the values.
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells', ring: PowerSeries = RATIONAL_SERIES) -> None:
+    def __init__(self, label: str, *, target: str = 'cells', ring: PowerSeries = RATIONAL_SERIES) -> None:
         super().__init__(label)
         self.target = target
         self.ring = ring

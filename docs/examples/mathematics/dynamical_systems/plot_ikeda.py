@@ -24,7 +24,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class IkedaInteraction(Interaction):
@@ -48,7 +48,7 @@ class IkedaInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'ikeda',
+        target: str = 'ikeda',
         a: float = 1.0,
         tau: float = 2.0,
     ) -> None:

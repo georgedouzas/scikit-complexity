@@ -31,7 +31,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Quantity, Role
+from skcomplex.types import Observable, Quantity
 
 ECHELONS = ('retailer', 'wholesaler', 'distributor', 'factory')
 ORDER_CONSTANTS = ('alpha', 'beta', 'desired')
@@ -107,7 +107,7 @@ class EchelonInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         theta: Annotated[float, RealSet.closed_open(0, oo)] = 0.36,
         dispatch_time: str = 'timing.dispatch_time',
     ) -> None:
@@ -172,7 +172,7 @@ class BreweryInteraction(Interaction):
         self,
         label: str,
         *,
-        factory: Role,
+        factory: str,
         alpha: Annotated[float, RealSet.closed_open(0, oo)] = 0.26,
         beta: Annotated[float, RealSet.closed_open(0, oo)] = 0.34,
         desired: float = 13.44,
@@ -248,7 +248,7 @@ class RetailDemandInteraction(Interaction):
         self,
         label: str,
         *,
-        retailer: Role,
+        retailer: str,
         dispatch_time: str = 'timing.dispatch_time',
     ) -> None:
         super().__init__(label)
@@ -302,8 +302,8 @@ class SupplyLinkInteraction(Interaction):
         self,
         label: str,
         *,
-        downstream: Role,
-        upstream: Role,
+        downstream: str,
+        upstream: str,
         dispatch_time: str = 'timing.dispatch_time',
         shipping_delay: Annotated[float, RealSet.open(0, oo)] = 2.0,
     ) -> None:

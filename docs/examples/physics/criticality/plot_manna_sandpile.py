@@ -29,7 +29,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 MANNA_THRESHOLD = 2
 
@@ -198,7 +198,7 @@ class _SiteElement(Element):
 class _PileInteraction(TopplingInteraction):
     """Cascade that binds its sites as `pile`."""
 
-    def __init__(self, label: str, *, pile: Role, **arguments: object) -> None:
+    def __init__(self, label: str, *, pile: str, **arguments: object) -> None:
         super().__init__(label, target=pile, **arguments)
         self.pile = pile
 

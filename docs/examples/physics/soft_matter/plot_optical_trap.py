@@ -32,7 +32,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 SDE_SOLVER = SDESolver(dt=0.01)
 
@@ -76,7 +76,7 @@ class OpticalTrapInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         k: Sequence[float] = (1.0,),
         amplitude: Sequence[float] = (0.0,),
         frequency: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,

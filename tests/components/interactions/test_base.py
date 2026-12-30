@@ -21,7 +21,7 @@ from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.solvers import RungeKuttaSolver, SymplecticSolver
 from skcomplex.errors import ConstantShapeError, LabelError, RoleError, SpaceError, ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Call, Role, WienerProcess
+from skcomplex.types import Call, WienerProcess
 
 from ...conftest import _horizon
 from .conftest import ConversionInteraction, DescentInteraction, VoteInteraction
@@ -66,7 +66,7 @@ CUSTOM_VARIANTS = {
 class GrowthInteraction(BaseInteraction):
     """Interaction with a role and a constant."""
 
-    def __init__(self, label, target: Role, r: float = 1.0):
+    def __init__(self, label, target: str, r: float = 1.0):
         super().__init__(label)
         self.target = target
         self.r = r
@@ -83,7 +83,7 @@ def _get_fixed(interaction):
     class FixedInteraction(interaction):
         """Interaction that declares no constant."""
 
-        def __init__(self, label, *, target: Role, **arguments):
+        def __init__(self, label, *, target: str, **arguments):
             super().__init__(label, target=target, **arguments)
 
     return FixedInteraction
@@ -99,7 +99,7 @@ def _get_aliased(interaction):
             self,
             label,
             *,
-            target: Role,
+            target: str,
             renamed: str,
             alias: float,
             **arguments,
@@ -129,7 +129,7 @@ def _get_renamed(interaction):
     class StockInteraction(interaction):
         """Interaction that binds its target as `stock`."""
 
-        def __init__(self, label, *, stock: Role, **arguments):
+        def __init__(self, label, *, stock: str, **arguments):
             super().__init__(label, target=stock, **arguments)
             self.stock = stock
 
@@ -159,7 +159,7 @@ def test_interaction_stores_its_roles_and_constants():
 class CheckedDecayInteraction(Interaction):
     """Decay `x' = -k x` that rejects a negative rate and reads its namespace without testing it."""
 
-    def __init__(self, label: str, *, target: Role = 'ball', k: float = 1.0) -> None:
+    def __init__(self, label: str, *, target: str = 'ball', k: float = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.k = k
@@ -412,7 +412,7 @@ class PullInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'ball',
+        target: str = 'ball',
         g: float = 9.81,
     ) -> None:
         super().__init__(label)
@@ -451,7 +451,7 @@ def test_prepare_leaves_the_user_interaction_unchanged():
 class RuleInteraction(Interaction):
     """Interaction whose law is an update of the group of its target with a given value."""
 
-    def __init__(self, label, *, target: Role, rule=None, bound=True):
+    def __init__(self, label, *, target: str, rule=None, bound=True):
         super().__init__(label)
         self.target = target
         self.rule = rule
@@ -487,7 +487,7 @@ def test_rule_on_a_namespace_no_role_binds_raises():
 class DecayInteraction(Interaction):
     """Decay `x' = -k x` at a positive rate."""
 
-    def __init__(self, label, *, target: Role = 'p', k: Annotated[float, RealSet.open(0, oo)] = 1.0):
+    def __init__(self, label, *, target: str = 'p', k: Annotated[float, RealSet.open(0, oo)] = 1.0):
         super().__init__(label)
         self.target = target
         self.k = k
@@ -509,7 +509,7 @@ def test_allowed_values_of_an_argument_come_from_annotated():
 class HalvingInteraction(Interaction):
     """Update `x <- f(x)` through a function of the state."""
 
-    def __init__(self, label, *, target: Role = 'p'):
+    def __init__(self, label, *, target: str = 'p'):
         super().__init__(label)
         self.target = target
 
@@ -533,7 +533,7 @@ def test_call_of_a_function_reads_the_states_of_its_arguments():
 class TrapInteraction(Interaction):
     """Trap `x' = -k x` with one stiffness per axis, written before a label setting and a tuple setting."""
 
-    def __init__(self, label, *, target: Role = 'bead', k=None, name='trap', axes=(0, 1)):
+    def __init__(self, label, *, target: str = 'bead', k=None, name='trap', axes=(0, 1)):
         super().__init__(label)
         self.target = target
         self.k = [1.0, 2.0] if k is None else k
@@ -575,7 +575,7 @@ def test_matrix_argument_is_a_matrix_constant():
 class SpringInteraction(Interaction):
     """Spring `x'' = -k (x - a)` whose stiffness comes before its rest position."""
 
-    def __init__(self, label, *, target: Role = 'p', k=1.0, a=0.0):
+    def __init__(self, label, *, target: str = 'p', k=1.0, a=0.0):
         super().__init__(label)
         self.target = target
         self.k = k
@@ -637,7 +637,7 @@ def test_noise_of_a_lower_order_names_the_derivative_to_write():
 class _SharedNoiseInteraction(Interaction):
     """Noise of one value driven by the Wiener processes it is given."""
 
-    def __init__(self, label, *, target: Role, process: WienerProcess | None = None):
+    def __init__(self, label, *, target: str, process: WienerProcess | None = None):
         super().__init__(label)
         self.target = target
         self.process = process
@@ -739,7 +739,7 @@ def test_subclass_of_a_rate_law_on_a_derivative_moves_the_state():
 class Contraction(Interaction):
     """Decay `x' = -a[0, 0, 0] x` of one element at a rate read from a tensor."""
 
-    def __init__(self, label: str, *, target: Role = 'ball', a: object = None) -> None:
+    def __init__(self, label: str, *, target: str = 'ball', a: object = None) -> None:
         super().__init__(label)
         self.target = target
         self.a = a
@@ -837,7 +837,7 @@ def test_pair_energy_with_targets_is_rejected():
 class FallInteraction(BaseInteraction):
     """Fall of a ball whose gravity another interaction holds, named by a path."""
 
-    def __init__(self, label: str, *, target: Role, gravity: str = 'field.g') -> None:
+    def __init__(self, label: str, *, target: str, gravity: str = 'field.g') -> None:
         super().__init__(label)
         self.target = target
         self.gravity = gravity

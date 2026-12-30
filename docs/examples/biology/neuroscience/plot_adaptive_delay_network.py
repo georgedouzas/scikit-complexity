@@ -30,7 +30,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Period, Role, check_random_state
+from skcomplex.types import Observable, Period, check_random_state
 
 
 class AxonElement(Element):
@@ -91,7 +91,7 @@ class RotationInteraction(Interaction):
             The natural frequency of the unit.
     """
 
-    def __init__(self, label: str, *, target: Role, omega: float = 1.0) -> None:
+    def __init__(self, label: str, *, target: str, omega: float = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.omega = omega
@@ -154,9 +154,9 @@ class DelayAdaptationInteraction(Interaction):
         self,
         label: str,
         *,
-        source: Role,
-        target: Role,
-        axon: Role,
+        source: str,
+        target: str,
+        axon: str,
         kappa: float = 0.1,
         epsilon: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
         rho: float = 1.0,

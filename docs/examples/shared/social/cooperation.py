@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Pair, Role, check_random_state
+from skcomplex.types import Array, Observable, Pair, check_random_state
 
 
 class ContributorElement(Element):
@@ -112,7 +112,7 @@ class SelectionDriftInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 'u',
         drift: Callable[[SimpleNamespace], object] | None = None,
         source: Callable[[SimpleNamespace], object] | None = None,
@@ -492,7 +492,7 @@ class PrisonersDilemmaInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         imitation: str = 'best',
         temptation: Annotated[float, RealSet.closed_open(0, oo)] = 1.85,
         noise: Annotated[float, RealSet.open(0, oo)] = 0.1,

@@ -130,20 +130,29 @@ class SystemView:
         stepper: 'MesaSolver',
         owner: str = '',
         roles: Mapping[str, str | tuple[str, ...]] | None = None,
+        arguments: Mapping[str, str | tuple[str, ...]] | None = None,
     ) -> None:
         self._stepper = stepper
         self._owner = owner
         self._roles = dict(roles or {})
+        self._arguments = dict(arguments or {})
 
     def _get_paths(self, name: str) -> list[str]:
-        """Return the paths of the groups a role of the owner binds to."""
+        """Return the paths of the groups a role of the owner binds to.
+
+        A name is a role, an argument of the owner that holds the labels of groups, such as `target='cells'`, or the
+        label of a group.
+        """
         bound = self._roles.get(name)
         if bound is not None:
             return [bound] if isinstance(bound, str) else list(bound)
+        held = self._arguments.get(name)
+        labels = [name] if held is None else [held] if isinstance(held, str) else list(held)
         try:
-            return [self._stepper._resolve_group(name, self._owner)]
+            return [self._stepper._resolve_group(label, self._owner) for label in labels]
         except SimulationError as error:
-            roles, owner = ', '.join(self._roles) or 'none', self._owner or 'the system'
+            names = ', '.join(dict.fromkeys([*self._roles, *self._arguments])) or 'none'
+            roles, owner = names, self._owner or 'the system'
             error_msg = f'No role or agent group named {name!r} for {owner}. Its roles are: {roles}. {error}'
             raise SimulationError(error_msg) from error
 
@@ -1577,6 +1586,7 @@ class MesaSolver(ExternalSolver):
             sum(compiled.n_members for compiled in problem.agents),
         )
         roles = {item.path: item.roles for item in problem.interactions}
+        arguments = {item.path: self._get_label_arguments(item.interaction) for item in problem.interactions}
         self._views = {compiled.path: SystemView(self, compiled.path) for compiled in problem.agents}
         self._reset_places()
         self._rules: list[tuple[SystemView, _RuleLaw]] = []
@@ -1584,7 +1594,7 @@ class MesaSolver(ExternalSolver):
         for owner, rule in problem.system_rules:
             if not isinstance(rule, _RuleLaw):
                 continue
-            view = SystemView(self, owner, roles.get(owner))
+            view = SystemView(self, owner, roles.get(owner), arguments.get(owner))
             if rule.members is None:
                 self._rules.append((view, rule))
                 continue
@@ -1742,6 +1752,20 @@ class MesaSolver(ExternalSolver):
             error_msg = 'The agents live in no grid or network, which has no cells.'
             raise SimulationError(error_msg)
         return space
+
+    @staticmethod
+    def _get_label_arguments(interaction: object) -> dict[str, str | tuple[str, ...]]:
+        """Return the arguments of an interaction that hold labels, by name.
+
+        A label argument holds a string or a tuple of strings.
+        """
+        params = interaction.get_params(deep=False) if hasattr(interaction, 'get_params') else {}
+        return {
+            name: value
+            for name, value in params.items()
+            if name != 'label'
+            and (isinstance(value, str) or (isinstance(value, tuple) and all(isinstance(item, str) for item in value)))
+        }
 
     def _resolve_group(self, group: str, scope: str = '') -> str:
         """Return the path of a group named relative to the system of a component."""

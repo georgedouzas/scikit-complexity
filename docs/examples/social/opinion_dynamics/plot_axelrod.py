@@ -32,7 +32,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import AnyArray, IntArray, Observable, Role, check_random_state
+from skcomplex.types import AnyArray, IntArray, Observable, check_random_state
 
 
 class VillageView(AgentViewProtocol, Protocol):
@@ -134,7 +134,7 @@ class CulturalInfluenceInteraction(NeighborhoodsInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         phase: str = '',
         features: Annotated[int, RealSet.open(0, oo)] = 5,
         traits: Annotated[int, RealSet.open(0, oo)] = 10,

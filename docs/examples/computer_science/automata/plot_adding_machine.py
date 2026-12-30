@@ -27,7 +27,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role
+from skcomplex.types import Array, Observable
 
 MIN_BASE = 2
 
@@ -79,7 +79,7 @@ class CarryInteraction(Interaction):
             The number of digits.
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells', base: int = 2, n_digits: int = 6) -> None:
+    def __init__(self, label: str, *, target: str = 'cells', base: int = 2, n_digits: int = 6) -> None:
         super().__init__(label)
         self.target = target
         self.base = base

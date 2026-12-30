@@ -19,7 +19,7 @@ from sage.sets.real_set import RealSet
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.systems import Element, Interaction
-from skcomplex.types import Observable, Period, PerMember, Role
+from skcomplex.types import Observable, Period, PerMember
 
 
 def _phase_vector(member: SimpleNamespace) -> Expression:
@@ -117,7 +117,7 @@ class PhaseRotationInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         omega: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
     ) -> None:
         super().__init__(label)
@@ -218,7 +218,7 @@ class StuartLandauInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         mu: float = 1.0,
         beta: float = 0.0,
         kappa: Annotated[float, RealSet.open(0, oo)] = 1.0,

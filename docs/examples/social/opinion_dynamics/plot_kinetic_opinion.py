@@ -33,7 +33,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, KineticSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 def opinion_grid(levels: int) -> npt.NDArray[np.float64]:
@@ -160,8 +160,8 @@ class OpinionEncountersInteraction(EncounterInteraction):
         self,
         label: str,
         *,
-        candidate: Role,
-        field: Role,
+        candidate: str,
+        field: str,
         levels: Annotated[int, RealSet.open(0, oo)] = 7,
         confidence: Annotated[int, RealSet.closed_open(0, oo)] = 2,
         eta: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,

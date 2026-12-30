@@ -20,11 +20,10 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Routing(Interaction):
-    def __init__(self, label, *, routes: Role = 'flows', capacity=3.0):
+    def __init__(self, label, *, routes: str = 'flows', capacity=3.0):
         super().__init__(label)
         self.routes = routes
         self.capacity = capacity
@@ -65,7 +64,7 @@ must carry a demand of 5, more than its capacity of 3.
 
 ```python continuation
 class Demand(Interaction):
-    def __init__(self, label, *, routes: Role = 'flows', demand=5.0):
+    def __init__(self, label, *, routes: str = 'flows', demand=5.0):
         super().__init__(label)
         self.routes = routes
         self.demand = demand
@@ -119,7 +118,7 @@ the value it bounds, and the tighter of two bounds holds. Here a road closure li
 
 ```python continuation
 class Closure(Interaction):
-    def __init__(self, label, *, routes: Role = 'flows', limit=1.0):
+    def __init__(self, label, *, routes: str = 'flows', limit=1.0):
         super().__init__(label)
         self.routes = routes
         self.limit = limit

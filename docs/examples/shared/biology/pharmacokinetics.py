@@ -15,7 +15,6 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pulse_train
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 
 class DosingInteraction(Interaction):
@@ -64,7 +63,7 @@ class DosingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 'x',
         dose: Callable[[SimpleNamespace], object] | float = 1.0,
         period: float | None = None,

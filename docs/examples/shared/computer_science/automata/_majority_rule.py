@@ -11,7 +11,7 @@ from shared.computer_science.automata._generator_neighborhood import GeneratorNe
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseNeighborhood
 from skcomplex.systems import Interaction
-from skcomplex.types import Array, Role
+from skcomplex.types import Array
 
 FREE_GENERATORS = GeneratorNeighborhood(('a', 'b'))
 
@@ -33,7 +33,7 @@ class MajorityRuleInteraction(Interaction):
             The neighbours of every cell, such as the generators of the group and their inverses.
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells', neighborhood: BaseNeighborhood = FREE_GENERATORS) -> None:
+    def __init__(self, label: str, *, target: str = 'cells', neighborhood: BaseNeighborhood = FREE_GENERATORS) -> None:
         super().__init__(label)
         self.target = target
         self.neighborhood = neighborhood

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import copy
 import inspect
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Any, Self
 
@@ -154,11 +154,17 @@ class GenericInteraction(BaseInteraction):
         """Return a new value of an entry of `constants`, per member if the entry was."""
         return PerMember(given.role, value) if isinstance(given, PerMember) else value
 
-    def _get_per_member_roles(self) -> dict[str, str]:
+    def _get_roles(self, *, single: bool = False) -> tuple[str, ...]:
+        """Return the names of the arguments that bind elements, without `among`.
+
+        `among` binds the members of a cell.
+        """
+        return tuple(name for name in super()._get_roles(single=single) if name != 'among')
+
+    def _get_per_member_roles(self, roles: Collection[str]) -> dict[str, str]:
         """Return the role of every constant per member, by the name of the constant."""
         per_member: dict[str, str] = {}
         given = self.constants if isinstance(self.constants, Mapping) else {}
-        roles = {*(self.roles or {}), *self._get_roles()}
         for name, marker in given.items():
             if isinstance(marker, PerMember):
                 per_member[name] = marker.role if marker.role in roles else self._get_participant_role(marker.role)
@@ -196,8 +202,9 @@ class GenericInteraction(BaseInteraction):
         argument annotated with `PerMember` is.
         """
         declared = dict(super()._find_declared())
+        arguments = [name for name, (_, fields) in declared.items() if fields['kind'] == 'role' and name != 'among']
         entries = self._get_constant_entries()
-        for name, role in self._get_per_member_roles().items():
+        for name, role in self._get_per_member_roles({*(self.roles or {}), *arguments}).items():
             if name in entries:
                 declared[name] = (entries[name], self._get_per_member_fields(entries[name], role))
         for name, binding in (self.roles or {}).items():
@@ -206,7 +213,7 @@ class GenericInteraction(BaseInteraction):
         if self.along == 'pairs' and self.among is not None:
             declared[PAIR_START] = (self.among, {'kind': 'role'})
         elif self.among is not None and self.within is not None:
-            for name in set(PAIR_ROLES) - set(self._get_roles()):
+            for name in set(PAIR_ROLES) - set(arguments):
                 declared.setdefault(name, (self.among, {'kind': 'role'}))
         elif self.among is not None and 'among' not in declared and 'among' not in self._get_annotated_declarations():
             declared['among'] = (self.among, {'kind': 'role'})

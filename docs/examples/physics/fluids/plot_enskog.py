@@ -37,7 +37,7 @@ from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver, SemiLagrangia
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class EnskogSystem(BaseSystem):
@@ -269,8 +269,8 @@ class MeetingInteraction(EncounterInteraction):
         self,
         label: str,
         *,
-        walkers: Role,
-        medium: Role,
+        walkers: str,
+        medium: str,
         rate: Callable[[SimpleNamespace], object] | None = None,
         kernel: Callable[[SimpleNamespace], object] | None = None,
     ) -> None:

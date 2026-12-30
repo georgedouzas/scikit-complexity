@@ -213,11 +213,9 @@ observables when they are compiled, so `prepare(observables)` takes them before 
 ```python continuation
 from sage.all__sagemath_symbolics import cos, sin
 
-from skcomplex.types import Role
-
 
 class MeanField(Interaction):
-    def __init__(self, label, *, target: Role, X: Role, Y: Role, K=1.0):
+    def __init__(self, label, *, target: str, X: str, Y: str, K=1.0):
         super().__init__(label)
         self.target = target
         self.X = X

@@ -10,7 +10,6 @@ from types import SimpleNamespace
 
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 
 class RosslerInteraction(Interaction):
@@ -40,7 +39,7 @@ class RosslerInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'rossler',
+        target: str = 'rossler',
         omega: float = 1.0,
         a: float = 0.2,
         b: float = 0.2,

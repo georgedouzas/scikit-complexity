@@ -22,7 +22,7 @@ from .._tags import SystemTags, Tags
 from ..base import _BaseEstimator
 from ..enums import ElementKind, SymmetryKind
 from ..errors import LabelError, ValidationError
-from ..types import TENSOR_DIMENSIONS, Declaration, MatrixGroup, PerMember, PowerSeries, Role, WienerProcess
+from ..types import TENSOR_DIMENSIONS, Declaration, MatrixGroup, PerMember, PowerSeries, WienerProcess
 
 KEYWORD_KINDS = (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
 MATRIX_AXES = 2
@@ -103,7 +103,7 @@ class _RoleBinding:
     domains: tuple[str, ...] = ()
 
 
-ROLE_ANNOTATIONS = {Role: Annotated[str, _RoleBinding()], WienerProcess: Annotated[tuple, _RoleBinding(noise=True)]}
+ROLE_ANNOTATIONS = {WienerProcess: Annotated[tuple, _RoleBinding(noise=True)]}
 DECLARATION_CLASSES = {'state': _State, 'constant': _Constant, 'role': _RoleBinding}
 
 
@@ -204,10 +204,10 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
     def _get_annotated(annotation: object) -> object:
         """Return the `Annotated` form an annotation stands for.
 
-        A short annotation such as `State[float]` stands for the `Annotated` form it aliases, `Role` stands for a role
-        of one element, `WienerProcess` for a role of Wiener processes, and any other annotation stands for itself. A
-        short annotation inside `Annotated`, such as `Annotated[Role, 'boolean']`, stands for the form it aliases with
-        the further metadata added. A role that may be `None`, such as `Role | None`, stands for an optional role.
+        A short annotation such as `State[float]` stands for the `Annotated` form it aliases, `WienerProcess` for a
+        role of Wiener processes, and any other annotation stands for itself. A short annotation inside `Annotated`
+        stands for the form it aliases with the further metadata added. A role that may be `None`, such as
+        `WienerProcess | None`, stands for an optional role.
         """
         others = [item for item in get_args(annotation) if item is not NoneType]
         if get_origin(annotation) in (UnionType, Union) and len(others) == 1 < len(get_args(annotation)):
@@ -224,7 +224,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
                 base, *metadata = get_args(aliased)
                 return Annotated[base, *metadata, *extra]
             return annotation
-        if annotation is Role or annotation is WienerProcess:
+        if annotation is WienerProcess:
             return ROLE_ANNOTATIONS[annotation]
         alias = get_origin(annotation) or annotation
         return getattr(alias, '__value__', annotation) if isinstance(alias, TypeAliasType) else annotation
@@ -237,7 +237,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         The declarations come in the order of the constructor. The annotations of the constructors of the bases count
         too, and a subclass wins, so a subclass that takes an argument of its base again without annotating it keeps the
         declaration of the base. The declarations of a class are read once, since compiling a system reads them for
-        every component. The words after a role, such as `Annotated[Role, 'boolean']`, are the domains the role accepts.
+        every component. The words after a role in `Annotated` are the domains the role accepts.
 
         Returns:
             declarations:
@@ -280,8 +280,9 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
     def _get_role_of(annotation: object) -> _RoleBinding | None:
         """Return the role a type hint states, or `None` for a hint of no role.
 
-        `Role` binds one element, `Role | None` one element or none, and a container of roles binds several, such as
-        `tuple[Role, ...]` for the reactants of a reaction or a mapping keyed by roles for their amounts.
+        `WienerProcess` binds a set of Wiener processes, `WienerProcess | None` one set or none, and a container of
+        them binds several. An argument that holds a label states no role by its hint, since the paths the laws read
+        find it.
         """
         annotated = BaseComponent._get_annotated(annotation)
         if get_origin(annotated) is Annotated:
@@ -600,14 +601,9 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
 
         Examples:
             >>> from skcomplex.systems import Interaction
-            >>> from skcomplex.types import Role
-            >>> class PullInteraction(Interaction):
-            ...     def __init__(self, label: str, target: Role = 'ball') -> None:
-            ...         super().__init__(label)
-            ...         self.target = target
-            >>> declaration = PullInteraction('pull').get_declarations()['target']
-            >>> declaration['kind'], declaration['variadic']
-            ('role', False)
+            >>> declaration = Interaction('growth', constants={'r': 0.5}).get_declarations()['r']
+            >>> declaration['kind'], declaration['domain_tag']
+            ('constant', 'real')
         """
         given = self._get_declared()
         known = self._declared_fields

@@ -18,7 +18,6 @@ from skcomplex.components.spaces import CellSpace
 from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Amount(Element):
@@ -28,7 +27,7 @@ class Amount(Element):
 
 
 class Growth(Interaction):
-    def __init__(self, label, *, target: Role, r=0.5):
+    def __init__(self, label, *, target: str, r=0.5):
         super().__init__(label)
         self.target = target
         self.r = r
@@ -212,7 +211,6 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.runtime import ConservationObserver
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Tank(Element):
@@ -222,7 +220,7 @@ class Tank(Element):
 
 
 class Drain(Interaction):
-    def __init__(self, label, *, target: Role = 'tank', k: float = 0.5):
+    def __init__(self, label, *, target: str = 'tank', k: float = 0.5):
         super().__init__(label)
         self.target = target
         self.k = k
@@ -261,7 +259,6 @@ from skcomplex.types import Period
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Clock(Element):
@@ -272,7 +269,7 @@ class Clock(Element):
 
 
 class Turn(Interaction):
-    def __init__(self, label, *, target: Role = 'clock'):
+    def __init__(self, label, *, target: str = 'clock'):
         super().__init__(label)
         self.target = target
 
@@ -321,7 +318,6 @@ from skcomplex.types import Member
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Worker(Element):
@@ -332,7 +328,7 @@ class Worker(Element):
 
 
 class Closing(Interaction):
-    def __init__(self, label, *, target: Role = 'workers', firms: Role = 'firms'):
+    def __init__(self, label, *, target: str = 'workers', firms: str = 'firms'):
         super().__init__(label)
         self.target = target
         self.firms = firms
@@ -376,7 +372,6 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Crystal(Element):
@@ -386,7 +381,7 @@ class Crystal(Element):
 
 
 class Ordering(Interaction):
-    def __init__(self, label, *, target: Role = 'crystal'):
+    def __init__(self, label, *, target: str = 'crystal'):
         super().__init__(label)
         self.target = target
 

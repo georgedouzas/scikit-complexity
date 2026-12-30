@@ -28,7 +28,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, PerMember, Role, check_random_state
+from skcomplex.types import Array, Observable, PerMember, check_random_state
 
 OBSERVABLES = (Observable('mean_choice', group='agents', variable='c', kind='mean'),)
 
@@ -92,7 +92,7 @@ class HerdingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         weights: tuple[tuple[float, ...], ...] = (),
         gamma: float = 1.0,
         sigma: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,

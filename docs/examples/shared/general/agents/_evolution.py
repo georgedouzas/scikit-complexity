@@ -15,7 +15,7 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.errors import SimulationError, ValidationError
 from skcomplex.systems import Interaction
-from skcomplex.types import Array, Role
+from skcomplex.types import Array
 
 SELECTIONS = ('tournament', 'roulette', 'proportional', 'rank')
 REPLACEMENTS = ('generational', 'moran', 'death-birth', 'truncation', 'best-mutant')
@@ -138,7 +138,7 @@ class EvolutionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         strategy: str | Sequence[str] = 'strategy',
         fitness: str | None = 'fitness',
         selection: str = 'tournament',

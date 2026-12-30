@@ -24,7 +24,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.extras import load_extra
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 LAMPLIGHTER_RECURSION = 'a = (a, b)(1, 2), b = (a, b)'
 
@@ -71,7 +71,7 @@ class ParityRuleInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'cells',
+        target: str = 'cells',
         neighborhood: MemoryNeighborhood = LAMPLIGHTER_MEMORY,
     ) -> None:
         super().__init__(label)

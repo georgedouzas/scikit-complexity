@@ -33,7 +33,7 @@ from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import sweep
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role
+from skcomplex.types import Array, Observable
 
 DYNAMICS = ('static', 'fictitious-play')
 DUOPOLY = 2
@@ -96,7 +96,7 @@ class CournotBestResponseInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'cournot',
+        target: str = 'cournot',
         demand: float = 10.0,
         c_i: float = 1.0,
         c_j: float = 2.0,
@@ -214,7 +214,7 @@ class IndifferenceInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'prices',
+        target: str = 'prices',
         alpha: Annotated[float, RealSet.open(0, oo)] = 0.25,
         beta: Annotated[float, RealSet.open(0, oo)] = 0.5,
         n_firms: Annotated[float, RealSet.closed_open(2, oo)] = 2.0,

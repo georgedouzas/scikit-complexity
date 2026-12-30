@@ -35,7 +35,7 @@ from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 RIDESHARING_SOLVER = MesaSolver(
     phases={'arrival': {'laws': ['arrival']}, 'dispatch': {'laws': ['dispatch']}, 'drive': {'laws': ['drive']}},
@@ -175,8 +175,8 @@ class CabDrivingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        riders: Role,
+        target: str,
+        riders: str,
         base_fare: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
         block_fare: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         phase: str = 'drive',
@@ -343,7 +343,7 @@ class ArrivalInteraction(BirthDeathInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         demand: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         width: int = 30,
         height: int = 30,

@@ -31,7 +31,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 DRAW = 'draw'
 GROW = 'grow'
@@ -189,8 +189,8 @@ class TriggeringInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'urns',
-        balls: Role = BALLS,
+        target: str = 'urns',
+        balls: str = BALLS,
         rho: Annotated[int, NN] = 4,
         nu: Annotated[int, NN] = 1,
     ) -> None:

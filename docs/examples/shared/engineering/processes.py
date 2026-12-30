@@ -18,7 +18,6 @@ from sage.sets.real_set import RealSet
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import distributed_delay, minimum
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 MONTHS_PER_YEAR = 12.0
 STOCKS = frozenset({'paddy', 'rice', 'husk', 'bran', 'capacity'})
@@ -76,7 +75,7 @@ class RiceMillInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         harvest: Annotated[object, RealSet.closed_open(0, oo)] = 2000.0,
         seasonality: Annotated[object, RealSet.closed_open(0, oo)] = 0.8,
         procurement_delay: Annotated[object, RealSet.open(0, oo)] = 1.0,

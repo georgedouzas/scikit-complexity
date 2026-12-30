@@ -77,13 +77,12 @@ payoff beats the mean payoff, needs both. A population plays two strategies, wit
 does better against the other.
 
 ```python continuation
-from skcomplex.types import Role
 
 payoff = np.array([[-0.5, 2.0], [0.0, 1.0]])
 
 
 class Replication(Interaction):
-    def __init__(self, label, *, population: Role = 'population'):
+    def __init__(self, label, *, population: str = 'population'):
         super().__init__(label)
         self.population = population
 
@@ -174,11 +173,10 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import contraction, reduction
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Drive(Interaction):
-    def __init__(self, label, *, target: Role, source: Role, W=0.0):
+    def __init__(self, label, *, target: str, source: str, W=0.0):
         super().__init__(label)
         self.target = target
         self.source = source
@@ -221,7 +219,7 @@ triplet with the coefficient $-1$.
 
 ```python continuation
 class Triplets(Interaction):
-    def __init__(self, label, *, target: Role, T=0.0):
+    def __init__(self, label, *, target: str, T=0.0):
         super().__init__(label)
         self.target = target
         self.T = T
@@ -259,11 +257,10 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class WeightedSum(Interaction):
-    def __init__(self, label, *, target: Role, inputs: tuple[Role, ...], weights=1.0):
+    def __init__(self, label, *, target: str, inputs: tuple[str, ...], weights=1.0):
         super().__init__(label)
         self.target = target
         self.inputs = inputs
@@ -290,7 +287,7 @@ trajectory.get_values('out.x').tolist(), trajectory.get_values('sum.weights')[-1
 ```
 
 The node `out` reads 0, then $1 + 2 + 10 \cdot 3 = 33$, then 3 once the third weight is 0. The weights end at
-`[1.0, 1.0, 0.0]`. A role typed `tuple[Role, ...]` binds a tuple of element paths and group members `<group>[<i>]`, and
+`[1.0, 1.0, 0.0]`. A role typed `tuple[str, ...]` binds a tuple of element paths and group members `<group>[<i>]`, and
 the laws read each entry by its path, such as `s.get_value(f'{label}.x')`, in the given order. A constant given as a
 list, such as `weights=[1.0, 1.0, 10.0]`, holds one value per entry, and the laws read it as a tuple of symbols. Each
 entry is the constant `<path>.<name>[<i>]`, which drive data of `simulate` set like any constant.
@@ -317,11 +314,10 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import mod, shift_member
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Following(Interaction):
-    def __init__(self, label, *, cars: Role = 'cars', length=40.0):
+    def __init__(self, label, *, cars: str = 'cars', length=40.0):
         super().__init__(label)
         self.cars = cars
         self.length = length

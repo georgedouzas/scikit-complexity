@@ -27,7 +27,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.experiments import sweep
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role, check_random_state
+from skcomplex.types import Observable, PerMember, check_random_state
 
 
 class BoltzmannAverageElement(Element):
@@ -111,8 +111,8 @@ class BoltzmannSumInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        levels: Role,
+        target: str,
+        levels: str,
         temperature: Annotated[float, RealSet.open(0, oo)] = 1.0,
         n_spins: Annotated[float, RealSet.open(0, oo)] = 1.0,
         energy: Annotated[npt.ArrayLike, PerMember('levels')] = 0.0,

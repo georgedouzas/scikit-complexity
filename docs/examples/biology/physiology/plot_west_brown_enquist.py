@@ -29,7 +29,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role
+from skcomplex.types import Array, Observable
 
 
 class BranchingVesselElement(Element):
@@ -111,7 +111,7 @@ class VesselSizingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         depth: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         n: Annotated[float, RealSet.open(1, oo)] = 2.0,
         r_c: Annotated[float, RealSet.open(0, oo)] = 1.0,

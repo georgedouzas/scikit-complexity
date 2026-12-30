@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class ListenersElement(Element):
@@ -80,9 +80,9 @@ class RumourContactsInteraction(Interaction):
         self,
         label: str,
         *,
-        ignorants: Role,
-        spreaders: Role,
-        stiflers: Role,
+        ignorants: str,
+        spreaders: str,
+        stiflers: str,
         spread: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         stifle: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
     ) -> None:

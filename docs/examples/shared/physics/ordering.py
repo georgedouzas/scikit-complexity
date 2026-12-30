@@ -22,7 +22,7 @@ from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SplitSolver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 
 class PhaseFieldElement(Element):
@@ -77,7 +77,7 @@ class LandauEnergyInteraction(GradientInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 'phi',
         kappa: Annotated[float, RealSet.open(0, oo)] = 1.0,
         conserved: bool = False,

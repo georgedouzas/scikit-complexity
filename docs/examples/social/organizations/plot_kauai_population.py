@@ -39,7 +39,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, PerMember, Role, check_random_state
+from skcomplex.types import Array, Observable, PerMember, check_random_state
 
 AT_WORK = 1
 
@@ -186,7 +186,7 @@ class CommuteInteraction(MovementInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         work: Annotated[npt.ArrayLike, PerMember('target'), NN] = 0.0,
         favourite: Annotated[npt.ArrayLike, PerMember('target'), NN] = 0.0,
     ) -> None:
@@ -228,7 +228,7 @@ class PlaceVisitsInteraction(Interaction):
             `'<interaction>.<name>'`, such as `'commute.favourite'`.
     """
 
-    def __init__(self, label: str, *, target: Role, favourite: str = 'commute.favourite') -> None:
+    def __init__(self, label: str, *, target: str, favourite: str = 'commute.favourite') -> None:
         super().__init__(label)
         self.target = target
         self.favourite = favourite
@@ -308,7 +308,7 @@ class SentimentInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         events: Sequence[tuple[int, int, float]] = (),
         convergence: Annotated[float, RealSet.closed(0, 1)] = 1.0,
         event_rate: Annotated[float, RealSet.closed(0, 1)] = 0.05,

@@ -19,7 +19,6 @@ from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import either, where
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.systems import Element, Interaction
-from skcomplex.types import Role
 
 POSITIVE = RealSet.open(0, oo)
 
@@ -115,8 +114,8 @@ class GrowthInteraction(Interaction):
         self,
         label: str,
         *,
-        cell: Role = 'cell',
-        biomass: Role = 'biomass',
+        cell: str = 'cell',
+        biomass: str = 'biomass',
         reaction: str = 'Biomass_Ecoli_core',
     ) -> None:
         super().__init__(label)
@@ -176,9 +175,9 @@ class ExchangeInteraction(Interaction):
         self,
         label: str,
         *,
-        cell: Role = 'cell',
-        biomass: Role = 'biomass',
-        substrate: Role = 'substrate',
+        cell: str = 'cell',
+        biomass: str = 'biomass',
+        substrate: str = 'substrate',
         reaction: str = 'EX_glc__D_e',
         vmax: Annotated[float, POSITIVE] = 10.0,
         km: Annotated[float, POSITIVE] = 0.015,
@@ -250,8 +249,8 @@ class CommunityInteraction(Interaction):
         self,
         label: str,
         *,
-        members: tuple[Role, ...],
-        medium: Role,
+        members: tuple[str, ...],
+        medium: str,
         abundances: Sequence[float] = (),
         exchanges: Mapping[str, float] | None = None,
         growth: str = 'Biomass_Ecoli_core',
@@ -348,7 +347,7 @@ class ObjectiveFloorInteraction(Interaction):
         self,
         label: str,
         *,
-        cell: Role = 'cell',
+        cell: str = 'cell',
         weights: Mapping[str, float] | None = None,
         floor: float = 0.0,
     ) -> None:
@@ -394,8 +393,8 @@ class SwitchInteraction(Interaction):
         self,
         label: str,
         *,
-        node: Role = 'node',
-        cell: Role = 'cell',
+        node: str = 'node',
+        cell: str = 'cell',
         genes: Sequence[str] = (),
     ) -> None:
         super().__init__(label)

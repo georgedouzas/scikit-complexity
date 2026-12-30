@@ -37,7 +37,7 @@ from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Observable, PerMember, Role
+from skcomplex.types import Observable, PerMember
 
 
 class LemaitreTolmanBondiSpace(SpacetimeSpace):
@@ -129,7 +129,7 @@ class DustShellsInteraction(EinsteinFieldEquationsInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         energy: Annotated[npt.ArrayLike, PerMember('target'), RealSet.open(-0.5, oo)] = 0.0,
         coupling: float = COUPLING,
     ) -> None:

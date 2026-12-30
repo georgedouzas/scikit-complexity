@@ -26,7 +26,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role
+from skcomplex.types import Array, Observable
 
 BUSY_BEAVER = {
     ('A', 0): (1, 'R', 'B'),
@@ -97,7 +97,7 @@ class TuringMachineInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'tape',
+        target: str = 'tape',
         table: Mapping[tuple[str, int], tuple[int, str, str]] | None = None,
     ) -> None:
         super().__init__(label)

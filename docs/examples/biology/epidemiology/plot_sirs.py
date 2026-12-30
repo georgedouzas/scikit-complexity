@@ -26,7 +26,7 @@ from shared.general.reactions import ReactionInteraction, ReactionNetworkSystem,
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class ImmunityLossInteraction(ReactionInteraction):
@@ -59,8 +59,8 @@ class ImmunityLossInteraction(ReactionInteraction):
         self,
         label: str,
         *,
-        recovered: Role,
-        susceptible: Role,
+        recovered: str,
+        susceptible: str,
         xi: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
         mode: str = 'rate',
     ) -> None:

@@ -31,7 +31,7 @@ from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role
+from skcomplex.types import Observable, PerMember
 
 DOUBLE_GYRE_SOLVER = RungeKuttaSolver(dt=0.4)
 
@@ -90,7 +90,7 @@ class WindStressInteraction(Interaction):
             The curl of the wind stress, one value per site of the target or one for all.
     """
 
-    def __init__(self, label: str, *, target: Role, curl: Annotated[npt.ArrayLike, PerMember('target')] = 0.0) -> None:
+    def __init__(self, label: str, *, target: str, curl: Annotated[npt.ArrayLike, PerMember('target')] = 0.0) -> None:
         super().__init__(label)
         self.target = target
         self.curl = curl

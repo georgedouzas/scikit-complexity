@@ -32,7 +32,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role
+from skcomplex.types import Array, Observable
 
 UNIT = RealSet.closed(0, 1)
 
@@ -98,7 +98,7 @@ class ReservoirInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         x_c: Annotated[float, RealSet.open(0, 1)] = 0.85,
         gamma_plus: Annotated[float, RealSet.closed_open(0, oo)] = 0.005,
         gamma_minus: Annotated[float, RealSet.closed_open(0, oo)] = 0.005,
@@ -172,7 +172,7 @@ class CliqueCompetitionInteraction(Interaction):
         self,
         label: str,
         *,
-        sites: Role,
+        sites: str,
         w: Sequence[Sequence[float]] = ((0.0,),),
         z: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         phi_w: Annotated[float, RealSet.open(0, 1)] = 0.7,

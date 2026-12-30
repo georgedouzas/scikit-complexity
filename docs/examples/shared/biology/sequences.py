@@ -19,7 +19,7 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.enums import MoveKind
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Interaction
-from skcomplex.types import Array, Role
+from skcomplex.types import Array
 
 MOVES = (MoveKind.FLIP, MoveKind.RANDOM_VALUE, MoveKind.ROTATE, MoveKind.GAUSSIAN)
 RULES = ('metropolis', 'glauber', 'heat-bath')
@@ -96,7 +96,7 @@ class SequenceSamplingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str,
         objective: Callable[..., float],
         proposals: int = 1,

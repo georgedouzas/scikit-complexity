@@ -44,7 +44,6 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.types import Role
 from skcomplex.systems import System
 
 MOORE = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
@@ -52,7 +51,7 @@ LIFE = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
 
 
 class LifeInteraction(Interaction):
-    def __init__(self, label, *, target: Role = 'cells'):
+    def __init__(self, label, *, target: str = 'cells'):
         super().__init__(label)
         self.target = target
 
@@ -290,7 +289,6 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.types import Role
 from skcomplex.systems import System
 
 HEXAGONAL = Neighborhood('radius', {'radius': 1, 'metric': 'hexagonal', 'center': True})
@@ -301,7 +299,7 @@ def freeze(*values, **kwargs):
 
 
 class Freezing(Interaction):
-    def __init__(self, label, *, target: Role = 'water'):
+    def __init__(self, label, *, target: str = 'water'):
         super().__init__(label)
         self.target = target
 

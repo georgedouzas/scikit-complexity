@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SplitSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 COMPLEX_GINZBURG_LANDAU_SOLVER = SplitSolver(method='etdrk4', dt=0.1)
 
@@ -75,7 +75,7 @@ class GinzburgLandauInteraction(Interaction):
             The nonlinear frequency shift.
     """
 
-    def __init__(self, label: str, *, target: Role, b: float = 1.0, c: float = -1.5) -> None:
+    def __init__(self, label: str, *, target: str, b: float = 1.0, c: float = -1.5) -> None:
         super().__init__(label)
         self.target = target
         self.b = b

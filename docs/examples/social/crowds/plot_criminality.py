@@ -38,7 +38,7 @@ from skcomplex.engine.solvers import BaseSolver, KineticSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, PerMember, Role
+from skcomplex.types import Observable, PerMember
 
 CRIMINAL_THRESHOLD = 0.5
 
@@ -106,8 +106,8 @@ class CriminalContagionInteraction(EncounterInteraction):
         self,
         label: str,
         *,
-        candidate: Role,
-        field: Role,
+        candidate: str,
+        field: str,
         classes: Annotated[int, RealSet.open(0, oo)] = 5,
         eta: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         attraction: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,
@@ -186,8 +186,8 @@ class DeterrenceInteraction(EncounterInteraction):
         self,
         label: str,
         *,
-        candidate: Role,
-        field: Role,
+        candidate: str,
+        field: str,
         classes: Annotated[int, RealSet.open(0, oo)] = 5,
         forces: Annotated[int, RealSet.open(0, oo)] = 3,
         deterrence: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
@@ -260,8 +260,8 @@ class RecruitmentInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        citizens: Role,
+        target: str,
+        citizens: str,
         classes: Annotated[int, RealSet.open(0, oo)] = 5,
         recruitment: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         retirement: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,

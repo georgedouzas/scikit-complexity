@@ -28,7 +28,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, IntArray, Observable, Role, check_random_state
+from skcomplex.types import Array, IntArray, Observable, check_random_state
 
 MAJORITY = 5
 MOORE = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev', 'center': True})
@@ -76,7 +76,7 @@ class MajorityRuleInteraction(Interaction):
             The voters whose state `opinion` the rule updates.
     """
 
-    def __init__(self, label: str, *, target: Role = 'voters') -> None:
+    def __init__(self, label: str, *, target: str = 'voters') -> None:
         super().__init__(label)
         self.target = target
 

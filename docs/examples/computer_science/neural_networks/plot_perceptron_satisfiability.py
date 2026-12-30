@@ -28,7 +28,7 @@ from skcomplex.errors import RoleElementError, ValidationError
 from skcomplex.experiments import sweep
 from skcomplex.extras import load_extra
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 SENSES = ('at-least', 'at-most')
 type Cardinality = tuple[Sequence[int], int, str]
@@ -86,7 +86,7 @@ class SatisfiabilityInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Annotated[Role, 'boolean'],
+        target: Annotated[str, 'boolean'],
         state: str,
         clauses: Sequence[Sequence[int]] = (),
         cardinalities: Sequence[Cardinality] = (),

@@ -30,7 +30,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role
+from skcomplex.types import Observable, PerMember
 
 N_FIRMS = 2
 
@@ -101,7 +101,7 @@ class CournotAdjustmentInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         a: Annotated[float, RealSet.open(0, oo)] = 1500.0,
         b: Annotated[float, RealSet.open(0, oo)] = 10.0,
         error: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,

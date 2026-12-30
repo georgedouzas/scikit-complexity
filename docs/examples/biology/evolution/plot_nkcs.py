@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 
 class CoevolvingSpeciesView(AgentViewProtocol, Protocol):
@@ -122,7 +122,7 @@ class CoevolutionaryClimbingInteraction(Interaction):
         self,
         label: str,
         *,
-        species: Role,
+        species: str,
         n: int = 12,
         k: int = 2,
         c: int = 1,

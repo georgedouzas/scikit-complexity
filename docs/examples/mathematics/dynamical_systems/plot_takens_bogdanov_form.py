@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class TakensBogdanovFormInteraction(Interaction):
@@ -54,7 +54,7 @@ class TakensBogdanovFormInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'form',
+        target: str = 'form',
         beta1: float = 0.1,
         beta2: float = -1.0,
         sign: float = -1.0,

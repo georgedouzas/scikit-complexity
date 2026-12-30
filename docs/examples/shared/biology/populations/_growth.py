@@ -12,7 +12,6 @@ from sage.sets.real_set import RealSet
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 FORMS = ('exponential', 'logistic', 'gompertz', 'power', 'bertalanffy')
 LIMITED_FORMS = ('logistic', 'gompertz')
@@ -72,7 +71,7 @@ class GrowthInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         r: float = 1.0,
         K: Annotated[float, RealSet.open(0, oo)] = 1.0,
         p: float = 1.0,

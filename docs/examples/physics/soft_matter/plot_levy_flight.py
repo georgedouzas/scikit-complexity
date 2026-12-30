@@ -28,7 +28,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class LevyFlierElement(Element):
@@ -77,7 +77,7 @@ class LevyJumpInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         mu: Annotated[float, RealSet.open(0, oo)] = 1.2,
         l0: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:

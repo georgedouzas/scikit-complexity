@@ -28,7 +28,7 @@ from skcomplex.engine.solvers import IterationSolver
 from skcomplex.errors import AnalysisError
 from skcomplex.extras import load_extra
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Call, IntArray, Role, Subshift, check_random_state
+from skcomplex.types import Call, IntArray, Subshift, check_random_state
 
 LIFE = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
 GOLDEN_RATIO = (1 + np.sqrt(5)) / 2
@@ -234,8 +234,8 @@ class ThresholdFunctionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        inputs: tuple[Role, ...],
+        target: str,
+        inputs: tuple[str, ...],
         weights: Sequence[float] = (),
         decays: bool = False,
     ) -> None:
@@ -263,7 +263,7 @@ class TruthTablesInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'nodes',
+        target: str = 'nodes',
         k: int = 2,
         update: str = 'synchronous',
         annealed: bool = False,
@@ -990,7 +990,7 @@ def test_golden_mean_shift_samples_admissible_configurations(gap):
 class ParityInteraction(Interaction):
     """Parity of every cell and its two neighbours on a ring, as an update law with a neighbourhood."""
 
-    def __init__(self, label, *, target: Role):
+    def __init__(self, label, *, target: str):
         super().__init__(label)
         self.target = target
 

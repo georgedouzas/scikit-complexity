@@ -23,7 +23,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MetropolisSolver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element
-from skcomplex.types import Indices, Observable, Role, check_random_state
+from skcomplex.types import Indices, Observable, check_random_state
 
 INITIALS = ('random', 'up')
 
@@ -83,7 +83,7 @@ class IsingSamplingInteraction(ThermalSamplingInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         J: float = 1.0,
         h: float = 0.0,
         temperature: Annotated[float, RealSet.open(0, oo)] = 2.0,

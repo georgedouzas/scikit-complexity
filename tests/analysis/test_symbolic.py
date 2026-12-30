@@ -17,7 +17,7 @@ from skcomplex.engine.compile import OperatorCompiler
 from skcomplex.engine.solvers import GradientDescentSolver
 from skcomplex.errors import AnalysisError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 from ..conftest import (
     BodyElement,
@@ -324,7 +324,7 @@ def test_sage_expression_compiles_like_number():
     class SageForceInteraction(Interaction):
         """Force written as a Sage expression."""
 
-        def __init__(self, label: str, *, target: Role) -> None:
+        def __init__(self, label: str, *, target: str) -> None:
             super().__init__(label)
             self.target = target
 

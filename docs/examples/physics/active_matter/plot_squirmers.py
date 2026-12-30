@@ -33,7 +33,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 POINTS = ('points', {'position': 'x', 'radius': 1.0})
 
@@ -118,7 +118,7 @@ class SquirmerSlipInteraction(StokesianMobilityInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         B1: float = 1.0,
         B2: float = 0.0,
         epsilon: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,

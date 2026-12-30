@@ -31,7 +31,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 
 class TaxonElement(Element):
@@ -96,8 +96,8 @@ class DependencyFieldInteraction(Interaction):
         self,
         label: str,
         *,
-        species: Role,
-        couplings: Role,
+        species: str,
+        couplings: str,
     ) -> None:
         super().__init__(label)
         self.species = species

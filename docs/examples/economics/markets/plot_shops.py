@@ -37,7 +37,7 @@ from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 STEPPINGS = ('multiplicative', 'additive')
 SCHEDULES = (None, 'synchronous', 'sequential', 'random-sequential', 'member')
@@ -100,7 +100,7 @@ class PriceAdjustmentInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str,
         signal: Callable[..., object],
         step: float | Callable[..., object] = 0.1,
@@ -784,7 +784,7 @@ class _ShopElement(Element):
 class _InflationInteraction(Interaction):
     """Pricing of shops whose price grows by a drift and noise, slowed by the interest rate."""
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: str) -> None:
         super().__init__(label)
         self.target = target
 

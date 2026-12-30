@@ -16,7 +16,6 @@ from skcomplex.engine.solvers import CoSimulationSolver, RungeKuttaSolver
 from skcomplex.enums import FormKind
 from skcomplex.errors import InfeasibleError, ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
 
 from ...conftest import _horizon
 
@@ -32,7 +31,7 @@ def _constraints(*relations):
 class ToyNetworkInteraction(Interaction):
     """Toy network of Table 8.2 of Raman (2021), with the growth objective and optionally the total flux after it."""
 
-    def __init__(self, label, *, target: Role = 'net', total: bool = False, duals: bool = False):
+    def __init__(self, label, *, target: str = 'net', total: bool = False, duals: bool = False):
         super().__init__(label)
         self.target = target
         self.total = total
@@ -85,7 +84,7 @@ class FlowsElement(Element):
 class FlowInteraction(Interaction):
     """Program of the two flows, the greatest first flow under the capacity of their sum."""
 
-    def __init__(self, label, *, target: Role = 'flows', infeasible: str = 'raise', minimum: float = 0.0):
+    def __init__(self, label, *, target: str = 'flows', infeasible: str = 'raise', minimum: float = 0.0):
         super().__init__(label)
         self.target = target
         self.infeasible = infeasible
@@ -120,7 +119,7 @@ def _flows(flows=None, *interactions, infeasible='raise', minimum=0.0):
 class UpperBoundInteraction(Interaction):
     """Upper bound of one variable, which merges into the program of the variable."""
 
-    def __init__(self, label, *, target: Role = 'flows', bound: float = 8.0):
+    def __init__(self, label, *, target: str = 'flows', bound: float = 8.0):
         super().__init__(label)
         self.target = target
         self.bound = bound
@@ -134,7 +133,7 @@ class UpperBoundInteraction(Interaction):
 class CellInteraction(Interaction):
     """Growth and uptake of a cell set by a program, the yield fixed, and the growth of its biomass."""
 
-    def __init__(self, label, *, target: Role = 'cell', active: bool = False, infeasible: str = 'zero'):
+    def __init__(self, label, *, target: str = 'cell', active: bool = False, infeasible: str = 'zero'):
         super().__init__(label)
         self.target = target
         self.active = active
@@ -168,7 +167,7 @@ def _medium(label='medium', glucose=10.0, space=None):
 class UptakeInteraction(Interaction):
     """Michaelis-Menten bound of the uptake of a cell and the consumption of the substrate."""
 
-    def __init__(self, label, *, cell: Role = 'cell', medium: Role = 'medium', vmax: float = 10.0, km: float = 0.015):
+    def __init__(self, label, *, cell: str = 'cell', medium: str = 'medium', vmax: float = 10.0, km: float = 0.015):
         super().__init__(label)
         self.cell = cell
         self.medium = medium
@@ -506,7 +505,7 @@ def test_static_program_solves_once_per_frame():
 class FluxesInteraction(Interaction):
     """Program of the uptake and growth of a culture, the yield fixed."""
 
-    def __init__(self, label, *, target: Role = 'fluxes'):
+    def __init__(self, label, *, target: str = 'fluxes'):
         super().__init__(label)
         self.target = target
 
@@ -522,7 +521,7 @@ class FluxesInteraction(Interaction):
 class BoundInteraction(Interaction):
     """Michaelis-Menten bound of the uptake of a culture."""
 
-    def __init__(self, label, *, fluxes: Role = 'fluxes', culture: Role = 'culture'):
+    def __init__(self, label, *, fluxes: str = 'fluxes', culture: str = 'culture'):
         super().__init__(label)
         self.fluxes = fluxes
         self.culture = culture
@@ -536,7 +535,7 @@ class BoundInteraction(Interaction):
 class CultureGrowthInteraction(Interaction):
     """Growth of the biomass and consumption of the glucose of a culture at the fluxes of its program."""
 
-    def __init__(self, label, *, fluxes: Role = 'fluxes', culture: Role = 'culture'):
+    def __init__(self, label, *, fluxes: str = 'fluxes', culture: str = 'culture'):
         super().__init__(label)
         self.fluxes = fluxes
         self.culture = culture

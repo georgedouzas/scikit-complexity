@@ -29,7 +29,7 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import Target
 from skcomplex.errors import AnalysisError, ValidationError
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, PerMember, Role, check_random_state
+from skcomplex.types import Observable, PerMember, check_random_state
 
 
 class HamiltonianInteraction(Interaction):
@@ -81,7 +81,7 @@ class HamiltonianInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         coordinates: str | Sequence[str] = 'q',
         momenta: str | Sequence[str] = 'p',
         hamiltonian: Callable[[SimpleNamespace], object] | None = None,
@@ -688,7 +688,7 @@ class PendulumSwingInteraction(LagrangianInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         mass: Annotated[npt.ArrayLike, PerMember('target'), RealSet.open(0, oo)] = 1.0,
         length: Annotated[npt.ArrayLike, PerMember('target'), RealSet.open(0, oo)] = 1.0,
         g: Annotated[float, RealSet.open(0, oo)] = 9.81,

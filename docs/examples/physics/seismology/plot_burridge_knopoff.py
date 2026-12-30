@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 BURRIDGE_KNOPOFF_SOLVER = RungeKuttaSolver(dt=0.05)
 
@@ -99,7 +99,7 @@ class StickSlipInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         m: float = 1.0,
         k_c: float = 2.5,
         k_p: float = 1.0,

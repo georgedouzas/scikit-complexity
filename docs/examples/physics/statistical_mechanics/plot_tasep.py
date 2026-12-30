@@ -30,7 +30,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 
 class ExclusionSiteElement(Element):
@@ -86,7 +86,7 @@ class ParallelHopInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         p: Annotated[float, RealSet.closed(0, 1)] = 0.5,
         boundary: str = 'periodic',
     ) -> None:
@@ -127,7 +127,7 @@ class LaneEntryInteraction(Interaction):
             The probability of an entry.
     """
 
-    def __init__(self, label: str, *, target: Role, alpha: Annotated[float, RealSet.closed(0, 1)] = 0.3) -> None:
+    def __init__(self, label: str, *, target: str, alpha: Annotated[float, RealSet.closed(0, 1)] = 0.3) -> None:
         super().__init__(label)
         self.target = target
         self.alpha = alpha
@@ -161,7 +161,7 @@ class LaneExitInteraction(Interaction):
             The probability of an exit.
     """
 
-    def __init__(self, label: str, *, target: Role, beta: Annotated[float, RealSet.closed(0, 1)] = 0.7) -> None:
+    def __init__(self, label: str, *, target: str, beta: Annotated[float, RealSet.closed(0, 1)] = 0.7) -> None:
         super().__init__(label)
         self.target = target
         self.beta = beta

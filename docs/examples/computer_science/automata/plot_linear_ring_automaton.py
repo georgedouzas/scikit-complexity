@@ -25,7 +25,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role
+from skcomplex.types import Array, Observable
 
 THREE_CELLS = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 
@@ -71,7 +71,7 @@ class LaplacianRuleInteraction(Interaction):
             The prime size of the field.
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells', modulus: int = 3) -> None:
+    def __init__(self, label: str, *, target: str = 'cells', modulus: int = 3) -> None:
         super().__init__(label)
         self.target = target
         self.modulus = modulus

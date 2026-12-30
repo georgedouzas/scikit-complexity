@@ -29,7 +29,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 MODELS = ('NL', 'NLT')
 
@@ -80,7 +80,7 @@ class NodeCouplingInteraction(Interaction):
             The coupling.
     """
 
-    def __init__(self, label: str, *, nodes: Role, links: Role, K: float = 1.0) -> None:
+    def __init__(self, label: str, *, nodes: str, links: str, K: float = 1.0) -> None:
         super().__init__(label)
         self.nodes = nodes
         self.links = links
@@ -137,9 +137,9 @@ class LinkCouplingInteraction(Interaction):
         self,
         label: str,
         *,
-        links: Role,
-        nodes: Role,
-        triangles: Role | None = None,
+        links: str,
+        nodes: str,
+        triangles: str | None = None,
         K: float = 1.0,
     ) -> None:
         super().__init__(label)

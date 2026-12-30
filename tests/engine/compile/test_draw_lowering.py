@@ -13,7 +13,6 @@ from skcomplex.components.spaces import CellSpace, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.errors import IncompatibleLawsError, ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
 
 CHAIN = [[0.9, 0.1], [0.4, 0.6]]
 EMISSION = [[0.7, 0.3], [0.2, 0.8]]
@@ -54,7 +53,7 @@ def _row(name, matrix, value):
 class ChainInteraction(Interaction):
     """Markov chain of two symbols whose first symbol stays with the chance `stay`."""
 
-    def __init__(self, label: str, *, target: Role = 'c', stay: float = 0.9) -> None:
+    def __init__(self, label: str, *, target: str = 'c', stay: float = 0.9) -> None:
         super().__init__(label)
         self.target = target
         self.stay = stay
@@ -79,7 +78,7 @@ def _chain():
 class HiddenInteraction(Interaction):
     """Hidden Markov source whose laws come in one of two orders."""
 
-    def __init__(self, label: str, *, target: Role = 's', emission: list[list[float]] | None = None, order: int = 1):
+    def __init__(self, label: str, *, target: str = 's', emission: list[list[float]] | None = None, order: int = 1):
         super().__init__(label)
         self.target = target
         self.emission = emission

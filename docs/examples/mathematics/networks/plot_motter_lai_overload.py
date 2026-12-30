@@ -32,7 +32,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role, check_random_state
+from skcomplex.types import Observable, PerMember, check_random_state
 
 ATTACKS = ('load', 'degree', 'random')
 
@@ -91,7 +91,7 @@ class OverloadInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'nodes',
+        target: str = 'nodes',
         capacity: Annotated[npt.ArrayLike, PerMember('target')] = 0.0,
     ) -> None:
         super().__init__(label)

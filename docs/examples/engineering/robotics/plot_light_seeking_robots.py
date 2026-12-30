@@ -31,7 +31,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Period, Role
+from skcomplex.types import Observable, Period
 
 
 class LightSensitiveRobotElement(Element):
@@ -117,7 +117,7 @@ class LightSensitivityInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         V0: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         V_inf: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         I0: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,

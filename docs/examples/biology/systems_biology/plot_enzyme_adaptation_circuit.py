@@ -31,7 +31,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 NODES = ('A', 'B', 'C')
 
@@ -110,8 +110,8 @@ class EnzymeRegulationInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        source: Role,
+        target: str,
+        source: str,
         sign: int = 1,
         k: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         K: Annotated[float, RealSet.open(0, oo)] = 0.5,
@@ -205,7 +205,7 @@ class EnzymeStimulusInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         sign: int = 1,
         k: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         K: Annotated[float, RealSet.open(0, oo)] = 0.5,

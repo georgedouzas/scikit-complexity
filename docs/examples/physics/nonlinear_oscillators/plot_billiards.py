@@ -28,7 +28,7 @@ from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 ANGLES = (-math.pi / 2, math.pi / 6, 5 * math.pi / 6)
 
@@ -242,7 +242,7 @@ class BilliardTableInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         table: str = 'sinai',
         half_side: Annotated[float, RealSet.open(0, oo)] = 1.0,
         radius: Annotated[float, RealSet.open(0, oo)] = 0.4,

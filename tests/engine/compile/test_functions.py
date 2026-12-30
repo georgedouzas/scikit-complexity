@@ -10,7 +10,6 @@ from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.solvers import IterationSolver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
 
 BACKENDS = pytest.mark.parametrize('backend', [NumpyBackend(), NumbaBackend()], ids=['numpy', 'numba'])
 
@@ -22,7 +21,7 @@ class CountThenCopyInteraction(Interaction):
         self,
         label: str,
         *,
-        counter: Role,
+        counter: str,
         count: str | None = None,
         copy: str | None = None,
     ) -> None:

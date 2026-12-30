@@ -12,7 +12,6 @@ from shared.general.dynamics.types import FlowTable
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 
 class FlowInteraction(Interaction):
@@ -53,7 +52,7 @@ class FlowInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         flows: FlowTable | None = None,
         constants: Mapping[str, object] | None = None,
     ) -> None:

@@ -32,7 +32,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.extras import load_extra
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role, check_random_state
+from skcomplex.types import Observable, PerMember, check_random_state
 
 
 class ReservoirUnitElement(Element):
@@ -100,7 +100,7 @@ class ReservoirInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         weights: scipy.sparse.csr_array | npt.ArrayLike | None = None,
         leak: Annotated[float, RealSet.closed(0, 1)] = 0.3,
         amplitude: float = 1.0,

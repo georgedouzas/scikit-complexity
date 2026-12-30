@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role
+from skcomplex.types import Array, Observable
 
 VON_NEUMANN = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
 
@@ -76,7 +76,7 @@ class DiscreteDiffusionInteraction(Interaction):
             The share of the difference with a neighbour exchanged in a step, below `1 / (2 d)` in `d` dimensions.
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells', r: float = 0.1) -> None:
+    def __init__(self, label: str, *, target: str = 'cells', r: float = 0.1) -> None:
         super().__init__(label)
         self.target = target
         self.r = r

@@ -29,7 +29,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 WASH = 0
 VALET = 1
@@ -119,7 +119,7 @@ class WashingInteraction(Interaction):
 
     _draws = True
 
-    def __init__(self, label: str, *, target: Role, cars: Role) -> None:
+    def __init__(self, label: str, *, target: str, cars: str) -> None:
         super().__init__(label)
         self.target = target
         self.cars = cars
@@ -267,8 +267,8 @@ class CarWashOperationInteraction(Interaction):
         self,
         label: str,
         *,
-        cars: Role,
-        till: Role,
+        cars: str,
+        till: str,
         p_pass: Annotated[float, RealSet.closed_open(0, oo)] = 0.33,
         p_enter: Annotated[float, RealSet.closed_open(0, oo)] = 0.005,
         p_valet: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,

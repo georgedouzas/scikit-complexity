@@ -34,7 +34,7 @@ from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import SimulationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Member, Observable, Role, check_random_state
+from skcomplex.types import Member, Observable, check_random_state
 
 TOLERANCE = 1e-9
 OBSERVABLES = (
@@ -184,7 +184,7 @@ class PaymentsInteraction(Interaction):
         self,
         label: str,
         *,
-        customers: Role,
+        customers: str,
         spending: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         repayment: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
         phase: str = 'pay',
@@ -286,8 +286,8 @@ class LendingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'banks',
-        customers: Role = 'customers',
+        target: str = 'banks',
+        customers: str = 'customers',
         phase: str = '',
     ) -> None:
         super().__init__(label)

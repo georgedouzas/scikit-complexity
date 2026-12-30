@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class ParasitismInteraction(Interaction):
@@ -60,8 +60,8 @@ class ParasitismInteraction(Interaction):
         self,
         label: str,
         *,
-        host: Role,
-        parasitoid: Role,
+        host: str,
+        parasitoid: str,
         k: Annotated[float, RealSet.open(0, oo)] = 2.0,
         a: Annotated[float, RealSet.open(0, oo)] = 0.05,
         c: Annotated[float, RealSet.open(0, oo)] = 1.0,

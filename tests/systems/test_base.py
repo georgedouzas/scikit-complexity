@@ -15,7 +15,7 @@ from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.engine.solvers import BaseSolver, GradientDescentSolver, RungeKuttaSolver
 from skcomplex.errors import NotPreparedError, ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 from ..conftest import QueueInteraction, _lorenz, _lotka_volterra
 
@@ -273,7 +273,7 @@ class CountInteraction(Interaction):
 
     _law_classes = (UpdateTerm,)
 
-    def __init__(self, label: str, *, target: Role = 'counter') -> None:
+    def __init__(self, label: str, *, target: str = 'counter') -> None:
         super().__init__(label)
         self.target = target
 

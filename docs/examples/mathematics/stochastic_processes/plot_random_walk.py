@@ -34,7 +34,7 @@ from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 TIMES = ('continuous', 'discrete')
 
@@ -91,7 +91,7 @@ class RandomStepInteraction(Interaction):
             The probability that a step goes up.
     """
 
-    def __init__(self, label: str, *, target: Role = 'walkers', rate: float = 1.0, bias: float = 0.5) -> None:
+    def __init__(self, label: str, *, target: str = 'walkers', rate: float = 1.0, bias: float = 0.5) -> None:
         super().__init__(label)
         self.target = target
         self.rate = rate
@@ -151,7 +151,7 @@ class DiscreteStepInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'walkers',
+        target: str = 'walkers',
         bias: float = 0.5,
         absorbing: tuple[float, float] | None = None,
         floor: float | None = None,
@@ -238,7 +238,7 @@ class NetworkStepInteraction(Interaction):
 
     _draws = True
 
-    def __init__(self, label: str, *, target: Role = 'walkers') -> None:
+    def __init__(self, label: str, *, target: str = 'walkers') -> None:
         super().__init__(label)
         self.target = target
 

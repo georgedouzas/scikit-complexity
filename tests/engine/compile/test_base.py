@@ -19,7 +19,6 @@ from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.enums import FormKind
 from skcomplex.errors import MissingExtraError, RoleElementError, ValidationError, ValidationWarning
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Role
 
 from ...conftest import _lorenz
 
@@ -103,7 +102,7 @@ def test_compiler_run_raises_every_error_of_its_report():
 class CountingInteraction(Interaction):
     """Growth of a count, whose role accepts only integer values."""
 
-    def __init__(self, label: str, *, target: Annotated[Role, 'integer']) -> None:
+    def __init__(self, label: str, *, target: Annotated[str, 'integer']) -> None:
         super().__init__(label)
         self.target = target
 
@@ -115,7 +114,7 @@ class CountingInteraction(Interaction):
 
 @pytest.mark.parametrize(('value', 'valid'), [(3, True), (0.5, False)])
 def test_compiler_checks_the_domain_a_role_accepts_on_plain_elements(value, valid):
-    """Test that a role annotated `Annotated[Role, 'integer']` takes an integer count and refuses a real one."""
+    """Test that a role annotated `Annotated[str, 'integer']` takes an integer count and refuses a real one."""
     system = System(
         components=[Element('tally', states={'n': value}), CountingInteraction('grow', target='tally')],
     )
@@ -129,7 +128,7 @@ def test_compiler_checks_the_domain_a_role_accepts_on_plain_elements(value, vali
 class RuleInteraction(Interaction):
     """Interaction whose law is an update of the group of its target with a given value."""
 
-    def __init__(self, label, *, target: Role, rule=None, bound=True):
+    def __init__(self, label, *, target: str, rule=None, bound=True):
         super().__init__(label)
         self.target = target
         self.rule = rule
@@ -158,7 +157,7 @@ def test_update_of_a_group_with_a_function_is_an_agent_rule():
 class ParityInteraction(Interaction):
     """Interaction whose law sets every cell to the parity of its neighbourhood."""
 
-    def __init__(self, label, *, target: Role = 'cells', phase=None):
+    def __init__(self, label, *, target: str = 'cells', phase=None):
         super().__init__(label)
         self.target = target
         self.phase = phase

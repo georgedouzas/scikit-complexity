@@ -49,7 +49,7 @@ from skcomplex.engine.viz import RerunObserver
 from skcomplex.enums import FormKind
 from skcomplex.errors import IncompatibleLawsError, ValidationError
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class KochCurveSystem(BaseSystem):
@@ -373,7 +373,7 @@ X = symbol('x')
 class GrowthInteraction(Interaction):
     """Parametric production `A(x) → F(x) A(x·R)` while `x > 0.1`."""
 
-    def __init__(self, label: str, *, target: Role, R: float = 0.5) -> None:
+    def __init__(self, label: str, *, target: str, R: float = 0.5) -> None:
         super().__init__(label)
         self.target = target
         self.R = R

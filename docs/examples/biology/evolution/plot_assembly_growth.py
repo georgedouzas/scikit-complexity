@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role
+from skcomplex.types import Array, Observable
 
 
 class AssemblyLevelElement(Element):
@@ -90,7 +90,7 @@ class AssemblyDiscoveryInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         N0: float = 1.0,
         k: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         alpha: Annotated[float, RealSet.closed(0, 1)] = 1.0,

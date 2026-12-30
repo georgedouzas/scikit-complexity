@@ -39,7 +39,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MesaSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, PerMember, Role, check_random_state
+from skcomplex.types import Array, Observable, PerMember, check_random_state
 
 PEAKS = ((0.3, 0.3), (0.7, 0.7))
 BOUNDS = (21, 16, 11, 6)
@@ -186,8 +186,8 @@ class ForagingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        patches: Role,
+        target: str,
+        patches: str,
         vision: Annotated[npt.ArrayLike, PerMember('target'), NN] = 1.0,
         metabolism: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 1.0,
         lifespan: Annotated[npt.ArrayLike, PerMember('target')] = float('inf'),

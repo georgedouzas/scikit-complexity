@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Period, Role, check_random_state
+from skcomplex.types import Observable, Period, check_random_state
 
 ACTIVE_POLYMER_SOLVER = SDESolver(dt=0.005)
 
@@ -99,7 +99,7 @@ class ActiveRouseInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         v0: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         k: Annotated[float, RealSet.closed_open(0, oo)] = 10.0,
         D_t: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,

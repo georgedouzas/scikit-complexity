@@ -16,7 +16,7 @@ from sage.sets.real_set import RealSet
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import SystemViewProtocol
 from skcomplex.systems import Interaction
-from skcomplex.types import PerMember, Role
+from skcomplex.types import PerMember
 
 
 class RegrowthInteraction(Interaction):
@@ -54,7 +54,7 @@ class RegrowthInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str,
         capacity: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 1.0,
         growth: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,

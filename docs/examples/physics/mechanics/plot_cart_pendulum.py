@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import Element
-from skcomplex.types import Observable, Period, Role
+from skcomplex.types import Observable, Period
 
 
 def _get_cart_and_bob(y: float, theta: float, l: float, **_: float) -> np.ndarray:
@@ -102,7 +102,7 @@ class CartPendulumInteraction(LagrangianInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         g: Annotated[float, RealSet.open(0, oo)] = 9.81,
         F: float = 0.0,
         m1: Annotated[float, RealSet.open(0, oo)] = 1.0,

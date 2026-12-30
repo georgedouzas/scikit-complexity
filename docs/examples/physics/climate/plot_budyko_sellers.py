@@ -29,7 +29,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role
+from skcomplex.types import Observable, PerMember
 
 
 class LatitudeBandElement(Element):
@@ -114,7 +114,7 @@ class LatitudeEnergyBalanceInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         Q: float = 334.4,
         s2: float = -0.482,
         A: float = 203.3,

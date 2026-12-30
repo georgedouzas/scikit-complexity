@@ -25,9 +25,9 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.enums import ScheduleKind
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
-type Stoichiometry = Mapping[tuple[Role, str] | str, float | Callable[..., object]]
+type Stoichiometry = Mapping[tuple[str, str] | str, float | Callable[..., object]]
 type ReactionTable = Mapping[str, tuple[Mapping[str, float], Mapping[str, float], float]]
 
 
@@ -126,7 +126,7 @@ class ReactionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role | None = None,
+        target: str | None = None,
         reactants: Stoichiometry | None = None,
         products: Stoichiometry | None = None,
         k: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,

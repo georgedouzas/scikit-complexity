@@ -10,7 +10,6 @@ from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
 from shared.biology.populations._growth import GrowthInteraction
-from skcomplex.types import Role
 
 
 class LogisticGrowthInteraction(GrowthInteraction):
@@ -45,7 +44,7 @@ class LogisticGrowthInteraction(GrowthInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         r: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         K: Annotated[float, RealSet.open(0, oo)] = 100.0,
         tau: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,

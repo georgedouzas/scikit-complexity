@@ -16,7 +16,6 @@ from skcomplex.components.laws.utils import draw, where
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 VOTE_RULES = ('logit',)
 VOTE_STEPS = ('jump', 'neighbor')
@@ -42,7 +41,7 @@ class VoteInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 's',
         options: Sequence[float] = (0.0, 1.0),
         utility: Callable[..., float | Expression] | None = None,
@@ -137,7 +136,7 @@ class ConversionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         reactants: Mapping[str | tuple[str, str], int],
         products: Mapping[str | tuple[str, str], int] | None = None,
         mode: str = 'rate',
@@ -152,6 +151,12 @@ class ConversionInteraction(Interaction):
         """Return the tags of the laws of the mode."""
         return self._get_variant_tags(REACTION_MODES[self.mode])
 
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Read the target whole, so the laws name it, and set no law."""
+        super()._prepare(context)
+        context.get_value(self.target)
+        self.laws_: list[BaseTerm] = []
+
 
 class DescentInteraction(Interaction):
     """Descent of the states of the target down the gradient of a potential."""
@@ -162,7 +167,7 @@ class DescentInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         coordinates: tuple[str, ...],
         potential: Callable[[SimpleNamespace], object],
     ) -> None:
@@ -170,3 +175,10 @@ class DescentInteraction(Interaction):
         self.target = target
         self.coordinates = coordinates
         self.potential = potential
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Hold every coordinate of the target still, so the laws name the target."""
+        super()._prepare(context)
+        self.laws_ = [
+            DynamicLaw(target=context.get_value(f'{self.target}.{name}'), rate=0.0) for name in self.coordinates
+        ]

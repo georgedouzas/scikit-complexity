@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class ColpittsOscillatorElement(Element):
@@ -100,7 +100,7 @@ class ColpittsDynamicsInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         omega: Annotated[float, RealSet.open(0, oo)] = 1.0,
         a: Annotated[float, RealSet.closed_open(0, oo)] = 30.0,
         b: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
@@ -160,8 +160,8 @@ class ColpittsCouplingInteraction(Interaction):
         self,
         label: str,
         *,
-        source: Role,
-        target: Role,
+        source: str,
+        target: str,
         k: Annotated[float, RealSet.closed_open(0, oo)] = 0.4,
     ) -> None:
         super().__init__(label)

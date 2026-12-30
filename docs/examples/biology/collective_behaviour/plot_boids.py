@@ -34,7 +34,7 @@ from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 DIMENSIONS = (2, 3)
 
@@ -169,7 +169,7 @@ class FlightInteraction(MovementInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         width: Annotated[float, RealSet.open(0, oo)] = 30.0,
         height: Annotated[float, RealSet.open(0, oo)] = 30.0,
         probability: Annotated[float, RealSet.closed(0, 1)] = 1.0,
@@ -244,7 +244,7 @@ class FlockingInteraction(ZoneCouplingInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         radius: Annotated[float, RealSet.open(0, oo)] = 5.0,
         separation_radius: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         cohesion: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
@@ -347,7 +347,7 @@ class HeadingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         radius: Annotated[float, RealSet.open(0, oo)] = 5.0,
         separation_radius: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         cohesion: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
@@ -440,7 +440,7 @@ class SpatialFlightInteraction(MovementInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         probability: Annotated[float, RealSet.closed(0, 1)] = 1.0,
     ) -> None:
         super().__init__(label, target=target, step=self._fly, probability=probability, schedule='member')
@@ -777,7 +777,7 @@ def _polarization_3d(run, frame):
 class BoldWalkInteraction(MovementInteraction):
     """Walk whose move probability is the constant `boldness`."""
 
-    def __init__(self, label: str, *, target: Role, boldness: float):
+    def __init__(self, label: str, *, target: str, boldness: float):
         super().__init__(label, target=target)
         self.boldness = boldness
 
@@ -789,7 +789,7 @@ class BoldWalkInteraction(MovementInteraction):
 class SureWalkInteraction(MovementInteraction):
     """Walk whose move probability is fixed to 1 without a constant."""
 
-    def __init__(self, label: str, *, target: Role):
+    def __init__(self, label: str, *, target: str):
         super().__init__(label, target=target, probability=1.0)
 
 
@@ -1019,7 +1019,7 @@ class StrollInteraction(MovementInteraction):
         self,
         label: str,
         *,
-        strollers: Role,
+        strollers: str,
         probability: float = 1.0,
         schedule: str = 'random-sequential',
     ) -> None:

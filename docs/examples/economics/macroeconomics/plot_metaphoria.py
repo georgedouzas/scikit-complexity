@@ -40,7 +40,7 @@ from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Member, Observable, PerMember, Quantity, Role, check_random_state
+from skcomplex.types import Array, Member, Observable, PerMember, Quantity, check_random_state
 
 PROPENSITIES = {'fertility': 0.3, 'exploration': 1.0, 'enterprise': 0.3, 'restlessness': 0.1}
 ALIVE, STARVED, AGED = 0.0, 1.0, 2.0
@@ -372,7 +372,7 @@ class LivingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'people',
+        target: str = 'people',
         phase: str = '',
         need: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
         maturity: Annotated[float, RealSet.closed_open(0, oo)] = 15.0,
@@ -632,8 +632,8 @@ class ProductionInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'businesses',
-        patches: Role = 'patches',
+        target: str = 'businesses',
+        patches: str = 'patches',
         phase: str = '',
         labour: Annotated[float, RealSet.open(0, oo)] = 5.0,
         resistance: Annotated[npt.ArrayLike, PerMember('patches'), RealSet.closed_open(0, oo)] = 0.0,
@@ -785,8 +785,8 @@ class CommonsInteraction(Interaction):
         self,
         label: str,
         *,
-        people: Role,
-        patches: Role = 'patches',
+        people: str,
+        patches: str = 'patches',
         labour: Annotated[float, RealSet.closed_open(0, oo)] = 5.0,
         resistance: Annotated[npt.ArrayLike, PerMember('patches'), RealSet.closed_open(0, oo)] = 0.0,
         maturity: str = 'living.maturity',
@@ -852,7 +852,7 @@ class EstateInteraction(Interaction):
         self,
         label: str,
         *,
-        people: Role,
+        people: str,
     ) -> None:
         super().__init__(label)
         self.people = people
@@ -957,8 +957,8 @@ class FoodMarketInteraction(MatchingInteraction[SystemView]):
         self,
         label: str,
         *,
-        requesters: Role,
-        providers: Role,
+        requesters: str,
+        providers: str,
         rule: str | Pairing = 'random-search',
         rule_params: Mapping[str, object] | None = None,
         reserve: str | tuple[str, str] = 'reserve',
@@ -1117,8 +1117,8 @@ class LabourMarketInteraction(MatchingInteraction[SystemView]):
         self,
         label: str,
         *,
-        requesters: Role,
-        providers: Role,
+        requesters: str,
+        providers: str,
         rule: str | Pairing = 'random-search',
         rule_params: Mapping[str, object] | None = None,
         reserve: str | tuple[str, str] = 'reserve',

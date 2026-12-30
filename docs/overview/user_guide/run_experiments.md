@@ -26,11 +26,10 @@ from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Predation(Interaction):
-    def __init__(self, label, *, prey: Role, predators: Role, r=0.55, a=0.028, b=0.024, d=0.80):
+    def __init__(self, label, *, prey: str, predators: str, r=0.55, a=0.028, b=0.024, d=0.80):
         super().__init__(label)
         self.prey = prey
         self.predators = predators

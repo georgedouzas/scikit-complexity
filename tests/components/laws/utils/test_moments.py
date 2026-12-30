@@ -15,7 +15,7 @@ from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import NumpyBackend
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 from ....conftest import _horizon
 
@@ -46,7 +46,7 @@ class UpwardInteraction(Interaction):
         self,
         label: str,
         *,
-        population: Role,
+        population: str,
         eta: float = 1.0,
     ) -> None:
         super().__init__(label)
@@ -82,8 +82,8 @@ class ReadMeanInteraction(Interaction):
         self,
         label: str,
         *,
-        recorder: Role,
-        population: Role,
+        recorder: str,
+        population: str,
     ) -> None:
         super().__init__(label)
         self.recorder = recorder
@@ -193,7 +193,7 @@ def test_moment_inside_a_group_law_is_shared():
             self,
             label: str,
             *,
-            population: Role,
+            population: str,
         ) -> None:
             super().__init__(label)
             self.population = population

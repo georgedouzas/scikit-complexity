@@ -20,7 +20,7 @@ from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 MOTILITY_INDUCED_PHASE_SEPARATION_SOLVER = SDESolver(dt=0.005)
 
@@ -56,7 +56,7 @@ class SoftSphereInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         cutoff: Annotated[float, RealSet.open(0, oo)] = 1.0,
         k: Annotated[float, RealSet.open(0, oo)] = 100.0,
         inertia: bool = False,

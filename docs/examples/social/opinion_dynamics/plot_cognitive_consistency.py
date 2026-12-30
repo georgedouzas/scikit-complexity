@@ -34,7 +34,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 TOPICS = (0, 2)
 COHERENCE = np.array([[0.0, 0.05, 0.0], [0.05, 0.0, -0.05], [0.0, -0.05, 0.0]])
@@ -148,7 +148,7 @@ class ConversationsInteraction(NeighborhoodsInteraction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         phase: str = '',
         decay: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
     ) -> None:

@@ -29,7 +29,7 @@ from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class VanDerPolElement(Element):
@@ -241,7 +241,7 @@ class ForcedVanDerPolInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         mu: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         A: float = 1.0,
         omega: float = 1.0,
@@ -297,7 +297,7 @@ class FractionalVanDerPolInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         order: Annotated[float, RealSet.open_closed(0, 1)] = 0.9,
         mu: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         A: float = 0.0,

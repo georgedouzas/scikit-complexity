@@ -30,7 +30,7 @@ from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 BRAKING_MODES = ('driver', 'single')
 
@@ -116,7 +116,7 @@ class SafeDistanceInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         safe_distance: Annotated[float, RealSet.open(0, oo)] = 5.0,
         braking: Annotated[float, RealSet.closed_open(0, oo)] = 3.0,
         acceleration: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
@@ -177,7 +177,7 @@ class CarelessBrakingInteraction(Interaction):
         self,
         label: str,
         *,
-        cars: Role,
+        cars: str,
         probability: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         gap: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         braking: Annotated[float, RealSet.closed_open(0, oo)] = 3.0,

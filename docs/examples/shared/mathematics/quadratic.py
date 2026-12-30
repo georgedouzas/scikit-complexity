@@ -20,7 +20,7 @@ from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, PerMember, Role
+from skcomplex.types import Observable, PerMember
 
 type Window = tuple[float, float, float, float]
 
@@ -85,7 +85,7 @@ class QuadraticMapInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'plane',
+        target: str = 'plane',
         c: Annotated[npt.ArrayLike, PerMember('target'), CC] = 0.0,
         radius: float = 2.0,
     ) -> None:

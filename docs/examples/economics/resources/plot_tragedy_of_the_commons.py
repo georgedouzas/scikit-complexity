@@ -38,7 +38,7 @@ from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import SimulationError, ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Member, Observable, PerMember, Role, check_random_state
+from skcomplex.types import Member, Observable, PerMember, check_random_state
 
 UNLIMITED = 1e9
 OBSERVABLES = (
@@ -235,7 +235,7 @@ class RegrassingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role = 'meadow',
+        target: str = 'meadow',
         phase: str = '',
         regrowth: Annotated[object, RealSet.closed_open(0, oo)] = 0.2,
         seed: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
@@ -323,12 +323,12 @@ class GrazingInteraction(MatchingInteraction[SystemView]):
         self,
         label: str,
         *,
-        requesters: Role,
-        providers: Role,
+        requesters: str,
+        providers: str,
         rule: str | Pairing = 'random-search',
         rule_params: Mapping[str, object] | None = None,
         phase: str = 'grazing',
-        herders: Role,
+        herders: str,
         appetite: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         metabolism: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         milk: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,

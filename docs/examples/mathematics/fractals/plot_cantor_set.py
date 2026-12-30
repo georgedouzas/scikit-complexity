@@ -29,7 +29,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 LARGEST_RATIO = 0.5
 
@@ -54,7 +54,7 @@ class CantorInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         ratio: Annotated[float, RealSet.open(0, oo)] = 1 / 3,
     ) -> None:
         super().__init__(label)

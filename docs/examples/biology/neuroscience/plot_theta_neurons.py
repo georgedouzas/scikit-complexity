@@ -30,7 +30,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 
 class PulseCouplingInteraction(Interaction):
@@ -60,7 +60,7 @@ class PulseCouplingInteraction(Interaction):
         self,
         label: str,
         *,
-        neurons: Role,
+        neurons: str,
         kappa: float = 1.0,
         n: int = 2,
     ) -> None:

@@ -31,7 +31,7 @@ from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, IntArray, Observable, Role, check_random_state
+from skcomplex.types import Array, IntArray, Observable, check_random_state
 
 N_SITUATIONS = 243
 N_ACTIONS = 7
@@ -119,7 +119,7 @@ class RoomCleaningInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         sessions: int = 10,
         n_actions: int = 100,
         side: int = 10,
@@ -305,7 +305,7 @@ class CircumstanceInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         lifespan: int = 7,
         starvation: float = 0.3,
         mutation: float = 0.005,

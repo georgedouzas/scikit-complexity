@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class RatsElement(CompartmentElement):
@@ -83,8 +83,8 @@ class AlarmInteraction(ReactionInteraction):
         self,
         label: str,
         *,
-        calm: Role,
-        nervous: Role,
+        calm: str,
+        nervous: str,
         spontaneous: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
         contagion: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
         mode: str = 'jump',

@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class BranchingInteraction(Interaction):
@@ -50,7 +50,7 @@ class BranchingInteraction(Interaction):
             The number of generations of the tree, at least 1.
     """
 
-    def __init__(self, label: str, *, target: Role, generations: int = 10) -> None:
+    def __init__(self, label: str, *, target: str, generations: int = 10) -> None:
         super().__init__(label)
         self.target = target
         self.generations = generations

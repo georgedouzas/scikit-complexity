@@ -15,7 +15,6 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.laws import StaticLaw
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 
 class ThermalSamplingInteraction(Interaction):
@@ -49,7 +48,7 @@ class ThermalSamplingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str,
         energy: Callable[[SimpleNamespace], object],
         temperature: Annotated[float, RealSet.open(0, oo)] = 1.0,

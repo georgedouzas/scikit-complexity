@@ -52,7 +52,6 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import bilinear
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 def exchange_table(cooperation, competition):
@@ -68,7 +67,7 @@ def exchange_table(cooperation, competition):
 
 
 class Exchange(Interaction):
-    def __init__(self, label, *, population: Role = 'wealth', eta=1.0):
+    def __init__(self, label, *, population: str = 'wealth', eta=1.0):
         super().__init__(label)
         self.population = population
         self.eta = eta
@@ -114,7 +113,7 @@ negative rate on the first density, with no outcome table, is a loss.
 
 ```python continuation
 class Killing(Interaction):
-    def __init__(self, label, *, prey: Role = 'tumour', hunter: Role = 'immune', k=0.5):
+    def __init__(self, label, *, prey: str = 'tumour', hunter: str = 'immune', k=0.5):
         super().__init__(label)
         self.prey = prey
         self.hunter = hunter
@@ -145,7 +144,7 @@ half. The form is conserved, so every person who leaves a class enters another.
 
 ```python continuation
 class Persuasion(Interaction):
-    def __init__(self, label, *, people: Role = 'opinions'):
+    def __init__(self, label, *, people: str = 'opinions'):
         super().__init__(label)
         self.people = people
 
@@ -178,7 +177,7 @@ merges past the largest class, so the mass stays the same.
 
 ```python continuation
 class Coagulation(Interaction):
-    def __init__(self, label, *, particles: Role = 'clusters', kernel=1.0):
+    def __init__(self, label, *, particles: str = 'clusters', kernel=1.0):
         super().__init__(label)
         self.particles = particles
         self.kernel = kernel
@@ -235,7 +234,7 @@ fixed density one.
 
 ```python continuation
 class Policy(Interaction):
-    def __init__(self, label, *, population: Role = 'wealth', government: Role = 'government', tax=0.2):
+    def __init__(self, label, *, population: str = 'wealth', government: str = 'government', tax=0.2):
         super().__init__(label)
         self.population = population
         self.government = government

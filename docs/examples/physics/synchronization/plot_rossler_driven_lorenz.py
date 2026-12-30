@@ -25,7 +25,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class RosslerOscillatorElement(Element):
@@ -87,7 +87,7 @@ class RosslerFlowInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         omega: float = 1.0,
         a: float = 0.2,
         b: float = 0.2,
@@ -150,7 +150,7 @@ class LorenzFlowInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         sigma: float = 10.0,
         rho: float = 28.0,
         beta: float = 8 / 3,
@@ -205,8 +205,8 @@ class DriveInteraction(Interaction):
         self,
         label: str,
         *,
-        source: Role,
-        target: Role,
+        source: str,
+        target: str,
         read: str = 'x2',
         write: str = 'y',
         k: float = 1.0,

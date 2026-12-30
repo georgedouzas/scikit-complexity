@@ -26,7 +26,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 
 class IntegrateAndFireOscillatorElement(Element):
@@ -74,7 +74,7 @@ class ChargingInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         S: Annotated[float, RealSet.open(0, oo)] = 2.0,
         gamma: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
@@ -122,7 +122,7 @@ class PulseFiringInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         epsilon: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
     ) -> None:
         super().__init__(label)

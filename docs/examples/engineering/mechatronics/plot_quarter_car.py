@@ -27,7 +27,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import LabelError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 POSITIVE = RealSet.open(0, oo)
 
@@ -66,7 +66,7 @@ class TireInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 'y2',
         mass: str = 'suspension.m2',
         kt: Annotated[float, POSITIVE] = 160000.0,

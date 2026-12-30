@@ -16,7 +16,6 @@ from sage.modules.free_module_element import FreeModuleElement
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 Setting = Callable[[SimpleNamespace], object] | float
 
@@ -67,7 +66,7 @@ class RelaxationInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 'x',
         goal: Setting = 0.0,
         time: Setting = 1.0,

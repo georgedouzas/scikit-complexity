@@ -32,7 +32,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, PerMember, Role, check_random_state
+from skcomplex.types import Array, Observable, PerMember, check_random_state
 
 
 class ActiveHostElement(Element):
@@ -92,7 +92,7 @@ class ActivityFiringInteraction(Interaction):
         self,
         label: str,
         *,
-        nodes: Role,
+        nodes: str,
         a: Annotated[npt.ArrayLike, PerMember('nodes'), RealSet.closed(0, 1)] = 0.1,
         m: int = 2,
     ) -> None:

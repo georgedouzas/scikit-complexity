@@ -38,7 +38,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import AnalysisError, ValidationError
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 SUM_TOLERANCE = 1e-9
 
@@ -201,7 +201,7 @@ class TcaFluxBalanceInteraction(FluxBalanceInteraction):
         self,
         label: str = 'fba',
         *,
-        cell: Role = 'tca',
+        cell: str = 'tca',
         reactions: Mapping[str, Reaction] = TCA_REACTIONS,
         objective: Mapping[str, float] = TCA_OBJECTIVE,
         parsimonious: bool = False,

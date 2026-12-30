@@ -33,7 +33,7 @@ from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class SimplexElement(Element):
@@ -76,7 +76,7 @@ class SimplexAgeingInteraction(Interaction):
             The path of the group on the triangles.
     """
 
-    def __init__(self, label: str, *, target: Role = 'triangles') -> None:
+    def __init__(self, label: str, *, target: str = 'triangles') -> None:
         super().__init__(label)
         self.target = target
 

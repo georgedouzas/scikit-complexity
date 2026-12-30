@@ -27,7 +27,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 
 class RandomBranchMapElement(Element):
@@ -75,7 +75,7 @@ class RandomBranchMapInteraction(Interaction):
 
     _draws = True
 
-    def __init__(self, label: str, *, target: Role = 'orbits', p1: float = 0.5, mu: float = 1.0) -> None:
+    def __init__(self, label: str, *, target: str = 'orbits', p1: float = 0.5, mu: float = 1.0) -> None:
         super().__init__(label)
         self.target = target
         self.p1 = p1

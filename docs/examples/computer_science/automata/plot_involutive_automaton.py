@@ -27,7 +27,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 MIN_INVOLUTION_RUN = 3
 
@@ -50,7 +50,7 @@ class InvolutiveRuleInteraction(Interaction):
             The length of the runs of ones.
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells', n: int = 3) -> None:
+    def __init__(self, label: str, *, target: str = 'cells', n: int = 3) -> None:
         super().__init__(label)
         self.target = target
         self.n = n

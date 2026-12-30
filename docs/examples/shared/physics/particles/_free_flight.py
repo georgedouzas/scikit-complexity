@@ -10,7 +10,6 @@ from types import SimpleNamespace
 
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import Interaction
-from skcomplex.types import Role
 
 
 class FreeFlightInteraction(Interaction):
@@ -26,7 +25,7 @@ class FreeFlightInteraction(Interaction):
             The path of the particle.
     """
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: str) -> None:
         super().__init__(label)
         self.target = target
 

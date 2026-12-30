@@ -32,7 +32,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 FOLLOWERS = ('fold', 'hopf')
 
@@ -83,8 +83,8 @@ class FoldFollowerInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        leader: Role,
+        target: str,
+        leader: str,
         c: float = 0.0,
         coupling: float = 0.4,
         sigma: Annotated[float, NONNEGATIVE] = 0.02,
@@ -168,8 +168,8 @@ class HopfFollowerInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
-        leader: Role,
+        target: str,
+        leader: str,
         mu: float = 0.0,
         omega: float = 1.0,
         coupling: float = 0.4,

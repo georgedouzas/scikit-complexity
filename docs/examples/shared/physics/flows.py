@@ -21,7 +21,7 @@ from skcomplex.components.laws.utils import gradient, inverse_helmholtz
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import PerMember, Role
+from skcomplex.types import PerMember
 
 
 class BoussinesqElement(Element):
@@ -105,7 +105,7 @@ class VorticityForcingInteraction(Interaction):
             The forcing of the vorticity, one value per site of the target or one for all.
     """
 
-    def __init__(self, label: str, *, target: Role, f: Annotated[npt.ArrayLike, PerMember('target')] = 0.0) -> None:
+    def __init__(self, label: str, *, target: str, f: Annotated[npt.ArrayLike, PerMember('target')] = 0.0) -> None:
         super().__init__(label)
         self.target = target
         self.f = f

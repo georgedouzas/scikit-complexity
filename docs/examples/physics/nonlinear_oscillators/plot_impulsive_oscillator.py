@@ -28,7 +28,7 @@ from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 SPRINGS = ('tangent', 'linear')
 
@@ -66,7 +66,7 @@ class KickInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         state: str = 'x',
         kick: float = 1.0,
         period: float = 1.0,
@@ -150,7 +150,7 @@ class ImpulsiveSpringInteraction(Interaction):
         self,
         label: str,
         *,
-        target: Role,
+        target: str,
         spring: str = 'tangent',
         omega0: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
     ) -> None:
