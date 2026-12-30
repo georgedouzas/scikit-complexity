@@ -85,7 +85,8 @@ class _LatticeContext:
             Whether lookup rules run as compiled loops.
 
         others:
-            The entry name of every symbol of a neighbour, the namespace `s.other` of the laws.
+            The entry name of every symbol of a neighbour, read by path under `other`, such as
+            `s.get_value('cells.other.x')`.
 
         constants:
             The entry of every constant per member the component reads, by symbol, which a local rule reads at the

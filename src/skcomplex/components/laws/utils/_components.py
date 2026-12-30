@@ -20,17 +20,18 @@ def components(
 
     A link joins two neighbours of a group, and it is active where `active` is not 0, such as
     `components(edges.open > 0, kind='size')` for the size of the cluster of open links each member is in. Inside
-    `active`, `namespace.other` holds the values of the neighbour, `namespace` those of the member, and a group on the
-    edges those of the edge. Two members share a cluster when a path of active links joins them, read in both
-    directions, and a member without active links is a cluster of its own. It finds the spanning cluster of a porous
-    rock, the outbreak cluster of an epidemic, and the groups of firms that a default can reach.
+    `active`, a law reads the values of the neighbour by path, such as `s.get_value('cells.other.x')`, those of the
+    member, such as `s.get_value('cells.x')`, and those of the edge of a group on the edges. Two members share a cluster
+    when a path of active links joins them, read in both directions, and a member without active links is a cluster of
+    its own. It finds the spanning cluster of a porous rock, the outbreak cluster of an epidemic, and the groups of
+    firms that a default can reach.
 
     Read more in the user guide, under Laws.
 
     Args:
         active:
-            The value of one link, an expression of the values of `namespace.other`, `namespace`, and the edge between
-            them, whose links are active where it is not 0.
+            The value of one link, an expression of the values of the neighbour, the member, and the edge between them,
+            whose links are active where it is not 0.
 
         kind:
             What to give every member. `'label'` gives the smallest index of a member of its cluster, `'size'` the

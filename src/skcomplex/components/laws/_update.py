@@ -268,8 +268,8 @@ class UpdateTerm(BaseTerm):
             if self.rule_params is not None:
                 error_msg = (
                     f'{owner} has `rule_params` but no rule. Give the rule, such as '
-                    "DynamicLaw(target=s.target.alive, update=mapping, update_params={'neighborhood': MOORE, "
-                    "'rule': 'table', 'rule_params': {'default': 0}})."
+                    "DynamicLaw(target=s.get_value('cells.alive'), update=mapping, "
+                    "update_params={'neighborhood': MOORE, 'rule': 'table', 'rule_params': {'default': 0}})."
                 )
                 raise ValidationError(error_msg)
             return
@@ -329,8 +329,8 @@ class UpdateTerm(BaseTerm):
             if self.reads is not None:
                 error_msg = (
                     f'The update law {self.label!r} has `reads` but no neighbourhood. Only a local rule takes them, '
-                    'such as DynamicLaw(target=s.target.x, update=rule, '
-                    "update_params={'neighborhood': MOORE, 'reads': [s.target.y]})."
+                    "such as DynamicLaw(target=s.get_value('cells.x'), update=rule, "
+                    "update_params={'neighborhood': MOORE, 'reads': [s.get_value('cells.y')]})."
                 )
                 raise ValidationError(error_msg)
             self._check_schedule()
@@ -416,7 +416,7 @@ class UpdateTerm(BaseTerm):
         if not self.label:
             error_msg = (
                 'An update law with an activity has no label, which its events take. Give one, such as '
-                "DynamicLaw(target=s.target.cover, update=burn, update_params={'neighborhood': NEAREST, "
+                "DynamicLaw(target=s.get_value('forest.cover'), update=burn, update_params={'neighborhood': NEAREST, "
                 "'activity': where(cover == 2, 1, 0)}, label='fire')."
             )
             raise ValidationError(error_msg)
@@ -428,13 +428,14 @@ class UpdateTerm(BaseTerm):
             error_msg = (
                 f'The update law {self.label!r} is stochastic, which only a function of a local rule or of a whole '
                 f'array takes, but its value is {self.value!r}. Give one, such as '
-                "DynamicLaw(target=s.target.height, update=drop, update_params={'arrays': True, 'stochastic': True})."
+                "DynamicLaw(target=s.get_value('sand.height'), update=drop, "
+                "update_params={'arrays': True, 'stochastic': True})."
             )
             raise ValidationError(error_msg)
         if self.score is not None and not self.arrays:
             error_msg = (
                 f'The update law {self.label!r} has a score, which only an update of a whole array by a function '
-                'takes, such as DynamicLaw(target=s.target.s, update=accept, '
+                "takes, such as DynamicLaw(target=s.get_value('spins.s'), update=accept, "
                 "update_params={'arrays': True, 'score': energy})."
             )
             raise ValidationError(error_msg)
@@ -445,8 +446,8 @@ class UpdateTerm(BaseTerm):
             error_msg = (
                 f'The update law {self.label!r} has `arrays=True`, which takes a function of the whole array of a '
                 f'value and no neighbourhood, but its target is {self.target!r} and its value {self.value!r}. Give '
-                "one, such as DynamicLaw(target=s.target.height, update=drop, update_params={'arrays': True}) with "
-                'def drop(values, **kwargs): ...'
+                "one, such as DynamicLaw(target=s.get_value('sand.height'), update=drop, "
+                "update_params={'arrays': True}) with def drop(values, **kwargs): ..."
             )
             raise ValidationError(error_msg)
 

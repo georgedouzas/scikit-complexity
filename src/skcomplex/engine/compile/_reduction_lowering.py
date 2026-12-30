@@ -493,7 +493,7 @@ class ReductionLowering(
             error_msg = (
                 f'A reduction of {scope.owner} reads {item}, which is not a state or constant of an element, of the '
                 f'reading member of {readers or "no group"}, or of the other member. Reductions read the values that '
-                'the law reaches through `s` and `s.other`.'
+                "the law reads by path, such as `s.get_value('cells.x')` and `s.get_value('cells.other.x')`."
             )
             raise ValidationError(error_msg)
         entry = reference.entry
@@ -875,7 +875,7 @@ class ReductionLowering(
             error_msg = (
                 f'A neighbourhood reduction of {scope.owner} reads {item}, which is not a state or constant of a '
                 'member, of its neighbour, or of an element. Neighbourhood reductions read the values that the law '
-                'reaches through `s` and `s.other`.'
+                "reads by path, such as `s.get_value('cells.x')` and `s.get_value('cells.other.x')`."
             )
             raise ValidationError(error_msg)
         if reference.source is ReadKind.SINGLE:

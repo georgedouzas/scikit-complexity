@@ -2312,7 +2312,12 @@ def test_role_element_names_a_variadic_role():
         def _prepare(self, context: SimpleNamespace) -> None:
             """Set a rate of the target that reads the value `missing` of its first source."""
             super()._prepare(context)
-            self.laws_ = [DynamicLaw(target=context.target.x, rate=context.sources[0].missing)]
+            self.laws_ = [
+                DynamicLaw(
+                    target=context.get_value(f'{self.target}.x'),
+                    rate=context.get_value(f'{self.sources[0]}.missing'),
+                ),
+            ]
 
     system = System(
         components=[

@@ -45,7 +45,8 @@ class _TopologyRequest:
     """The kind and the settings of a change of a network that a law requests.
 
     The engine builds it from the `request` and `request_params` that a jump of a `DynamicLaw` lowers to, such as the
-    rewiring `{edge(s.source, s.target): -1, edge(s.source, s.j): 1}`, and the topology kernel reads it.
+    rewiring `{edge(source, target): -1, edge(source, j): 1}` of the nodes read with `at='source'`, `at='target'`, and
+    `at='j'`, and the topology kernel reads it.
     `REQUEST_PARAMS` holds the defaults of every setting.
     """
 

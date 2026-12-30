@@ -517,7 +517,7 @@ class GenericInteraction(BaseInteraction):
         return BaseInteraction._get_replaced(law, target=context)
 
     def _get_placeholder_roles(self) -> dict[str, str]:
-        """Return the roles whose groups `s.j` and `s.created` hold members of."""
+        """Return the roles whose groups hold the members drawn or created by jumps."""
         created = CREATED in (self.roles or {})
         placeholders = {CREATED: CREATED} if created else {}
         if self.along == 'pairs':

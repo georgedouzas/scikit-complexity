@@ -961,7 +961,7 @@ def test_weight_reads_the_start_of_the_edge():
                 'change': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1},
                 'reset': {s.get_value('nodes', at='i').age: 0},
             },
-            'marks a bound member with 1',
+            'marks a member with 1',
         ),
         (
             lambda s: {
@@ -1014,7 +1014,7 @@ def test_weight_needs_a_new_edge():
 @pytest.mark.parametrize(
     ('reset', 'message'),
     [
-        ({'age': 0}, 'sets the values of the member it creates, such as `s.created.x`'),
+        ({'age': 0}, 'sets the values of the member it creates'),
         ('expression', 'reads values the jump does not bind'),
     ],
 )
@@ -1585,7 +1585,7 @@ def test_more_network_jumps_run_as_their_requests(backend, form):
                 'change': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1},
                 'reset': {s.get_value('nodes', at='i').age: 2},
             },
-            'marks a bound member',
+            'marks a member',
         ),
         (
             lambda s: {

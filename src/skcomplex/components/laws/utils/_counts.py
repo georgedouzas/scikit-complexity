@@ -33,8 +33,8 @@ class _Count:
         for member in members:
             if not isinstance(member, SimpleNamespace):
                 error_msg = (
-                    f'`{kind}` takes the members a role binds, such as `s.target`, not {member!r}. Pass the namespace '
-                    'of the role.'
+                    f'`{kind}` takes the members a law reads by path, such as '
+                    f"`s.get_value('nodes', at='target')`, not {member!r}. Pass the member the path gives."
                 )
                 raise ValidationError(error_msg)
         return tuple(member for member in members if isinstance(member, SimpleNamespace))
@@ -54,8 +54,9 @@ class _Links:
 class _Placeholder(SimpleNamespace):
     """The namespace of a member that a jump draws or creates, with a symbol per value.
 
-    It stands for the member a jump creates, `s.created`, whose `reset` sets its start values, and for the end of an
-    edge a jump of an interaction along pairs draws, `s.j`, whose `weight` the engine evaluates for every candidate.
+    It stands for the member a jump creates, read with `at='created'`, whose `reset` sets its start values, and for the
+    end of an edge a jump of an interaction along pairs draws, read with `at='j'`, whose `weight` the engine evaluates
+    for every candidate.
     """
 
     def _get_value_name(self, item: object) -> str | None:
@@ -75,14 +76,14 @@ def node(member: object) -> _Count:
     """Return the count of a node, 1 while it exists, for a jump to change.
 
     A jump whose `change` brings the count to 0 removes the node and every edge that ends on it, such as
-    `jumps={'die': {'frequency': mu, 'change': {node(s.target): -1}}}` for a species that goes extinct at the rate `mu`.
-    The node is the member of the role the interaction runs on.
+    `jumps={'die': {'frequency': mu, 'change': {node(member): -1}}}` for a species that goes extinct at the rate `mu`.
+    The node is the member the interaction runs on, read with `at='target'`.
 
     Read more in the user guide, under Networks.
 
     Args:
         member:
-            The member, the namespace of a role such as `s.target`.
+            The member, read by path such as `s.get_value('nodes', at='target')`.
 
     Returns:
         count:
@@ -109,17 +110,17 @@ def edge(source: object, target: object) -> _Count:
     """Return the count of the edge between two nodes, for a jump to change.
 
     A jump whose `change` brings the count to 0 removes the edge, such as
-    `jumps={'cut': {'probability': p, 'change': {edge(s.source, s.target): -1}}}` in an interaction along edges, which
-    cuts every edge with the probability `p` a step.
+    `jumps={'cut': {'probability': p, 'change': {edge(source, target): -1}}}`, with the ends read with `at='source'` and
+    `at='target'`, in an interaction along edges, which cuts every edge with the probability `p` a step.
 
     Read more in the user guide, under Networks.
 
     Args:
         source:
-            The node the edge leaves, the namespace of a role such as `s.source`.
+            The node the edge leaves, read by path such as `s.get_value('nodes', at='source')`.
 
         target:
-            The node the edge enters, such as `s.target`.
+            The node the edge enters, such as `s.get_value('nodes', at='target')`.
 
     Returns:
         count:
@@ -146,20 +147,21 @@ def hyperedge(*members: object, size: int | None = None) -> _Count:
     """Return the count of the hyperedge that joins some nodes, for a jump to change.
 
     A jump whose `change` brings the count to 0 removes the hyperedge, such as a group conversation that ends. One
-    member names the hyperedge itself, the member of a role bound to a group on the hyperedges, such as
-    `{hyperedge(s.target): -1}`. A jump that adds 1 to `hyperedge(s.i, s.j, size=3)` forms
-    a hyperedge of `s.i` and two nodes drawn by its `weight`, and `hyperedge(s.created, s.j, size=3)` one of a new node.
+    member names the hyperedge itself, a member of a group on the hyperedges, such as `{hyperedge(member): -1}`. With
+    `i`, `j`, and `created` the nodes read with `at='i'`, `at='j'`, and `at='created'`, a jump that adds 1 to
+    `hyperedge(i, j, size=3)` forms a hyperedge of `i` and two nodes drawn by its `weight`, and
+    `hyperedge(created, j, size=3)` one of a new node.
 
     Read more in the user guide, under Networks.
 
     Args:
         *members:
-            The nodes the hyperedge joins, each the namespace of a role, with the drawn end `s.j` last, or the one
-            member of a role bound to a group on the hyperedges.
+            The nodes the hyperedge joins, each read by path, with the drawn end read with `at='j'` last, or the one
+            member of a group on the hyperedges.
 
         size:
-            The number of nodes of a new hyperedge, when its last member `s.j` stands for the drawn nodes, or `None`
-            for the number of members.
+            The number of nodes of a new hyperedge, when its last member, read with `at='j'`, stands for the drawn
+            nodes, or `None` for the number of members.
 
     Returns:
         count:
@@ -195,17 +197,18 @@ def move_links(source: object, to: object) -> dict[_Links, int]:
     """Return the change that moves every link of a node to another node.
 
     A jump of an interaction along pairs that adds the change and removes the source contracts the source into `to`,
-    such as `{**move_links(s.j, s.i), node(s.j): -1}` with a `weight` of `edge(s.i, s.j)`, which merges a neighbour of
-    every node into it, so `to` keeps the links of both. It models firms that merge and cities that fuse.
+    such as `{**move_links(j, i), node(j): -1}` with a `weight` of `edge(i, j)`, with `i` and `j` the nodes read with
+    `at='i'` and `at='j'`, which merges a neighbour of every node into it, so `to` keeps the links of both. It models
+    firms that merge and cities that fuse.
 
     Read more in the user guide, under Networks.
 
     Args:
         source:
-            The node whose links move, the namespace of a role such as `s.j`.
+            The node whose links move, read by path such as `s.get_value('nodes', at='j')`.
 
         to:
-            The node that receives them, such as `s.i`.
+            The node that receives them, such as `s.get_value('nodes', at='i')`.
 
     Returns:
         change:
@@ -232,18 +235,18 @@ def move_links(source: object, to: object) -> dict[_Links, int]:
 def copy_links(source: object, to: object, keep: object = 1.0, parent: object = 0.0) -> dict[_Links, int]:
     """Return the change that copies the links of a node to a new node.
 
-    A jump that creates a member and adds the change duplicates a node, such as `copy_links(s.i, s.created, keep=0.6)`,
-    the duplication of a gene whose copy keeps each interaction of the original with the probability 0.6. The new node
-    starts with the values of the source.
+    A jump that creates a member and adds the change duplicates a node, such as `copy_links(i, created, keep=0.6)` with
+    the nodes read with `at='i'` and `at='created'`, the duplication of a gene whose copy keeps each interaction of the
+    original with the probability 0.6. The new node starts with the values of the source.
 
     Read more in the user guide, under Networks.
 
     Args:
         source:
-            The node whose links are copied, the namespace of a role such as `s.i`.
+            The node whose links are copied, read by path such as `s.get_value('nodes', at='i')`.
 
         to:
-            The new node, `s.created`.
+            The new node, read with `at='created'`.
 
         keep:
             The probability that the copy keeps each link, between 0 and 1.
@@ -279,19 +282,20 @@ def copy_links(source: object, to: object, keep: object = 1.0, parent: object = 
 def paths(start: object, end: object) -> Expression:
     """Return the number of paths of length two between a node and a drawn end.
 
-    A jump that adds an edge with the weight `paths(s.i, s.j)` joins `s.i` to a neighbour of one of its neighbours,
-    which closes a triangle, as friends of friends become friends. The weight may hold other factors of `s.j`, such as
-    `paths(s.i, s.j) * s.j.degree`. A jump that creates a node and holds it beside a jump that joins the new node by
-    degree adds further edges that close triangles with its first contacts, the growth of Holme and Kim.
+    A jump that adds an edge with the weight `paths(i, j)`, with `i` and `j` the nodes read with `at='i'` and `at='j'`,
+    joins `i` to a neighbour of one of its neighbours, which closes a triangle, as friends of friends become friends.
+    The weight may hold other factors of `j`, such as `paths(i, j) * j.degree`. A jump that creates a node and holds it
+    beside a jump that joins the new node by degree adds further edges that close triangles with its first contacts, the
+    growth of Holme and Kim.
 
     Read more in the user guide, under Networks.
 
     Args:
         start:
-            The node the edge leaves, such as `s.i` or `s.created`.
+            The node the edge leaves, read with `at='i'` or `at='created'`.
 
         end:
-            The drawn end, `s.j`.
+            The drawn end, read with `at='j'`.
 
     Returns:
         weight:

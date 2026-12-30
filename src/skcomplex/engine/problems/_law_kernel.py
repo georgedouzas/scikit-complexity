@@ -363,7 +363,8 @@ class LawKernel(BaseKernel):
         if others:
             error_msg = (
                 f'A law of {self.owner} reads the neighbour symbols {", ".join(others)} outside a reduction. Read '
-                '`s.other` inside `neighbors`, which reduces over the neighbours of every member, or inside a '
+                "the neighbour, such as `s.get_value('cells.other.x')`, inside `neighbors`, which reduces over the "
+                'neighbours of every member, or inside a '
                 'reduction over the group.'
             )
             raise ValidationError(error_msg)

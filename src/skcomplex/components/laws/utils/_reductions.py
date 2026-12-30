@@ -422,20 +422,20 @@ def neighbors(
 ) -> Expression | FreeModuleElement:
     """Return a summary of an expression over the neighbours of every member.
 
-    The expression is written for one neighbour, with `namespace.other` holding the values of the neighbour and
-    `namespace` those of the member that reads the result, such as `neighbors(sin(s.other.theta - s.theta))` for the
-    pull of every neighbour on the phase of an oscillator. The neighbours are those of the network by default, of a
-    layer with `Neighborhood('adjacency', {'layer': label})`, of a lattice neighbourhood, or in a continuous space those
-    within a distance, `Neighborhood('radius', {'radius': r})`, inside a cone,
-    `Neighborhood('radius', {'radius': r, 'angle': angle})`, or the nearest, `Neighborhood('nearest', {'k': k})`. A
-    member without neighbours gets 0. It couples oscillators on a network, aligns the headings of birds in a flock, and
-    lets players copy their most successful neighbour.
+    The expression is written for one neighbour, whose values a law reads under `other`, and the member that reads the
+    result, such as `neighbors(sin(s.get_value('rotors.other.theta') - s.get_value('rotors.theta')))` for the pull of
+    every neighbour on the phase of an oscillator. The neighbours are those of the network by default, of a layer with
+    `Neighborhood('adjacency', {'layer': label})`, of a lattice neighbourhood, or in a continuous space those within a
+    distance, `Neighborhood('radius', {'radius': r})`, inside a cone, `Neighborhood('radius', {'radius': r, 'angle':
+    angle})`, or the nearest, `Neighborhood('nearest', {'k': k})`. A member without neighbours gets 0. It couples
+    oscillators on a network, aligns the headings of birds in a flock, and lets players copy their most successful
+    neighbour.
 
     Read more in the user guide, under Laws.
 
     Args:
         expression:
-            The value of one neighbour, an expression of the values of `namespace.other` and `namespace`, or a vector of
+            The value of one neighbour, an expression of the values of the neighbour and the member, or a vector of
             them.
 
         kind:

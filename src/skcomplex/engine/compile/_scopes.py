@@ -472,7 +472,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _get_placeholders(node: _Node, elements: dict[str, _Block]) -> dict[str, SimpleNamespace]:
-        """Return the namespaces `s.j` and `s.created` of the members jumps draw or create."""
+        """Return the namespaces of the members jumps draw or create."""
         component = node.component
         if not isinstance(component, BaseInteraction):
             return {}

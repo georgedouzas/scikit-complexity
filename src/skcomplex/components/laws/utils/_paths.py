@@ -28,8 +28,8 @@ def shortest_paths(
 
     Args:
         active:
-            The activity of one link, an expression of the symbols of `namespace.other`, `namespace`, and the edge
-            between them, whose links are active where it is not 0.
+            The activity of one link, an expression of the symbols of the neighbour, the member, and the edge between
+            them, whose links are active where it is not 0.
 
         kind:
             What to give every member. `'betweenness'` gives the number of shortest paths between other members that

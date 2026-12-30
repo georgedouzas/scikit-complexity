@@ -84,7 +84,7 @@ class BaseElement(BaseComponent[BaseSpace]):
 
         Laws come from interactions, so an element whose `_prepare` sets `laws_` is rejected. Gravity on a ball, for
         example, is an interaction whose `_prepare` sets
-        `self.laws_ = [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.g)]`.
+        `self.laws_ = [DynamicLaw(target=s.get_value('ball.x', order=2), rate=-s.get_value('g'))]`.
 
         Args:
             context:
@@ -104,8 +104,8 @@ class BaseElement(BaseComponent[BaseSpace]):
         if hasattr(self, 'laws_'):
             error_msg = (
                 f'Element {self.label!r} sets laws_ in _prepare, but an element holds values only. Write the law in '
-                f'an interaction instead, such as a Gravity interaction whose _prepare sets '
-                f'self.laws_ = [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.g)].'
+                'an interaction instead, such as a Gravity interaction whose _prepare sets '
+                "self.laws_ = [DynamicLaw(target=s.get_value('ball.x', order=2), rate=-s.get_value('g'))]."
             )
             raise ValidationError(error_msg)
         return self

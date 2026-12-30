@@ -17,13 +17,13 @@ from ._base import BaseTerm
 class ObjectiveTerm(BaseTerm):
     """A law that gives a cost of values, which the system makes least.
 
-    It gives a cost that the system makes least, such as `ObjectiveTerm(s.k * s.spring.x**2 / 2 - s.f * s.spring.x,
-    s.spring.x)` inside the interaction of a loaded spring, which finds the stretch `x = f / k` of least energy. The
-    costs of several laws add up, and the constraint laws of the system hold at the minimum. A cost linear in its
-    targets is solved as a linear program with the constraint laws that read them, at every time of a run, and a
+    It gives a cost that the system makes least, such as `ObjectiveTerm(k * x**2 / 2 - f * x, x)` with `x` read as
+    `s.get_value('spring.x')` inside the interaction of a loaded spring, which finds the stretch `x = f / k` of least
+    energy. The costs of several laws add up, and the constraint laws of the system hold at the minimum. A cost linear
+    in its targets is solved as a linear program with the constraint laws that read them, at every time of a run, and a
     sequence of costs is made least in order, each minimum held while the next is sought. With `controls`, the law
-    steers values over a run instead, and makes least the integral of the cost plus the cost at the end, while the
-    rate laws move the values. A cost to make greatest, such as a profit, is made least with its sign changed. A loaded
+    steers values over a run instead, and makes least the integral of the cost plus the cost at the end, while the rate
+    laws move the values. A cost to make greatest, such as a profit, is made least with its sign changed. A loaded
     structure rests at its least energy, a cell routes its fluxes to its greatest growth, a model takes the weights of
     its least loss, and a health authority times a vaccination campaign at the least cost.
 

@@ -592,7 +592,7 @@ class OptimalControlSolver(Solver):
             controls.append(_Control(name, entry.start, symbols[entry.start], lower, upper))
         if not controls:
             error_msg = (
-                'The system has no bounded control. Give the objective law the control ' 'inputs with their bounds.'
+                'The system has no bounded control. Give the objective law the control inputs with their bounds.'
             )
             raise SolverError(error_msg)
         return tuple(controls)

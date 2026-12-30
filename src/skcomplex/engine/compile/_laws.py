@@ -175,7 +175,8 @@ class _OrderedRateLaw(RateTerm):
             if not isinstance(law, RateTerm) or not state.is_symbol():
                 error_msg = (
                     f'A {law._get_name()} of {law.label!r} targets a fractional derivative, but only the rate of a '
-                    'state takes one, such as `DynamicLaw(target=fractional(s.target.x, 0.5), rate=-s.k * s.target.x)`.'
+                    "state takes one, such as `DynamicLaw(target=fractional(s.get_value('tank.x'), 0.5), "
+                    "rate=-k * s.get_value('tank.x'))`."
                 )
                 raise ValidationError(error_msg)
             return _OrderedRateLaw._get_ordered(law, state, 1 if order == 1 else order)
@@ -1257,11 +1258,11 @@ class _ArrayUpdateLaw(BaseTerm):
     """A law that replaces a whole array state by the output of a function.
 
     The compiler runs it for an update with `arrays=True`, whose value is a NumPy function of the whole array, such as
-    `DynamicLaw(target=s.target.height, update=drop, update_params={'arrays': True, 'stochastic': True})` with
-    `def drop(values, *, random, **kwargs): ...`. At every step the function receives the state of every member as one
-    array, shaped like the lattice or with one row per member of a group on the edges or hyperedges of a network. A
-    state of several values per member has them on a last axis. The function also receives the keywords of every rule
-    of an `UpdateTerm`: the constants of the element, `time`, `space`, `degree`, which is `None`, and `random`, the
+    `DynamicLaw(target=s.get_value('sand.height'), update=drop, update_params={'arrays': True, 'stochastic': True})`
+    with `def drop(values, *, random, **kwargs): ...`. At every step the function receives the state of every member as
+    one array, shaped like the lattice or with one row per member of a group on the edges or hyperedges of a network. A
+    state of several values per member has them on a last axis. The function also receives the keywords of every rule of
+    an `UpdateTerm`: the constants of the element, `time`, `space`, `degree`, which is `None`, and `random`, the
     generator when the law is stochastic and `None` otherwise. It topples a sandpile, flips the spins of a lattice, and
     moves the cells of a tissue.
 

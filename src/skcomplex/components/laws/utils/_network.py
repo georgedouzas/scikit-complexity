@@ -21,12 +21,13 @@ DRAWS = (None, 'each')
 FIRES = (None, 'one')
 EDGE_KINDS = frozenset({'add-edge', 'add-node', 'replace-node', 'add-hyperedge', 'duplicate-node'})
 FORMS = (
-    'A jump removes a node with `{node(s.target): -1}` and an edge with `{edge(s.source, s.target): -1}`, adds m edges '
-    'from `s.i` along pairs with `{edge(s.i, s.j): m}`, rewires an edge along edges with '
-    '`{edge(s.source, s.target): -1, edge(s.source, s.j): 1}`, adds a node with `{edge(s.created, s.j): m}` or '
-    '`{node(s.created): 1}`, contracts `s.j` into `s.i` with `{**move_links(s.j, s.i), node(s.j): -1}`, and duplicates '
-    '`s.i` with `copy_links(s.i, s.created)`, joins two neighbours of `s.i` with `{edge(s.j, s.k): 1}`, and forms a '
-    'hyperedge with `{hyperedge(s.i, s.j, size=3): 1}`'
+    "With `i`, `j`, `k`, `source`, `target`, and `created` the nodes a law reads with `at='i'` and so on, such as "
+    "`s.get_value('nodes', at='j')`, a jump removes a node with `{node(target): -1}` and an edge with "
+    '`{edge(source, target): -1}`, adds m edges from `i` along pairs with `{edge(i, j): m}`, rewires an edge along '
+    'edges with `{edge(source, target): -1, edge(source, j): 1}`, adds a node with `{edge(created, j): m}` or '
+    '`{node(created): 1}`, contracts `j` into `i` with `{**move_links(j, i), node(j): -1}`, duplicates `i` with '
+    '`copy_links(i, created)`, joins two neighbours of `i` with `{edge(j, k): 1}`, and forms a hyperedge with '
+    '`{hyperedge(i, j, size=3): 1}`'
 )
 
 
@@ -126,7 +127,8 @@ class _NetworkJump:
             if mark is None or not bool(SR(value) == 1):
                 error_msg = (
                     f'The `reset` of the jump {name!r} sets the values of the member it creates, such as '
-                    f'`s.created.x`, or marks a bound member with 1, such as `{{s.edge.added: 1}}`, not {key}: {value}.'
+                    "`s.get_value('nodes.x', at='created')`, or marks a member with 1, such as "
+                    f"`{{s.get_value('links.added', at='edge'): 1}}`, not {key}: {value}."
                 )
                 raise ValidationError(error_msg)
             marks.append(mark)
@@ -143,7 +145,8 @@ class _NetworkJump:
         if name == 'degree':
             return neighbors(SR(1))
         error_msg = (
-            f'A `weight` reads `s.j.{name}`, which the nodes do not hold. Read one of {sorted(vars(candidate))}.'
+            f"A `weight` reads {name!r} of the drawn node, read with `at='j'`, which the nodes do not hold. Read one "
+            f'of {sorted(vars(candidate))}.'
         )
         raise ValidationError(error_msg)
 
@@ -220,7 +223,8 @@ class _NetworkJump:
         if not isinstance(end, _Drawn) or not any(kept is item for item in ends):
             error_msg = (
                 f'The jump {name!r} rewires an edge, so it removes the edge and adds one from an end it keeps to the '
-                'drawn node, `{edge(s.source, s.target): -1, edge(s.source, s.j): 1}`.'
+                "drawn node, `{edge(source, target): -1, edge(source, j): 1}`, with the nodes read with `at='source'`, "
+                "`at='target'`, and `at='j'`."
             )
             raise ValidationError(error_msg)
         keep = 'source' if kept is ends[0] else 'target'
@@ -242,8 +246,8 @@ class _NetworkJump:
             start, end, direction = end, start, 'in'
         if not isinstance(end, _Drawn):
             error_msg = (
-                f'The jump {name!r} adds edges to {end}, but the other end of a new edge is drawn. Name it `s.j` in an '
-                "interaction along pairs, and draw it with `weight`."
+                f'The jump {name!r} adds edges to {end}, but the other end of a new edge is drawn. Read it with '
+                "`at='j'` in an interaction along pairs, and draw it with `weight`."
             )
             raise ValidationError(error_msg)
         params: dict[str, object] = {'edges': amount, **_NetworkJump._get_weight_params(name, start, end, jump)}
@@ -274,7 +278,10 @@ class _NetworkJump:
         removed = [count for count in counts if count.kind == 'node' and count.members[0] is links.source]
         if links.kind == 'move' and len(counts) == 1 and removed and change[removed[0]] == -1:
             if not isinstance(links.source, _Drawn):
-                error_msg = f'The jump {name!r} contracts a node it does not draw. Move the links of `s.j`.'
+                error_msg = (
+                    f'The jump {name!r} contracts a node it does not draw. Move the links of the node read with '
+                    "`at='j'`."
+                )
                 raise ValidationError(error_msg)
             return 'contract-edge', _NetworkJump._get_weight_params(name, links.to, links.source, jump)
         joined = [count for count in counts if count.kind == 'edge' and count.members[0] is links.to]
@@ -301,8 +308,9 @@ class _NetworkJump:
         if first.kind == 'node' and change[first] == -1 and isinstance(second.members[0], _Created):
             if isinstance(first.members[0], _Placeholder) or not isinstance(amount, int) or amount < 1:
                 error_msg = (
-                    f'The jump {name!r} replaces a node, so it removes the node it binds with `node(s.i): -1` and '
-                    'joins the created node to m nodes with `edge(s.created, s.j): m`.'
+                    f'The jump {name!r} replaces a node, so it removes the node it reads with `node(i): -1` and '
+                    "joins the created node to m nodes with `edge(created, j): m`, with the nodes read with `at='i'`, "
+                    "`at='created'`, and `at='j'`."
                 )
                 raise ValidationError(error_msg)
             _, params = _NetworkJump._get_edges_request(name, second, amount, jump, roles=roles)
@@ -346,7 +354,7 @@ class _NetworkJump:
             if kind != 'add-edge' or not isinstance(candidates, int) or isinstance(candidates, bool) or candidates < 1:
                 error_msg = (
                     f'The jump {name!r} chooses among `candidates`, a whole number of at least 1 with a `score`, which '
-                    f'only a jump that adds edges from `s.i` takes, not {candidates!r}.'
+                    f"only a jump that adds edges from the node read with `at='i'` takes, not {candidates!r}."
                 )
                 raise ValidationError(error_msg)
             params['candidates'] = candidates
@@ -393,7 +401,7 @@ class _NetworkJump:
         if not isinstance(end, _Drawn) or any(isinstance(member, _Drawn) for member in bound) or len(bound) != 1:
             error_msg = (
                 f'The jump {name!r} forms a hyperedge of one node and drawn nodes, '
-                '`{hyperedge(s.i, s.j, size=3): 1}`, with `s.j` last for the drawn nodes.'
+                "`{hyperedge(i, j, size=3): 1}`, with the node read with `at='j'` last for the drawn nodes."
             )
             raise ValidationError(error_msg)
         size = count.size if count.size is not None else len(count.members)
@@ -419,7 +427,7 @@ class _NetworkJump:
         if len(counts) != 1 or not isinstance(counts[0], _Count) or counts[0].kind != 'edge':
             error_msg = (
                 f'The `otherwise` of the jump {name!r} is the change that joins a node without two free neighbours, '
-                '`{edge(s.i, s.j): m}`, not {otherwise!r}.'
+                f"`{{edge(i, j): m}}` with the nodes read with `at='i'` and `at='j'`, not {otherwise!r}."
             )
             raise ValidationError(error_msg)
         amount = otherwise[counts[0]]
@@ -471,7 +479,8 @@ class _NetworkJump:
         if change[hyperedge] != 1 or not isinstance(hyperedge.members[0], _Created):
             error_msg = (
                 f'The jump {name!r} forms a hyperedge and edges at once, which only a node it creates takes, such as '
-                '`{hyperedge(s.created, s.j, size=3): 1, edge(s.created, s.j): 1}`.'
+                "`{hyperedge(created, j, size=3): 1, edge(created, j): 1}`, with the nodes read with `at='created'` "
+                "and `at='j'`."
             )
             raise ValidationError(error_msg)
         kind, params = _NetworkJump._get_hyperedge_request(name, hyperedge, jump)
@@ -488,7 +497,8 @@ class _NetworkJump:
         if joined is None or joined[0] != 'add-node':
             error_msg = (
                 f'The jump {name!r} forms a hyperedge of the node it creates and edges that do not join that node. '
-                'Join it by `edge(s.created, s.j)`, `edge(s.j, s.created)`, or both.'
+                "Join it by `edge(created, j)`, `edge(j, created)`, or both, with the nodes read with `at='created'` "
+                "and `at='j'`."
             )
             raise ValidationError(error_msg)
         return kind, {**params, **joined[1]}

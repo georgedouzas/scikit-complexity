@@ -800,7 +800,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         A `StaticLaw(objective=V)` of an interaction that runs for pairs is the energy of the pair, not an objective to
         minimise. Each member feels the force `-dV/dx` on its position `x`, divided by its mass `m` when it has one,
         as the second derivative of `x`, such as
-        `DynamicLaw(target=s.first.x.diff(s.t, 2), rate=-dV/dx_first / s.first.m)`.
+        `DynamicLaw(target=s.get_value('beads.x', order=2, at='first'), rate=-dV/dx_first / m_first)`.
 
         Args:
             law:
@@ -870,9 +870,9 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     ) -> UpdateTerm | None:
         """Return the rule of agents or of the system that an update law states, or `None`.
 
-        An update law whose target is a bound group, such as `DynamicLaw(target=s.target, update=move)`, is an agent
-        rule: its value is a function `move(agent, system)` that reads and changes one member, and every member runs it
-        at each step. An update law whose target is the namespace of the interaction itself, such as
+        An update law whose target is a bound group, such as `DynamicLaw(target=s.get_value('herd'), update=move)`, is
+        an agent rule: its value is a function `move(agent, system)` that reads and changes one member, and every member
+        runs it at each step. An update law whose target is the namespace of the interaction itself, such as
         `DynamicLaw(target=s, update=brake)`, is a rule of the whole system: its value is a function `brake(system)`
         that runs once per step after the agents' rules. The rule targets what the engine passed, the namespace of the
         role or the namespace itself, so the engine knows the role whose members run it.
@@ -915,7 +915,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         if role is None:
             error_msg = (
                 f'An update law of {self.label!r} targets {law.target!r}, which no role binds. A rule targets the '
-                'group of a role, such as DynamicLaw(target=s.target, update=move).'
+                "group read by path, such as DynamicLaw(target=s.get_value('herd'), update=move)."
             )
             raise ValidationError(error_msg)
         rule = law.value
@@ -1057,8 +1057,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 ):
                     error_msg = (
                         f'The jump {name!r} changes the count of a {key.kind} whose member no role of the interaction '
-                        f'{self.label!r} binds. Name the member of a role, such as `s.target`, not one of its '
-                        'neighbours.'
+                        f"{self.label!r} binds. Name the member by path, such as `s.get_value('herd')`, not one of "
+                        'its neighbours.'
                     )
                     raise ValidationError(error_msg)
 

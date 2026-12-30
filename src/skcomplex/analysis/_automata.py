@@ -633,9 +633,9 @@ def _get_schedules(solver: object) -> dict[str, dict[str, object]]:
 def _get_local_rule(interaction: BaseInteraction, system: CompositeSystem) -> _LocalRule | None:
     """Return the local rule an interaction states, or `None` without one.
 
-    An interaction that sets its laws in `_prepare`, such as one that sets `DynamicLaw(target=s.target.alive,
-    update=rule, update_params={'neighborhood': ...})`, is prepared on the states of the elements its roles bind, and
-    its first local rule is returned.
+    An interaction that sets its laws in `_prepare`, such as one that sets
+    `DynamicLaw(target=s.get_value('cells.alive'), update=rule, update_params={'neighborhood': ...})`, is prepared on
+    the states of the elements its roles bind, and its first local rule is returned.
     """
     roles = {}
     for role in interaction.get_requirements().roles:
