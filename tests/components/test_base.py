@@ -265,6 +265,32 @@ def test_get_declarations_finds_the_label_arguments_from_the_paths():
     assert 'catalyst' not in ReactionInteraction('reaction', reactants=('a',)).get_declarations()
 
 
+class RegrowthInteraction(Interaction):
+    """Regrowth of a state of every agent of a group, as a rule of the system."""
+
+    def __init__(self, label: str, *, target: str, state: str = 'sugar') -> None:
+        super().__init__(label)
+        self.target = target
+        self.state = state
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the regrowth of every agent of the target as a rule."""
+        super()._prepare(context)
+        self.laws_ = [DynamicLaw(target=context, update=self._regrow)]
+
+    def _regrow(self, system: SimpleNamespace) -> None:
+        """Grow the state of every agent of the target by one."""
+        for agent in system.get_agents(self.target):
+            agent.set_value(self.state, agent.get_value(self.state) + 1)
+
+
+def test_a_state_read_on_an_agent_is_no_label_argument():
+    """Test that the group of an agent rule is a label argument, and the name of a state its agents read is not."""
+    declarations = RegrowthInteraction('regrowth', target='patches').get_declarations()
+    assert declarations['target'] == _role()
+    assert 'state' not in declarations
+
+
 class FeedInteraction(Interaction):
     """Decay of a stock fed by an optional source."""
 

@@ -433,12 +433,7 @@ def test_reaction_runs_into_the_laws_of_its_mode() -> None:
     """Test that a reaction runs into rate laws, one jump law, or rate and noise laws, by its mode."""
     for mode, kinds in [('rate', ['rate'] * 2), ('jump', ['jumps']), ('langevin', ['rate'] * 2 + ['noise'] * 2)]:
         a, b, k = var('a b k')
-        namespace = SimpleNamespace(
-            reactants=(SimpleNamespace(x=a),),
-            products=(SimpleNamespace(x=b),),
-            modifiers=(),
-            k=k,
-        )
+        namespace = SimpleNamespace(A=SimpleNamespace(x=a), B=SimpleNamespace(x=b), k=k)
         reaction = ReactionInteraction('conversion', reactants={('A', 'x'): 1}, products={('B', 'x'): 1}, mode=mode)
         laws = reaction._prepare_in(namespace).laws_
         assert [next(key for key in FIELDS if law.get_params()[key] is not None) for law in laws] == kinds
@@ -447,7 +442,7 @@ def test_reaction_runs_into_the_laws_of_its_mode() -> None:
 def test_reaction_default_propensity_is_the_product_of_the_reactants() -> None:
     """Test that the default propensity of `2 A -> B` at the rate constant `k` is `k A^2`."""
     a, b, k = var('a b k')
-    namespace = SimpleNamespace(reactants=(SimpleNamespace(x=a),), products=(SimpleNamespace(x=b),), modifiers=(), k=k)
+    namespace = SimpleNamespace(A=SimpleNamespace(x=a), B=SimpleNamespace(x=b), k=k)
     reaction = ReactionInteraction('dimerization', reactants={('A', 'x'): 2}, products={('B', 'x'): 1})
     laws = reaction._prepare_in(namespace).laws_
     assert [(law.get_params()['target'], law.get_params()['rate']) for law in laws] == [

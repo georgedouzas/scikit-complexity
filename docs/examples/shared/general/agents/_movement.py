@@ -222,7 +222,7 @@ class MovementInteraction(Interaction):
         """Return the number of steps an agent attempts in one step of time."""
         return 1 if self.rate is None else int(system.random_state.poisson(self.rate))
 
-    def _get_cells(self, agent: AgentViewProtocol, occupied: set[object]) -> list[object]:
+    def _get_open_cells(self, agent: AgentViewProtocol, occupied: set[object]) -> list[object]:
         """Return the cells or nodes around an agent that it may move to."""
         cells = agent.get_neighbor_cells()
         if not self.exclusive:
@@ -302,7 +302,7 @@ class MovementInteraction(Interaction):
             cells, distances = self._get_sight(agent, occupied, system)
             return self._get_best(agent, cells, system, distances)
         if self.step in ('neighbor', 'best'):
-            cells = self._get_cells(agent, occupied)
+            cells = self._get_open_cells(agent, occupied)
             if self.step == 'best':
                 return self._get_best(agent, cells, system)
             return cells[int(rng.integers(len(cells)))] if cells else None

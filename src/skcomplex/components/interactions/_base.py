@@ -54,7 +54,10 @@ GROUP_READ = re.compile(
     r"""\.(?:get_agents|get_groups|count|get_composition|get_occupancy|create)\(\s*"""
     r"""(?:self\.(?P<attribute>\w+)|(['"])(?P<name>\w+)\2)""",
 )
-SELF_PATH = re.compile(r"""get_value\(\s*(?:f(['"])[^'"]*?\{self\.(?P<inner>\w+)|self\.(?P<whole>\w+))""")
+SELF_PATH = re.compile(
+    r"""(?:(?P<receiver>\w+)\.)?get_value\(\s*(?:f(['"])[^'"]*?\{self\.(?P<inner>\w+)|self\.(?P<whole>\w+))""",
+)
+AGENT_LOOP = re.compile(r"""for\s+(?P<agent>\w+)\s+in\s+[^:\n]*\.get_agents\(""")
 LITERAL_PATH = re.compile(r"""get_value\(\s*(['"])(?P<path>[^'"{}]+)\1(?P<rest>[^)]*)\)""")
 PROBE_ERRORS = (
     AttributeError,
@@ -401,9 +404,11 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         names a group by the argument that holds its label, such as `system.count('target')` or
         `system.count(self.target)`.
 
-        A path read at a position of a cell, with `at=`, names the group the cells run among, which binds no role.
+        A path read at a position of a cell, with `at=`, names the group the cells run among, which binds no role. A
+        read on an agent of a group, such as `agent.get_value(self.state)`, names a state of the agent, not a path.
         """
         sources = self._get_method_sources()
+        agents = {match.group('agent') for source in sources for match in AGENT_LOOP.finditer(source)}
         members = {self._get_role(match.group('role')) for source in sources for match in MEMBER_READ.finditer(source)}
         groups = {
             match.group('attribute') or match.group('name')
@@ -418,6 +423,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 for source in sources
                 for match in SELF_PATH.finditer(source)
                 if 'at=' not in source[match.end() :].partition(')')[0]
+                and not (match.group('whole') and match.group('receiver') in agents)
             }
         )
 
