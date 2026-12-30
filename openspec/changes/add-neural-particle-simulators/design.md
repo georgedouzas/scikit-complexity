@@ -111,10 +111,10 @@ as the Hamiltonian network does. `forces` is an array of frames by particles by 
   per-member value `wall` marks the walls. One interaction bound with `among='particles'` and
   `within=Neighborhood('radius', {'radius': 2 h})` states rate laws on the density and on the second derivative of the
   position of both members of every pair, with the Wendland C2 kernel, the Tait pressure, and Monaghan's artificial
-  viscosity, each multiplied by `1 - wall` of the member it changes, and a gravity interaction that reads the fluid by path adds `-g`
-  to the vertical second derivative of every fluid particle. Gravity and the kernel width are constants of the
-  interactions. The generalized wall conditions of Adami are replaced by fixed dummy particles, which the docstring
-  states.
+  viscosity, each multiplied by `1 - wall` of the member it changes, and a gravity interaction that reads the fluid by
+  path adds `-g` to the vertical second derivative of every fluid particle. Gravity and the kernel width are constants
+  of the interactions. The generalized wall conditions of Adami are replaced by fixed dummy particles, which the
+  docstring states.
 - **Placement.** The three learners are methods of the experiment `identify`, step 2, in `skcomplex.experiments`,
   and `distribution_distance` is an analysis that reads particle and agent trajectories by their tags, step 2, in
   `skcomplex.analysis`. Domains: fluids and soft matter in physics, molecular simulation in chemistry, collective

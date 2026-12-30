@@ -72,12 +72,12 @@ between steps. The public law is unchanged, so users write the well-mixed case a
 - `BffSoupSystem(n_tapes=2**17, tape_length=64, max_steps=2**13, mutation_rate=0.00024, seeds=(), random_state=None)`.
   `seeds` is a sequence of byte strings placed in the first tapes, for the seeded runs of the paper.
 - A group `Element('soup', values={'tape': ...}, size=n_tapes)` with one vector value `tape` of `tape_length`
-components in `[0, 255]`, and one interaction whose `_prepare` sets `DynamicLaw(target=s.get_value(f'{self.target}.tape'), update=epoch,
-update_params={'arrays': True, 'stochastic': True})`, where `epoch(values, **kwargs)` permutes the rows with the
-generator it receives as `random`, runs the pairs in a Numba kernel, and mutates bytes with a binomial draw of
-positions. The step limit and the mutation rate are constants of that interaction. The interpreter follows the
-instruction table of the paper: heads start at 0, the instruction pointer at 0, brackets match with nesting, an
-unmatched bracket halts, and heads wrap within the concatenated tape.
+components in `[0, 255]`, and one interaction whose `_prepare` sets
+`DynamicLaw(target=s.get_value(f'{self.target}.tape'), update=epoch, update_params={'arrays': True, 'stochastic':
+True})`, where `epoch(values, **kwargs)` permutes the rows with the generator it receives as `random`, runs the pairs in
+a Numba kernel, and mutates bytes with a binomial draw of positions. The step limit and the mutation rate are constants
+of that interaction. The interpreter follows the instruction table of the paper: heads start at 0, the instruction
+pointer at 0, brackets match with nesting, an unmatched bracket halts, and heads wrap within the concatenated tape.
 - The observable `high_order_entropy` is `Observable('high_order_entropy', group='soup', variable='tape',
   reduce=...)`, whose reduction is a module function of the system that calls the public `entropy` on the array of
   tapes. A system never imports a private name of the core.
