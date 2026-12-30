@@ -205,13 +205,13 @@ and the field `forecast` are dropped.
 - **Shared recipe.** Both new systems drive one new interaction, `EquivariantPotentialInteraction`, in
 `shared/general/mechanics.py`, beside `EulerLagrangeInteraction`, since atomistic physics, chemistry, materials, and
 coarse-grained biomolecules share it. It is the numeric counterpart of `GradientInteraction`: arguments `label`,
-`target` (a `Role`), `network` (a path to a saved model or a loaded torch module), `kinds` (one integer per member), and
-`divisor`. Its `_prepare` sets `laws_` to one `DynamicLaw` rate on the second derivative `x.diff(t, 2)` of the positions
-of its target, whose value is a vectorised `Call` that builds the neighbour graph within the network's cutoff by the
-minimum image, evaluates the potential, and returns minus its autograd gradient over the divisor. The potential is
-recorded as an observable. It is a recipe of core laws, so it stays out of the core. Alternative: a symbolic pair energy
-or `GradientInteraction` potential, rejected because a network is not an expression, as `add-neural-particle-simulators`
-found for its graph network.
+`target` (the label of the element it moves, a string), `network` (a path to a saved model or a loaded torch module),
+`kinds` (one integer per member), and `divisor`. Its `_prepare` sets `laws_` to one `DynamicLaw` rate on the second
+derivative `x.diff(t, 2)` of the positions of its target, whose value is a vectorised `Call` that builds the neighbour
+graph within the network's cutoff by the minimum image, evaluates the potential, and returns minus its autograd gradient
+over the divisor. The potential is recorded as an observable. It is a recipe of core laws, so it stays out of the core.
+Alternative: a symbolic pair energy or `GradientInteraction` potential, rejected because a network is not an
+expression, as `add-neural-particle-simulators` found for its graph network.
 - **Field case.** `MaceInteraction` in `shared/physics/particles.py` is a subclass that takes chemical symbols
   and a published model name (`'mace-mp-0-small'` by default) and loads it with `mace.calculators.mace_mp`, mapping
   symbols to kinds. Both new systems are physics, so the case lives in the field's `common`.

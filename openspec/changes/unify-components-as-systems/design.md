@@ -122,7 +122,8 @@ namespace. The simulation and its kernels do not change.
 
 In the second step, once the gallery runs on `get_value`, the private bindings are removed one kind of model at a time,
 groups, edges, pairs, hyperedges, partitions, agents, and fields, and the compiler resolves paths itself, with the
-gallery and the tests checking each kind. The public API is the same after both steps.
+gallery and the tests checking each kind. The public API is the same after both steps, so the second step is the
+change `resolve-paths-in-the-compiler`.
 
 ### Labels are plain constructor arguments
 

@@ -77,13 +77,10 @@ replacement. After each group, the tests of the packages it touched, ruff, black
   sync, reword the active changes that build components, among them `name-the-missing-value-in-role-fixes`, and post
   them again to their issues
 
-## 8. Paths resolved by the compiler
+## 8. Label arguments
 
-- [ ] 8.1 Remove the private bindings that the paths lower to, one kind of model at a time, groups, edges, pairs,
-  hyperedges, partitions, agents, and fields, so the compiler resolves `get_value` paths itself, and verify after each
-  kind the tests of `engine` and the gallery scripts of that kind
-- [ ] 8.2 Remove the private namespace form and the copy of an interaction per place, and verify the full test suite,
-  the markdown tests, and the fast gallery session pass, leaving the full gallery to CI
+The private bindings that paths lower to are removed in `resolve-paths-in-the-compiler`.
+
 - [x] 8.3 Remove the annotation `Role` from `skcomplex.types`, find the arguments that hold labels from the paths the
   laws read, so `get_requirements()`, the component finder, a constant per member, and agent rules name labels, rewrite
   `Role` as `str` in the tests, the user guide, the README, and the gallery, and verify the scenarios "Rebinding a class"
