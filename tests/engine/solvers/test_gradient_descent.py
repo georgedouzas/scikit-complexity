@@ -515,7 +515,7 @@ def test_tensor_trains():
     inner = System(
         'community',
         components=[
-            Element('species', constants={'x': np.full(4, 0.5), 'target': np.zeros(4), 'n_members': 4}),
+            Element('species', states={'x': np.full(4, 0.5)}, constants={'target': np.zeros(4), 'n_members': 4}),
             CubicInteraction('cubic', target='species', T=tensor),
         ],
     )
