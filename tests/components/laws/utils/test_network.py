@@ -11,6 +11,7 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.laws.utils import copy_links, draw, edge, hyperedge, move_links, neighbors, node, paths
 from skcomplex.components.spaces import CellSpace, NetworkSpace
+from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction, System
 
@@ -322,69 +323,6 @@ MORE_FORMS = {
                 ),
             ],
         ),
-        nx.cycle_graph(10),
-    ),
-}
-FORMS = {
-    'closure': (
-        lambda s: {
-            'probability': 1,
-            'change': {edge(s.get_value('nodes', at='j'), s.get_value('nodes', at='k')): 1},
-            'otherwise': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1},
-            'fire': 'one',
-        },
-        ('close-triangle', {'one': True}),
-        {'space': CellSpace(kind='pairs')},
-        RANDOM,
-    ),
-    'closure alone': (
-        lambda s: {'probability': 0.2, 'change': {edge(s.get_value('nodes', at='j'), s.get_value('nodes', at='k')): 1}},
-        ('close-triangle', {'edges': 0}),
-        {'space': CellSpace(kind='pairs')},
-        RANDOM,
-    ),
-    'hyperedge': (
-        lambda s: {
-            'probability': 0.1,
-            'change': {hyperedge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j'), size=3): 1},
-            'weight': s.get_value('nodes', at='j').degree,
-        },
-        ('add-hyperedge', {'hyperedge': 3, 'toward': lambda n: neighbors(1)}),
-        {'space': CellSpace(kind='pairs')},
-        nx.cycle_graph(10),
-    ),
-    'node in a hyperedge': (
-        lambda s: {
-            'probability': 1,
-            'change': {hyperedge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j'), size=3): 1},
-            'reset': {s.get_value('nodes.age', at='created'): 2},
-        },
-        ('add-node', {'hyperedge': 3, 'values': (('age', 2.0),)}),
-        {'space': CellSpace(kind='pairs')},
-        nx.cycle_graph(10),
-    ),
-    'parent': (
-        lambda s: {
-            'probability': 0.1,
-            'change': copy_links(
-                s.get_value('nodes', at='i'),
-                s.get_value('nodes', at='created'),
-                keep=0.5,
-                parent=0.4,
-            ),
-        },
-        ('duplicate-node', {'inherit': 0.5, 'parent': 0.4, 'edges': 0}),
-        {'space': CellSpace(kind='pairs')},
-        nx.cycle_graph(10),
-    ),
-    'mark': (
-        lambda s: {
-            'probability': 0.3 * (1 - s.get_value('links.added', at='edge')),
-            'change': {edge(s.get_value('nodes', at='target'), s.get_value('nodes', at='j')): 1},
-            'reset': {s.get_value('links.added', at='created'): 1, s.get_value('links.added', at='edge'): 1},
-        },
-        ('add-edge', {'keep': 'target', 'values': (('added', 1.0),), 'mark': 'added'}),
-        {'space': CellSpace(kind='edges')},
         nx.cycle_graph(10),
     ),
 }
@@ -727,7 +665,7 @@ FORMS = {
 }
 
 
-def _get_run(interaction: Interaction, backend: str, graph: nx.Graph | None = None) -> object:
+def _get_run(interaction: Interaction, backend: str, graph: nx.Graph | None = None) -> TrajectoryResult:
     """Return the run of a network of nodes with an age under one interaction that changes it."""
     space = NetworkSpace(nx.complete_graph(3) if graph is None else graph)
     nodes = Element('nodes', states={'age': 0.0}, space=space)
@@ -779,7 +717,7 @@ def _get_trajectory(
     horizon: object,
     values: dict[str, object] | None = None,
     random_state: int = 1,
-) -> object:
+) -> TrajectoryResult:
     """Return the run of a network whose nodes hold an age and the given values."""
     space = NetworkSpace(graph)
     nodes = Element('nodes', states={'age': 0.0, **(values or {})}, space=space)
@@ -788,7 +726,7 @@ def _get_trajectory(
     return system.prepare().simulate(horizon=horizon)
 
 
-def _get_network_edges(trajectory: object, frame: int) -> set[tuple[int, int]]:
+def _get_network_edges(trajectory: TrajectoryResult, frame: int) -> set[tuple[int, int]]:
     """Return the edges of a frame of a run as pairs of nodes in order."""
     network = trajectory.get_network(frame)
     return {tuple(sorted(pair)) for pair in zip(network.sources.tolist(), network.targets.tolist(), strict=True)}

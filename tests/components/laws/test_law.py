@@ -1,5 +1,7 @@
 """Test the `_law` module of `skcomplex.components.laws`."""
 
+from typing import Any
+
 import pytest
 from sage.all__sagemath_symbolics import var
 from sklearn.base import clone
@@ -24,7 +26,7 @@ INVALID = [
 ]
 
 
-def _get_system(law: object) -> System:
+def _get_system(law: Any) -> System:
     """Return a system of one value `x` whose interaction states one law."""
     return System(
         components=[
@@ -34,7 +36,7 @@ def _get_system(law: object) -> System:
     )
 
 
-def _get_dynamic_law(x: object, fields: dict[str, object]) -> DynamicLaw:
+def _get_dynamic_law(x: Any, fields: dict[str, Any]) -> DynamicLaw:
     """Return a dynamic law on `x` with fields where the string `'minus'` stands for `-x`."""
     values = {name: -x if value == 'minus' else value for name, value in fields.items()}
     jumps = {
@@ -126,7 +128,7 @@ def test_dynamic_law_checks(fields: dict[str, object], message: str) -> None:
 def test_static_law_checks(fields: dict[str, object], message: str) -> None:
     """Test that preparing a system raises an error naming the static law and its fields."""
 
-    def get_law(x: object) -> StaticLaw:
+    def get_law(x: Any) -> StaticLaw:
         values = {
             name: x - 1 if value == 'zero' else x**2 if value == 'square' else value for name, value in fields.items()
         }

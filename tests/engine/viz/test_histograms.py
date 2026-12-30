@@ -1,7 +1,7 @@
 """Test the histogram visual of the variables of agents and of the states of groups without a space."""
 
 from types import SimpleNamespace
-from typing import Annotated
+from typing import Annotated, ClassVar
 
 import numpy as np
 import numpy.typing as npt
@@ -16,6 +16,7 @@ from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.problems import AgentSnapshotResult
 from skcomplex.engine.viz import AgentsVisual, HistogramVisual, RerunObserver
 from skcomplex.systems import Element, Interaction, System
+from skcomplex.types import Visual
 
 from .conftest import _problem_of
 
@@ -28,7 +29,7 @@ LATTICE_SHAPE = (20, 20)
 class IndividualElement(Element):
     """Individual of a finite population, with an integer trait and its fitness."""
 
-    _visual = ('agents', {'color_by': 'trait'})
+    _visual: ClassVar[Visual] = ('agents', {'color_by': 'trait'})
 
     def __init__(
         self,

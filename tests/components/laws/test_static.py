@@ -1,6 +1,7 @@
 """Test the `_static` module of `skcomplex.components.laws`."""
 
 from types import SimpleNamespace
+from typing import Any
 
 import numpy as np
 import pytest
@@ -30,7 +31,7 @@ def _get_dae_laws(s: SimpleNamespace) -> list[object]:
     return [DynamicLaw(target=s.get_value('e.x', order=1), rate=-x + y), StaticLaw(constraint=y - 2 * x == 0, over=y)]
 
 
-def _get_routes(s: SimpleNamespace) -> list[object]:
+def _get_routes(s: SimpleNamespace) -> list[Any]:
     """Return a linear program of two routes, with the seven classes."""
     direct, detour = s.get_value('e.direct'), s.get_value('e.detour')
     return [
@@ -42,7 +43,7 @@ def _get_routes(s: SimpleNamespace) -> list[object]:
     ]
 
 
-def _get_routes_laws(s: SimpleNamespace) -> list[object]:
+def _get_routes_laws(s: SimpleNamespace) -> list[Any]:
     """Return a linear program of two routes, with static laws."""
     direct, detour = s.get_value('e.direct'), s.get_value('e.detour')
     return [
@@ -89,7 +90,7 @@ FORMS: dict[str, tuple[Element, Laws, Laws, object, object]] = {
 def _get_duals(kind: type) -> Laws:
     """Return the routes as a linear program that records its duals, with an objective law or a static law."""
 
-    def get_laws(s: SimpleNamespace) -> list[object]:
+    def get_laws(s: SimpleNamespace) -> list[Any]:
         laws = _get_routes_laws(s) if kind is StaticLaw else _get_routes(s)
         objective = laws[0]
         if kind is StaticLaw:

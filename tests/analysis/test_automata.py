@@ -7,7 +7,7 @@ import itertools
 import re
 from collections.abc import Hashable, Sequence
 from types import ModuleType, SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated, Any, ClassVar
 
 import numpy as np
 import numpy.typing as npt
@@ -125,9 +125,9 @@ class CayleySpace(BaseSpace):
         return letters
 
     @staticmethod
-    def _enumerate(identity: object, letters: list[object]) -> tuple[list[list[int]], list[list[int]], list[int]]:
+    def _enumerate(identity: Any, letters: list[Any]) -> tuple[list[list[int]], list[list[int]], list[int]]:
         """Return the word and the neighbours by letter of every site, and the ball sizes, by a breadth-first search."""
-        elements: list[object] = [identity]
+        elements: list[Any] = [identity]
         words: list[list[int]] = [[]]
         rows = [[-1] * len(letters)]
         sites = {str(elements[0]): 0}

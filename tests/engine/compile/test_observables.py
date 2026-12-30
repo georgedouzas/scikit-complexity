@@ -1,6 +1,7 @@
 """Test the `_observables` module of `skcomplex.engine.compile`."""
 
 import dataclasses
+from collections.abc import Callable
 from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
@@ -46,8 +47,16 @@ from ...conftest import (
 from .conftest import phase_system
 
 FIELD_WEIGHTS = np.ones((4, 4)) - np.eye(4)
+
+
+def _get_name(builder: Callable[..., object]) -> str:
+    """Return the name of a builder, that of its function for a partial one."""
+    function = builder.func if isinstance(builder, partial) else builder
+    return function.__name__.strip('_')
+
+
 BUILDERS = [
-    pytest.param(builder, observables, id=getattr(builder, 'func', builder).__name__.strip('_'))
+    pytest.param(builder, observables, id=_get_name(builder))
     for builder, observables in (
         (_logistic_growth, (Observable('size', group='population', variable='x', kind='sum'),)),
         (_lotka_volterra, (Observable('prey_size', group='prey', variable='x', kind='sum'),)),

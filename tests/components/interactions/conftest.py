@@ -2,7 +2,7 @@
 
 from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated, ClassVar, cast
 
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, exp, oo
@@ -94,7 +94,7 @@ class VoteInteraction(Interaction):
         """Return the option an agent draws by the rule."""
         if self.rule != 'logit':
             raise self._get_variant_error(self.rule, 'rule', '_draw_agent')
-        utilities = np.array([float(self._get_utility(agent, system, option)) for option in self.options])
+        utilities = np.array([float(cast(float, self._get_utility(agent, system, option))) for option in self.options])
         return float(self.options[int(system.random_state.choice(len(self.options), p=softmax(intensity * utilities)))])
 
     def _get_vote(self, agent: AgentViewProtocol, system: SystemViewProtocol) -> float | None:

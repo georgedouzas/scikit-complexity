@@ -4,6 +4,7 @@ import dataclasses
 import importlib
 import math
 from types import SimpleNamespace
+from typing import Any
 
 import numpy as np
 import pytest
@@ -30,13 +31,13 @@ def harmonic(x: Array, y: Array) -> Array:
     return np.exp(x) * np.sin(y)
 
 
-def _velocity(omega: object) -> tuple[object, object]:
+def _velocity(omega: Any) -> tuple[Any, Any]:
     """Return the velocity of a vorticity, from its streamfunction `psi` with `laplacian(psi) = -omega`."""
     slopes = gradient(inverse_helmholtz(-omega), 2)
     return slopes[1], -slopes[0]
 
 
-def _advection(u: object, drift: tuple[object, object]) -> object:
+def _advection(u: Any, drift: tuple[Any, Any]) -> Any:
     """Return the rate `-divergence(a u)` of a state carried by a drift, in conservative form."""
     return -divergence([component * u for component in drift])
 

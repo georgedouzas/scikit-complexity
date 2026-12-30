@@ -1,7 +1,7 @@
 """Test the visual of operator elements and groups."""
 
 from collections.abc import Mapping
-from typing import Annotated
+from typing import Annotated, ClassVar
 
 import numpy as np
 import numpy.typing as npt
@@ -11,6 +11,7 @@ from sage.all__sagemath_symbolics import CC
 from skcomplex.engine.compile._operator_compiler import OperatorCompiler
 from skcomplex.engine.viz._expectation import ExpectationVisual
 from skcomplex.systems import Element, System
+from skcomplex.types import Visual
 
 PAULI = {
     'x': (np.array([[0, 1], [1, 0]], dtype=complex), True),
@@ -25,7 +26,7 @@ pytestmark = pytest.mark.extra('physics-quantum')
 class QubitElement(Element):
     """Two-level system with the Pauli operators, drawn as the expectations of its operators."""
 
-    _visual = ('expectations', {})
+    _visual: ClassVar[Visual] = ('expectations', {})
 
     def __init__(
         self,

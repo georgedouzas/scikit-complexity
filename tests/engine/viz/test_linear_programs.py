@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any, ClassVar
 
 import numpy as np
 import pytest
@@ -17,6 +18,7 @@ from skcomplex.engine.solvers import CoSimulationSolver, RungeKuttaSolver, Split
 from skcomplex.engine.viz import LinearProgramVisual, RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction, System
+from skcomplex.types import Visual
 
 from ...conftest import _horizon, _lotka_volterra
 
@@ -48,7 +50,7 @@ UPTAKE = {'vmax': 10.0, 'km': 0.015}
 class MetabolicCellElement(Element):
     """Cell whose values hold the fluxes and the bounds of a metabolic network, drawn as its linear program."""
 
-    _visual = ('linear_program', {})
+    _visual: ClassVar[Visual] = ('linear_program', {})
 
 
 class ColonyCellElement(Element):
@@ -80,7 +82,7 @@ def _network_laws(
     cell: str = 'cell',
 ) -> list[BaseTerm]:
     """Return the balances, the bounds, and the greatest growth of the toy network of Raman's Table 8.2."""
-    terms: dict[str, list[object]] = {}
+    terms: dict[str, list[Any]] = {}
     laws: list[BaseTerm] = []
     for name, (coefficients, *_) in TOY_REACTIONS.items():
         flux = s.get_value(f'{cell}.v_{name}')
@@ -104,13 +106,13 @@ def _network_laws(
 def _culture_laws(s: SimpleNamespace, interval: float, cell: str, biomass: str, substrate: str) -> list[BaseTerm]:
     """Return the uptake of `A`, bounded by Michaelis-Menten and by the medium, and the growth of the biomass."""
     uptake, growth = s.get_value(f'{cell}.v_b1'), s.get_value(f'{cell}.v_vbio')
-    amount, biomass = s.get_value(f'{substrate}.c'), s.get_value(f'{biomass}.x')
+    amount, mass = s.get_value(f'{substrate}.c'), s.get_value(f'{biomass}.x')
     held = where(amount > 0, amount, 0)
     return [
         StaticLaw(constraint=uptake <= s.get_value('vmax') * held / (s.get_value('km') + held), over=uptake),
-        StaticLaw(constraint=uptake <= held / (biomass * interval), over=uptake),
-        DynamicLaw(target=amount, rate=-uptake * biomass * where(amount > 0, 1, 0)),
-        DynamicLaw(target=biomass, rate=growth * biomass),
+        StaticLaw(constraint=uptake <= held / (mass * interval), over=uptake),
+        DynamicLaw(target=amount, rate=-uptake * mass * where(amount > 0, 1, 0)),
+        DynamicLaw(target=mass, rate=growth * mass),
     ]
 
 
