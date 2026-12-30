@@ -371,7 +371,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         """Return the source of the law function and of each `_prepare` of a user class."""
         sources = [self.laws] if callable(getattr(self, 'laws', None)) else []
         hooks = [vars(klass)['_prepare'] for klass in type(self).__mro__ if '_prepare' in vars(klass)]
-        sources += [hook for hook in hooks if not hook.__module__.startswith(PACKAGE)]
+        sources += [hook for hook in hooks if not (hook.__module__ or '').startswith(PACKAGE)]
         texts = []
         for law in sources:
             try:
@@ -387,7 +387,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             value
             for klass in type(self).__mro__
             for value in vars(klass).values()
-            if inspect.isfunction(value) and not value.__module__.startswith(PACKAGE)
+            if inspect.isfunction(value) and not (value.__module__ or '').startswith(PACKAGE)
         ]
         texts = []
         for method in functions:

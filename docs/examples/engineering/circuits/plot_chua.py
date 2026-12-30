@@ -509,10 +509,11 @@ amplifier = System(
 )
 assert np.allclose(amplifier.prepare().simulate(horizon=_horizon(1, 0.5)).get_values('output.v').ravel(), -1.5)
 
-# The capacitor voltages of the component circuit follow `ChuaSystem` until chaos parts the runs.
+# The capacitor voltages of the component circuit follow `ChuaSystem` over the first ten time units, before chaos
+# parts the runs.
 solver = ScipyODESolver(method='RK45', rtol=1e-10, atol=1e-10)
-circuit = _component_chua(solver).prepare().simulate(horizon=_horizon(20, 0.05))
-written = ChuaSystem(solver=solver).prepare().simulate(horizon=_horizon(20, 0.05))
+circuit = _component_chua(solver).prepare().simulate(horizon=_horizon(10, 0.05))
+written = ChuaSystem(solver=solver).prepare().simulate(horizon=_horizon(10, 0.05))
 assert np.allclose(circuit.get_values('first.u').ravel(), written.get_values('circuit.x').ravel(), rtol=0, atol=1e-4)
 assert np.allclose(circuit.get_values('second.u').ravel(), written.get_values('circuit.y').ravel(), rtol=0, atol=1e-4)
 

@@ -2,7 +2,7 @@
 
 import inspect
 from collections.abc import Mapping
-from types import SimpleNamespace
+from types import FunctionType, SimpleNamespace
 from typing import Annotated
 
 import pytest
@@ -287,6 +287,20 @@ class RegrowthInteraction(Interaction):
 def test_a_state_read_on_an_agent_is_no_label_argument():
     """Test that the group of an agent rule is a label argument, and the name of a state its agents read is not."""
     declarations = RegrowthInteraction('regrowth', target='patches').get_declarations()
+    assert declarations['target'] == _role()
+    assert 'state' not in declarations
+
+
+def test_get_declarations_reads_a_class_whose_module_is_unknown():
+    """Test that a method without a module, as `exec` defines it, does not stop the search for label arguments."""
+    methods = {}
+    for name in ('_prepare', '_regrow'):
+        method = vars(RegrowthInteraction)[name]
+        copy = FunctionType(method.__code__, method.__globals__, name, method.__defaults__, method.__closure__)
+        copy.__module__ = None
+        methods[name] = copy
+    interaction = type('ExecRegrowthInteraction', (RegrowthInteraction,), methods)('regrowth', target='p')
+    declarations = interaction.get_declarations()
     assert declarations['target'] == _role()
     assert 'state' not in declarations
 
