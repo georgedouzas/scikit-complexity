@@ -17,6 +17,8 @@ PYTHON_VERSIONS: list[str] = ['3.12', '3.13', '3.14']
 DOCS_PYTHON: str = '3.13'
 FILES: list[str] = ['src', 'tests', 'docs', 'noxfile.py']
 CONVENTIONS: str = 'openspec/scripts/check_conventions.py'
+# The gallery tools import from here. PDM 2.30.1 drops `PYTHONPATH` in `pdm run`, so the sessions run Python directly.
+DOCS_PATH: str = str(Path('docs').resolve())
 # Every extra of the package but `all`, which gathers them.
 EXTRAS: list[str] = [
     extra
@@ -135,14 +137,14 @@ def gallery(session: nox.Session) -> None:
         session.run('pdm', 'run', 'python', '-m', 'playwright', 'install', 'chromium', external=True)
     selection = [] if arguments.sample else ['--all']
     env = {
-        'PYTHONPATH': 'docs',
+        'PYTHONPATH': DOCS_PATH,
         'SKCOMPLEX_GALLERY': '' if arguments.sample else 'all',
         'SKCOMPLEX_GALLERY_BACKEND': arguments.backend,
         'SKCOMPLEX_GALLERY_JOBS': str(arguments.jobs),
     }
-    run = ['pdm', 'run', 'python', '-m', 'gallery_tools', 'run', '--backend', arguments.backend]
-    session.run(*run, '--jobs', str(arguments.jobs), *selection, env=env, external=True)
-    session.run('pdm', 'run', 'properdocs', 'build', '--strict', env=env, external=True)
+    run = ['python', '-m', 'gallery_tools', 'run', '--backend', arguments.backend]
+    session.run(*run, '--jobs', str(arguments.jobs), *selection, env=env)
+    session.run('properdocs', 'build', '--strict', env=env)
 
 
 @nox.session(name='gallery-run', python=DOCS_PYTHON)
@@ -156,8 +158,8 @@ def gallery_run(session: nox.Session, field: str) -> None:
     """
     session.run('pdm', 'install', '-dG', 'docs', '-dG', 'gallery', *ALL_EXTRAS, external=True)
     jobs = str(max(1, (os.cpu_count() or 2) // 2))
-    run = ['pdm', 'run', 'python', '-m', 'gallery_tools', 'run', '--all', '--no-capture', '--field', field]
-    session.run(*run, '--jobs', jobs, env={'PYTHONPATH': 'docs'}, external=True)
+    run = ['python', '-m', 'gallery_tools', 'run', '--all', '--no-capture', '--field', field]
+    session.run(*run, '--jobs', jobs, env={'PYTHONPATH': DOCS_PATH})
 
 
 @nox.session(python=PYTHON_VERSIONS[-1])
