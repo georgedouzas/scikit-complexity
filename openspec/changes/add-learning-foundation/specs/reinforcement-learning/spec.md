@@ -23,7 +23,7 @@ Its `_check` SHALL refuse an unknown action, bounds outside the allowed values, 
 - **THEN** preparing the system raises `ValidationError` that names the policy, the action, and both ranges
 
 ### Requirement: Policies are interactions of the system
-`PolicyInteraction` SHALL take in its role `target` the label of the component it observes and controls, and SHALL state one update
+`PolicyInteraction` SHALL take in its label argument `target` the label of the component it observes and controls, and SHALL state one update
 law per action whose value is a learned function of the observation: a named categorical draw for choices, a named
 normal draw clipped to the bounds for continuous actions, or the mean for a deterministic policy. Its weights SHALL be
 an array constant.

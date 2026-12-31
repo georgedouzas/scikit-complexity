@@ -77,8 +77,8 @@ A system whose learned models are all Equinox modules SHALL have the tag `differ
 - **THEN** it agrees with central finite differences of step 1e-6 within 1e-6 relative error
 
 ### Requirement: Hybrid laws and learned interactions are ordinary interactions
-An interaction SHALL add a learned term to known terms of a law, and SHALL call a learned model on the states of its
-roles, with no other constant than the weights, so it prepares, runs, and is analysed like other interactions.
+An interaction SHALL add a learned term to known terms of a law, and SHALL call a learned model on the states it reads
+by path, with no other constant than the weights, so it prepares, runs, and is analysed like other interactions.
 
 #### Scenario: Hybrid rate
 - **WHEN** an interaction states the rate law `r * x - learned_function(model, x, y, weights=s.weights)[0]` and the last

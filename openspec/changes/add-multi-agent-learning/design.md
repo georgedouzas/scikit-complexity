@@ -70,7 +70,7 @@ prepared once and simulated many times, and experiments are functions.
 ### Temporal difference learners
 
 - `TemporalDifferenceInteraction(label, *, target, values, observation, action, reward, rule='q-learning', rate=0.1,
-discount=0.9, schedule=None)`. `target` is the role of the group of learners. `values` names a value of every member
+discount=0.9, schedule=None)`. `target` is the label of the group of learners. `values` names a value of every member
 shaped as a table of action values, with one row per observed state and one column per action, or one row for a
 stateless learner. `observation` and `action` name integer values of the member. Without a `schedule`, `reward` is a
 function of the namespace that returns an expression, and the interaction sets one `DynamicLaw` update of `values`. With
@@ -100,8 +100,8 @@ whole system, `DynamicLaw(target=s, update=rule)`, that walks the agents in that
   own for the policy.
 - A value that some law changes is a state, and states belong to elements. Online weights therefore cannot stay a
   constant of the interaction. The design proposes that an online policy keeps its weights, and the weights of its
-  critic, as values of the element its role `target` binds, under names the policy gives, so the trajectory records
-  them at every frame and the run is the learning. This placement needs the user's decision, see Open Questions.
+  critic, as values of the element its label argument `target` names, under names the policy gives, so the trajectory
+  records them at every frame and the run is the learning. This placement needs the user's decision, see Open Questions.
 - A policy bound to a group updates its shared weights from the mean of the members' steps, the collective
   reinforcement learning of Sutton and Barto (15.10).
 - Galla and Farmer (1109.4250) read the strategies of two learners as a dynamical system with Lyapunov exponents. With
@@ -155,7 +155,7 @@ whole system, `DynamicLaw(target=s, update=rule)`, that walks the agents in that
 
 - Where do the weights of an online policy live? They change during a run, so by the current API they are states, and
   states belong to elements, while the weights of an offline policy are constants of the interaction. The design
-  proposes values of the element the policy's role binds. The alternative is a core rule that lets an interaction hold
-  states, which the current API does not have.
+  proposes values of the element the policy's label argument names. The alternative is to keep them as states of the
+  interaction itself, which the API allows since interactions are systems.
 - Should LOLA be a method of `train_policy` in a later change? It needs gradients through the update of the opponent,
   which the shared loop can give for differentiable policies.

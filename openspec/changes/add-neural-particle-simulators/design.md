@@ -68,7 +68,7 @@ and the decoder gives accelerations. It is trained on the shared `_OptaxLoop` wi
 error with random-walk input noise of size `noise`, as in 2309.16342, with whole runs held out by `split_runs` for
 validation. Static particles, given by `kinds`, are not moved. `fitted` holds `network`, `rollout_error`, and
 `forecast`. `rollout_error` is the result of `forecast_skill` of the forecast against the held-out frames, so the error
-by lead time and the valid time come from one analysis. Its `system` is a `System` of one `Element(label, values=...)`
+by lead time and the valid time come from one analysis. Its `system` is a `System` of one `Element(label, states=...)`
 with the positions and the recent velocities of every particle, and one `Interaction` whose `DynamicLaw` update calls a
 vectorised `Call` that builds the graph and applies the network, as the reservoir method of `identify` does. Its time is
 discrete, since its law is an update.
@@ -108,13 +108,12 @@ as the Hamiltonian network does. `forces` is an array of frames by particles by 
   `sound_speed` (ten times the largest velocity `sqrt(2 g H)`), `viscosity`, `gravity`, and `rest_density`. Fluid
   particles fill a column `2 H` wide and `H` high in a tank `5.366 H` wide, wall particles form three layers of fixed
   position, velocity zero, and rest density. Fluid and wall particles are members of one element `particles`, whose
-  per-member value `wall` marks the walls. One interaction bound with `among='particles'` and
-  `within=Neighborhood('radius', {'radius': 2 h})` states rate laws on the density and on the second derivative of the
-  position of both members of every pair, with the Wendland C2 kernel, the Tait pressure, and Monaghan's artificial
-  viscosity, each multiplied by `1 - wall` of the member it changes, and a gravity interaction that reads the fluid by
-  path adds `-g` to the vertical second derivative of every fluid particle. Gravity and the kernel width are constants
-  of the interactions. The generalized wall conditions of Adami are replaced by fixed dummy particles, which the
-  docstring states.
+  per-member value `wall` marks the walls. One interaction on the view `space=Neighborhood('radius', {'radius': 2 h})`
+  of `particles` states rate laws on the density and on the second derivative of the position of both members of every
+  pair, with the Wendland C2 kernel, the Tait pressure, and Monaghan's artificial viscosity, each multiplied by
+  `1 - wall` of the member it changes, and a gravity interaction that reads the fluid by path adds `-g` to the vertical
+  second derivative of every fluid particle. Gravity and the kernel width are constants of the interactions. The
+  generalized wall conditions of Adami are replaced by fixed dummy particles, which the docstring states.
 - **Placement.** The three learners are methods of the experiment `identify`, step 2, in `skcomplex.experiments`,
   and `distribution_distance` is an analysis that reads particle and agent trajectories by their tags, step 2, in
   `skcomplex.analysis`. Domains: fluids and soft matter in physics, molecular simulation in chemistry, collective

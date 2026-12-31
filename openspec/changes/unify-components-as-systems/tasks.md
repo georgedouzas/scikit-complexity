@@ -64,11 +64,11 @@ replacement. After each group, the tests of the packages it touched, ruff, black
 
 ## 7. Migration
 
-- [ ] 7.1 Write the migration script under `openspec/scripts`, which prepares each gallery system with the code before
+- [x] 7.1 Write the migration script under `openspec/scripts`, which prepares each gallery system with the code before
   the change, reads the paths the census resolves for every law, `states_`, and `constants_`, rewrites the laws and the
   constructors, and reports every law it cannot express, and verify the scenario "Migration report" once the report is
   empty
-- [ ] 7.2 Rewrite the gallery scripts and the shared gallery modules with the script and by hand for the reported ones,
+- [x] 7.2 Rewrite the gallery scripts and the shared gallery modules with the script and by hand for the reported ones,
   and verify the fast gallery session and the touched scripts, leaving the full gallery to CI
 - [x] 7.3 Rewrite the README, the user guide, the glossary, CONTRIBUTING, and the tests, explaining a state as a value
   with a trajectory, a constant as a value that keeps one value through a run, and a law as naming the values it acts

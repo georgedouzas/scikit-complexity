@@ -78,7 +78,7 @@
 | Observation model, sensor | the compared variables of the data, and the string option `noise` with `noise_params` of the reader |
 | Learned model, network, regressor | `learned_function`, a term of a law, with weights as one array constant of the interaction |
 | Hybrid model, universal differential equation | an interaction whose law has a known term and a learned term |
-| Learned interaction, learned potential | an interaction whose law calls `learned_function` on the states of its roles |
+| Learned interaction, learned potential | an interaction whose law calls `learned_function` on the states it reads by path |
 | Loss | the negative log-likelihood of the `noise` of the reader, or a loss observable |
 | Training | a system whose solver is `GradientDescentSolver`, whose time is epochs and whose states are the trained constants |
 | System identification, system from data | the experiment `identify`, whose result holds a system |
@@ -390,13 +390,13 @@ left for later.
   observation without noise: noisy sensors and filters belong to `add-state-estimation`. A public class
   `Environment` was considered and rejected, since it has no behaviour of its own.
 - `PolicyInteraction(label, *, target, observation, actions, reward, terminal=None, interval=1.0, model, weights=None,
-distribution='normal', scale=0.1)` in `components/interactions/_policy.py`. The role `target` binds the element, group,
-or nested system the policy observes and controls. Its `_prepare` sets `laws_` to one `DynamicLaw` update per action,
-whose value reads `learned_function(model, ..., weights=s.weights)` on the observation: the logits of the named draw
-`categorical` of `laws.utils` for choices, the mean of the named draw `normal` of deviation `scale`, clipped to the
-bounds, for continuous actions, or the mean itself with `'deterministic'`. Every draw is named `<label>.action`, so
-`record_draws` keeps it and `replay` forces it. Bound to a group, the policy acts for every member with shared weights,
-and agents of the agent solver read their actions like any value of the group.
+distribution='normal', scale=0.1)` in `components/interactions/_policy.py`. The label argument `target` names the
+element, group, or nested system the policy observes and controls. Its `_prepare` sets `laws_` to one `DynamicLaw`
+update per action, whose value reads `learned_function(model, ..., weights=s.get_value('weights'))` on the observation:
+the logits of the named draw `categorical` of `laws.utils` for choices, the mean of the named draw `normal` of deviation
+`scale`, clipped to the bounds, for continuous actions, or the mean itself with `'deterministic'`. Every draw is named
+`<label>.action`, so `record_draws` keeps it and `replay` forces it. Bound to a group, the policy acts for every member
+with shared weights, and agents of the agent solver read their actions like any value of the group.
 - The runtime reads the interval of the interaction by type, as the learning compiler reads the settings of
   `GradientDescentSolver`: it splits the run at the decision times, applies the update laws of the policy there, and
   holds the actions between them as drive data hold constants, so the laws of the plant read them unchanged on every

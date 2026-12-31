@@ -3,12 +3,12 @@
 `social/cooperation` holds spatial games, hypergraph games, multilevel selection, and two-level birth-death processes.
 The core offers `NetworkSpace(graph, layers=...)` with its layers given as a dict of NetworkX graphs by label, such as
 `{'dense': g1, 'sparse': g2}`, conditions with `where`, members on the edges of a network with `Element(...,
-space=network, on='edges')`, lookup tables, reductions over neighbours read through `Neighborhood('adjacency', {'layer':
-label})`, the bindings of `Interaction`, such as `along='edges', along_params={'layer': label}` for the edges of one
-layer and `along='neighborhoods'` for every member with the members around it, phases of agent rules, the draw
-`draw(name, 'categorical', weights=...)`, and `ensemble` for independent runs. A Markov chain of a discrete value is a
-`DynamicLaw` update with a `categorical` draw, or a `DynamicLaw` jump in continuous time, since the interactions that
-only wrapped one law are gone.
+space=network.get_cells('edges'))`, lookup tables, reductions over neighbours read through `Neighborhood('adjacency',
+{'layer': label})`, the views of cells an `Interaction` runs on, such as `space=network.get_cells('edges', layer=label)`
+for the edges of one layer and `space=network.get_cells('neighborhoods')` for every member with the members around it,
+phases of agent rules, the draw `draw(name, 'categorical', weights=...)`, and `ensemble` for independent runs. A Markov
+chain of a discrete value is a `DynamicLaw` update with a `categorical` draw, or a `DynamicLaw` jump in continuous time,
+since the interactions that only wrapped one law are gone.
 
 Every system follows the current API. An element holds its values, an interaction owns the constants of the relation
 and sets its laws in `laws_` from `_prepare`, a system sets `system_` from `_prepare`, and a run is
@@ -63,7 +63,8 @@ sums the donation game over the neighbours of the current layer, read by reducti
 
 - Individuals are a group with a strategy (discerning, as in the paper) and a gossip group label. Gossip groups are a
   group of `K` members, and every edge from a gossip group to an individual holds the view, 0 or 1, as a value of
-  `Element('views', values={'view': 1}, space=network, on='edges')`, which interactions read through `along=`.
+  `Element('views', states={'view': 1}, space=network.get_cells('edges'))`, which interactions read on the view
+  `network.get_cells('edges')`.
 - Each round every donor meets every recipient, gives with cost `c` and benefit `b` when its group views the recipient
   as good, and errs with probability `u_x`. Every gossip group observes one random interaction of each donor and
   assesses it with its norm table, erring with probability `u_a`. Group sizes follow the replicator equation of the
@@ -75,9 +76,9 @@ sums the donation game over the neighbours of the current layer, read by reducti
 
 - `GraphPunishmentGameSystem(n=1000, k=4, r=3.0, c=1.0, alpha=0.3, beta=1.0, intensity=0.01, random_state=None)`. The
   graph is `networkx.random_regular_graph(k, n)` in a `NetworkSpace`. Every node forms the group of itself and its `k`
-  neighbours, bound by `along='neighborhoods'`, so each node plays `k + 1` games. Punishers cooperate and pay `alpha`
-  per defector in a group, and defectors pay `beta` per
-  punisher. Updates follow pairwise comparison with intensity of selection `intensity`.
+  neighbours, on the view `network.get_cells('neighborhoods')`, so each node plays `k + 1` games. Punishers cooperate
+  and pay `alpha` per defector in a group, and defectors pay `beta` per punisher. Updates follow pairwise comparison
+  with intensity of selection `intensity`.
 - The scenarios compare simulated trends with the predictions of the paper, `r > k + 1` for cooperation and the
   threshold `beta*` of equation 6, over enough seeds to overcome noise, and are marked slow.
 
