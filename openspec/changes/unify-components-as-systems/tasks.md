@@ -73,7 +73,7 @@ replacement. After each group, the tests of the packages it touched, ruff, black
 - [x] 7.3 Rewrite the README, the user guide, the glossary, CONTRIBUTING, and the tests, explaining a state as a value
   with a trajectory, a constant as a value that keeps one value through a run, and a law as naming the values it acts
   on, and verify the markdown tests and the conventions check pass
-- [ ] 7.4 Write the changelog entries under "Breaking changes", reword the other specs that say "role" or `s.target` at
+- [x] 7.4 Write the changelog entries under "Breaking changes", reword the other specs that say "role" or `s.target` at
   sync, reword the active changes that build components, among them `name-the-missing-value-in-role-fixes`, and post
   them again to their issues
 
