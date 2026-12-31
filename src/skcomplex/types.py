@@ -710,7 +710,7 @@ class PerMember:
                 The role is not a nonempty string.
         """
         if not isinstance(self.role, str) or not self.role:
-            error_msg = f"A constant per member names a role, such as PerMember('target'), but it is {self.role!r}."
+            error_msg = f"A constant per member names a group, such as PerMember('consumers'), but it is {self.role!r}."
             raise ValidationError(error_msg)
 
 

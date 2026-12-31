@@ -406,7 +406,7 @@ def test_prepare_accepts_fractional_orders_and_lags(declaration):
         ({'kind': 'constant', 'per': 'inputs', 'control': True}, 'per entry'),
         ({'kind': 'constant', 'bounds': (0, 1)}, 'need a control'),
         ({'kind': 'constant', 'control': True, 'bounds': (1, 0)}, 'lower bound at most the upper one'),
-        ({'kind': 'constant', 'shape': ()}, 'nonempty tuple of role names'),
+        ({'kind': 'constant', 'shape': ()}, 'nonempty tuple of label arguments'),
         ({'kind': 'constant', 'shape': ('target',), 'vector': True}, 'neither a vector'),
         ({'kind': 'constant', 'shape': ('target',), 'per': 'inputs'}, 'per entry'),
     ],

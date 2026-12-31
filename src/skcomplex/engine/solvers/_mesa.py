@@ -156,7 +156,10 @@ class SystemView:
         except SimulationError as error:
             names = ', '.join(dict.fromkeys([*self._roles, *self._arguments])) or 'none'
             roles, owner = names, self._owner or 'the system'
-            error_msg = f'No role or agent group named {name!r} for {owner}. Its roles are: {roles}. {error}'
+            error_msg = (
+                f'No label argument or agent group named {name!r} for {owner}. Its label arguments are: {roles}. '
+                f'{error}'
+            )
             raise SimulationError(error_msg) from error
 
     def get_value(self, path: str, *, member: int | None = None, agent: AgentViewProtocol | None = None) -> object:

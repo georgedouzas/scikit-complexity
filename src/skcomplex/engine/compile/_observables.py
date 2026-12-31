@@ -190,7 +190,7 @@ class ObservableEvaluator:
                 continue
             if observable.group is None or observable.expression is not None:
                 error_msg = (
-                    f'A role binds to the observable {path}, which reads agents through an expression or an earlier '
+                    f'A law names the observable {path}, which reads agents through an expression or an earlier '
                     'observable. Laws read observables of agents only when they reduce a variable or count the agents. '
                     'Declare it with `group` and `variable`.'
                 )

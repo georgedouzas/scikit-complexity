@@ -1009,8 +1009,8 @@ class PassCompiler(BaseCompiler):
                 continue
             label = node.component._get_participant_label(role) if isinstance(node.component, BaseInteraction) else None
             message = (
-                f'The role {role!r} of {node.path} reads the state {state!r}, but the element {bound.path} bound to it '
-                f'carries {", ".join(carried) or "nothing"}.'
+                f'The label argument {role!r} of {node.path} reads the state {state!r}, but the element {bound.path} '
+                f'it names carries {", ".join(carried) or "nothing"}.'
                 if label is None
                 else f'The laws of {node.path} read the path {f"{label}.{state}"!r}, but {bound.path} carries '
                 f'{", ".join(carried) or "nothing"}.'
@@ -1058,7 +1058,7 @@ class PassCompiler(BaseCompiler):
                     LayoutPass._get_role_shape(node, name, declaration, groups)
                 except ValidationError as error:
                     path = f'{node.path}.{name}'
-                    fix = f'Bind every role of the shape {declaration.shape} of {path} to a group.'
+                    fix = f'Name a group with every label argument of the shape {declaration.shape} of {path}.'
                     issues.append(Issue('constant-shape', path, str(error), fix, error=ParamError))
         return issues
 

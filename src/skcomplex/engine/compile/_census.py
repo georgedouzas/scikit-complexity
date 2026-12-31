@@ -795,9 +795,9 @@ class CensusPass(BasePass):
                 carried = ', '.join(sorted(name for name in names if name != 't')) or 'none'
                 labels = [name for name, value in vars(holder).items() if isinstance(value, SimpleNamespace)]
                 error_msg = (
-                    f'The laws of {scope.owner} read s.{error.name}, which is neither a constant, a role, nor the '
-                    f'label of an interaction of its system. It reads the constants {carried}, and the roles and '
-                    f'interactions {", ".join(sorted(labels)) or "none"}.'
+                    f'The laws of {scope.owner} read {error.name!r}, which is neither a constant, a label argument, '
+                    f'nor the label of an interaction of its system. It reads the constants {carried}, and the '
+                    f'label arguments and interactions {", ".join(sorted(labels)) or "none"}.'
                 )
                 raise LabelError(error_msg) from error
             role = CensusPass._get_role_of(scope.namespace, holder)
@@ -805,14 +805,14 @@ class CensusPass(BasePass):
                 raise
             if role not in scope.roles and role not in declarations_of(component, VariableKind.ROLE):
                 error_msg = (
-                    f'The laws of {scope.owner} read s.{role}.{error.name}, but the interaction {role!r} has no '
+                    f'The laws of {scope.owner} read {f"{role}.{error.name}"!r}, but the interaction {role!r} has no '
                     f'constant {error.name!r}. Its constants are: {carried}.'
                 )
                 raise LabelError(error_msg) from error
             label = component._get_participant_label(role) if isinstance(component, BaseInteraction) else None
             error_msg = (
-                f'The role {role!r} of {scope.owner} reads the state {error.name!r}, but the element bound to it '
-                f'carries {carried}.'
+                f'The label argument {role!r} of {scope.owner} reads the state {error.name!r}, but the element it '
+                f'names carries {carried}.'
                 if label is None
                 else f'The laws of {scope.owner} read the path {f"{label}.{error.name}"!r}, but {label} carries '
                 f'{carried}.'

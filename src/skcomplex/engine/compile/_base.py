@@ -45,7 +45,7 @@ from ._laws import LocalRuleLaw, _FlowTermLaw, _OrderedRateLaw, _RuleLaw
 
 FIXES: dict[type[SkcomplexError], tuple[str, str]] = {
     LabelError: ('label', 'Give every child of a system a unique label of letters, digits, and underscores.'),
-    RoleError: ('role', 'Bind every role to the path of an element, group, or member of the system.'),
+    RoleError: ('role', 'Set every label argument to the path of an element, group, or member of the system.'),
     RoleElementError: (
         'role-element',
         (
@@ -56,7 +56,10 @@ FIXES: dict[type[SkcomplexError], tuple[str, str]] = {
     ),
     SpaceError: ('space-missing', 'Give the system a space whose kind the component supports.'),
     ParamError: ('param', 'Give the param a value inside its domain.'),
-    ConstantShapeError: ('constant-shape', 'Bind the roles of the axes of the array to groups of their lengths.'),
+    ConstantShapeError: (
+        'constant-shape',
+        'Name groups of the lengths of the axes of the array with its label arguments.',
+    ),
     TensorShapeError: ('law-domain', 'Give the tensor operation a matrix or a vector of the shape it reads.'),
     TensorSymmetryError: ('tensor-symmetry', 'Give the state a rate of its declared symmetry.'),
 }
@@ -215,7 +218,8 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
         try:
             system._check_roles()
         except RoleElementError as error:
-            return [self._get_issue_of(error, scope or system.label, 'role', 'Bind the role to values of its domains.')]
+            fix = 'Name an element whose values are in the domains.'
+            return [self._get_issue_of(error, scope or system.label, 'role', fix)]
         for item in system.systems:
             found = self._get_domain_issues(item, f'{scope}{item.label}/') if isinstance(item, CompositeSystem) else []
             if found:

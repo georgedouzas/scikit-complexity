@@ -346,8 +346,8 @@ class LayoutPass(BasePass):
             size = groups.get(f'{node.scope}{label}') if isinstance(label, str) else None
             if size is None:
                 error_msg = (
-                    f'{node.path}.{variable} is shaped by the role {role!r}, which binds {label!r}, not a group. Bind '
-                    f'the role {role!r} to a group, whose number of members gives the size of the constant.'
+                    f'{node.path}.{variable} is shaped by the label argument {role!r}, which names {label!r}, not a '
+                    f'group. Set {role!r} to a group, whose number of members gives the size of the constant.'
                 )
                 raise ValidationError(error_msg)
             shape.append(size)
@@ -609,8 +609,8 @@ class LayoutPass(BasePass):
         role = declaration.per
         if role not in roles or not roles[role].variadic:
             error_msg = (
-                f'{node.path}.{variable} is declared per entry of {role!r}, which is not a variadic role of '
-                f'{type(node.component).__name__}. Declare the role with `role(variadic=True)`.'
+                f'{node.path}.{variable} is declared per entry of {role!r}, which is not a variadic label argument of '
+                f'{type(node.component).__name__}. Set {role!r} to a sequence of labels.'
             )
             raise ValidationError(error_msg)
         entries = len(cast(Sized, binding_of(node.component, role)))
@@ -618,7 +618,7 @@ class LayoutPass(BasePass):
         given = len(value) if isinstance(value, list | tuple | np.ndarray) and np.ndim(value) else None
         if given is not None and given != entries:
             error_msg = (
-                f'Interaction {node.path} gives its constant {variable!r} {given} values, but its role {role!r} binds '
+                f'Interaction {node.path} gives its constant {variable!r} {given} values, but {role!r} names '
                 f'{entries} entries. Give one value per entry.'
             )
             raise ValidationError(error_msg)

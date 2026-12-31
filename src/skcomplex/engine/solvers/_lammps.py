@@ -539,7 +539,7 @@ class LammpsSolver(ExternalSolver):
         """Return the path of the group or element a role of an interaction binds to."""
         path = item.roles[role]
         if not isinstance(path, str):
-            error_msg = f'Interaction {item.path} binds the role {role!r} to an element set, which LAMMPS does not run.'
+            error_msg = f'Interaction {item.path} sets {role!r} to an element set, which LAMMPS does not run.'
             raise BackendError(error_msg)
         return path
 

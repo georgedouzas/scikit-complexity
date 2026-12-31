@@ -671,7 +671,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         elif isinstance(declaration, _Constant):
             BaseComponent._check_declared_constant(declaration)
         elif declaration.variadic and declaration.noise:
-            error_msg = 'A role takes either variadic=True or noise=True, not both.'
+            error_msg = 'A label argument takes either variadic=True or noise=True, not both.'
             raise ValidationError(error_msg)
 
     @staticmethod
@@ -765,7 +765,9 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
                 `vector` or `per`.
         """
         if declaration.per is not None and (declaration.vector or declaration.control):
-            error_msg = f'A constant per entry of the role {declaration.per!r} is neither a vector nor a control.'
+            error_msg = (
+                f'A constant per entry of the label argument {declaration.per!r} is neither a vector nor a control.'
+            )
             raise ValidationError(error_msg)
         if declaration.bounds is not None and not (
             declaration.control and float(declaration.bounds[0]) <= float(declaration.bounds[1])
@@ -779,8 +781,8 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
             or declaration.per
         ):
             error_msg = (
-                f'The shape {declaration.shape!r} of a constant is a nonempty tuple of role names, and a shaped '
-                'constant is neither a vector nor per entry of a role.'
+                f'The shape {declaration.shape!r} of a constant is a nonempty tuple of label arguments, and a shaped '
+                'constant is neither a vector nor per entry of a label argument.'
             )
             raise ValidationError(error_msg)
 

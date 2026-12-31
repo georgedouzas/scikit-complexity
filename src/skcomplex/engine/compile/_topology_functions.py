@@ -314,7 +314,7 @@ class TopologyFunctionsPass(BasePass):
         if scope.pairs is not None and scope.pairs.method == 'edges':
             source = scope.roles[declarations.blocks[scope.owner].node.as_interaction._get_role('source')]
             if not isinstance(source, str):
-                error_msg = f'The source role of {scope.owner} binds several groups, not the nodes of one network.'
+                error_msg = f'The source of {scope.owner} names several groups, not the nodes of one network.'
                 raise ValidationError(error_msg)
             nodes = declarations.blocks[source]
             return ScopesPass._get_group_space(nodes), 'edge'

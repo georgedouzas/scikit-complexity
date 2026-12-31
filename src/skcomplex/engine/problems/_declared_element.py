@@ -143,8 +143,8 @@ class DeclaredElement(GenericElement):
                 raise ValidationError(error_msg)
             if fields['kind'] == 'role':
                 error_msg = (
-                    f'Element {self.label!r} declares {name!r} as a role. An element declares a variable as a state or '
-                    'a constant, and a role belongs to an interaction.'
+                    f'Element {self.label!r} declares {name!r} as a label argument. An element declares a variable as '
+                    'a state or a constant, and a label argument belongs to an interaction.'
                 )
                 raise ValidationError(error_msg)
 

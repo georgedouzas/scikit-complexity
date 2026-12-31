@@ -164,8 +164,8 @@ class FlattenPass(BasePass):
                     else 'an element or group path'
                 )
                 error_msg = (
-                    f'Interaction {scope}{interaction.label} binds its role {name!r} to {value!r}, but the role takes '
-                    f'{expected}. Bind {expected}, and declare a role of Wiener processes with `role(noise=True)`.'
+                    f'Interaction {scope}{interaction.label} sets {name!r} to {value!r}, but the argument takes '
+                    f'{expected}. Give {expected}, and annotate an argument of Wiener processes with `WienerProcess`.'
                 )
                 raise RoleError(error_msg)
             if isinstance(value, _WienerProcess):

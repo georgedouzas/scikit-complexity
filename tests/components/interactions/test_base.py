@@ -480,7 +480,7 @@ def test_rule_that_is_no_function_of_an_agent_and_the_system_raises(rule):
 def test_rule_on_a_namespace_no_role_binds_raises():
     """Test that an update law targets the group of a role, not a namespace of its own."""
     interaction = RuleInteraction('shift', target='walkers', rule=_shift, bound=False)
-    with pytest.raises(ValidationError, match='which no role binds'):
+    with pytest.raises(ValidationError, match='which is no group it names'):
         interaction._get_laws_of(SimpleNamespace(target=SimpleNamespace(x=var('x'))))
 
 

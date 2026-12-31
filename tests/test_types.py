@@ -88,7 +88,7 @@ def _prepare(*elements: Element, **roles: Any) -> System:
 def test_label_argument_names_an_element():
     """A string argument the laws read a path through names an element, whose values the laws read and change."""
     assert _prepare().equations_ == {'ball.x': '-1'}
-    with pytest.raises(RoleError, match="binds the role 'target' to 'nowhere'"):
+    with pytest.raises(RoleError, match="sets 'target' to 'nowhere'"):
         _prepare(target='nowhere')
 
 
@@ -333,7 +333,7 @@ def test_member_rejects_a_group_that_is_not_a_nonempty_string(group):
 @pytest.mark.parametrize('role', ['', 3, None])
 def test_per_member_rejects_a_role_that_is_not_a_nonempty_string(role):
     """Test that the check names the expected form of a constant per member."""
-    with pytest.raises(ValidationError, match=r"PerMember\('target'\)"):
+    with pytest.raises(ValidationError, match=r"PerMember\('consumers'\)"):
         PerMember(role)._check()
 
 

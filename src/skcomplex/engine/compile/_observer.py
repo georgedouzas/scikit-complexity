@@ -90,7 +90,7 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
                 No component and label are passed.
         """
         if inputs is None:
-            error_msg = 'An observer runs on a component and the label its role binds to. Pass them to `apply`.'
+            error_msg = 'An observer runs on a component and the label it names. Pass them to `apply`.'
             raise ValidationError(error_msg)
         node, label = inputs
         path = f'{node.scope}{label}' if isinstance(label, str) else None

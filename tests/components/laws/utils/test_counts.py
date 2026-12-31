@@ -129,7 +129,7 @@ def test_edge_count_removes_edges_as_a_removal(backend):
         ),
         (
             lambda s: {'probability': 0.1, 'change': {node(s.get_value('nodes.other')): -1}},
-            'no role of the interaction',
+            'does not read',
         ),
     ],
 )

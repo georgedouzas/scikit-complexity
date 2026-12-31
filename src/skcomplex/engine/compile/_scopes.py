@@ -295,7 +295,7 @@ class ScopesPass(BasePass):
         if path not in elements:
             where = node.scope.rstrip('/') or 'the root system'
             error_msg = (
-                f'Interaction {node.path} binds the role {role!r} to {label!r}, which is not an element or group path '
+                f'Interaction {node.path} sets {role!r} to {label!r}, which is not an element or group path '
                 f'relative to {where}.'
             )
             raise RoleError(error_msg)
@@ -324,14 +324,14 @@ class ScopesPass(BasePass):
         grouped = [block.node.path for block in blocks if block.node.members is not None]
         if grouped or not blocks:
             error_msg = (
-                f'Interaction {node.path} binds the role {role!r} to a set that holds the groups {", ".join(grouped)}. '
-                'An element set lists single elements of one type, and a role binds to a group by its path.'
+                f'Interaction {node.path} sets {role!r} to a set that holds the groups {", ".join(grouped)}. An '
+                'element set lists single elements of one type, and a label argument names a group by its path.'
             )
             raise RoleError(error_msg)
         types = list(dict.fromkeys(ScopesPass._get_type_name(block.node.component) for block in blocks))
         if len(types) > 1:
             error_msg = (
-                f'Interaction {node.path} binds the role {role!r} to elements of the types {" and ".join(types)}. An '
+                f'Interaction {node.path} sets {role!r} to elements of the types {" and ".join(types)}. An '
                 'element set holds elements of one type.'
             )
             raise RoleError(error_msg)
@@ -360,7 +360,7 @@ class ScopesPass(BasePass):
             component = node.component
             read = isinstance(component, BaseInteraction) and component._get_participant_label(role) is not None
             reads = f'The laws of {node.path} read {reference!r}'
-            binds = f'Interaction {node.path} binds {reference!r} to its role {role!r}'
+            binds = f'Interaction {node.path} sets {role!r} to {reference!r}'
             error_msg = (
                 f'{reads if read else binds}, but {block.node.path} holds {size or "no"} members. Give a member index '
                 'from 0 to the group size minus 1.'
@@ -396,8 +396,8 @@ class ScopesPass(BasePass):
             entries = [entry for entry in entries if not isinstance(entry, str)]
         if not isinstance(entries, list | tuple) or len(labels) != len(entries):
             error_msg = (
-                f'Interaction {node.path} binds its variadic role {role!r} to {entries!r}. Bind a list of element '
-                'paths and group member references, or of pairs of one of them and a state name.'
+                f'Interaction {node.path} sets its variadic label argument {role!r} to {entries!r}. Give a list of '
+                'element paths and group member references, or of pairs of one of them and a state name.'
             )
             raise RoleError(error_msg)
         return [ScopesPass._resolve_entry(node, role, label, elements) for label in labels]
@@ -1130,9 +1130,7 @@ class ScopesPass(BasePass):
         }
         sizes = {len(members) for members in sets.values()}
         if len(sizes) > 1:
-            error_msg = (
-                f'Interaction {node.path} binds roles to element sets of different sizes. Give the sets one size.'
-            )
+            error_msg = f'Interaction {node.path} names element sets of different sizes. Give the sets one size.'
             raise RoleError(error_msg)
         groups = {item.node.path: item.rows for item in bound.values() if item.node.members is not None}
         group = next(iter(groups)) if len(groups) == 1 else None

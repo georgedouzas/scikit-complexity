@@ -1463,7 +1463,7 @@ def test_compile_variadic_member_reference_reads_one_member(backend):
 @pytest.mark.parametrize(
     ('inputs', 'match'),
     [
-        (['a', 'nodes[12]'], r"sum .*'nodes\[12\]'.*'inputs'.*10 members"),
+        (['a', 'nodes[12]'], r"sum .*'inputs'.*'nodes\[12\]'.*10 members"),
         (['a', 'missing'], "'missing'"),
     ],
 )
@@ -2352,7 +2352,7 @@ def test_role_element_keeps_a_missing_name_of_the_namespace():
     system = System(components=[TankElement('tank'), wrong])
     (issue,) = PassCompiler().prepare(system).report_.issues
     assert issue.error is LabelError
-    assert 's.undeclared, which is neither a constant, a role' in issue.message
+    assert "'undeclared', which is neither a constant, a label argument" in issue.message
 
 
 @pytest.mark.parametrize('error', [ValueError('own error'), AttributeError('own error'), KeyError('own error')])

@@ -885,8 +885,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         """Return the laws for a namespace, from a copy prepared on it, with run settings."""
         if not isinstance(inputs, SimpleNamespace):
             error_msg = (
-                f'{type(self).__name__} states its laws for the elements its roles bind, which its system gives it '
-                f'when the system is prepared, not for {inputs!r}. Prepare the system that holds it.'
+                f'{type(self).__name__} states its laws for the view of its system, which the system gives it when '
+                f'it is prepared, not for {inputs!r}. Prepare the system that holds it.'
             )
             raise ValidationError(error_msg)
         time = getattr(inputs, 't', SR.var('t'))
@@ -986,8 +986,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         """
         shape = np.shape(np.asarray(self._get_law_params()[name], dtype=object))
         error_msg = (
-            f'{self.label}.{name} is an array of shape {shape}, which no group bound to a role of {self.label} shapes. '
-            'Give a vector, a square matrix of 2 or 3 rows, or one axis per role whose group has as many members.'
+            f'{self.label}.{name} is an array of shape {shape}, which no group that {self.label} names shapes. Give '
+            'a vector, a square matrix of 2 or 3 rows, or one axis per label argument whose group has as many members.'
         )
         return ConstantShapeError(error_msg)
 
@@ -1044,14 +1044,14 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         role = next((name for name, item in roles.items() if item is law.target), None)
         if role is None:
             error_msg = (
-                f'An update law of {self.label!r} targets {law.target!r}, which no role binds. A rule targets the '
-                "group read by path, such as DynamicLaw(target=s.get_value('herd'), update=move)."
+                f'An update law of {self.label!r} targets {law.target!r}, which is no group it names. A rule targets '
+                "the group read by path, such as DynamicLaw(target=s.get_value('herd'), update=move)."
             )
             raise ValidationError(error_msg)
         rule = law.value
         if not callable(rule):
             error_msg = (
-                f'The update law of {self.label!r} on the group of {role!r} has the value {rule!r}. A rule is a '
+                f'The update law of {self.label!r} on the group {role!r} has the value {rule!r}. A rule is a '
                 'function of one agent and the system, such as def move(agent, system): agent.x += 1.'
             )
             raise ValidationError(error_msg)
@@ -1186,9 +1186,9 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                     isinstance(member, _Placeholder) or any(member is role for role in roles) for member in members
                 ):
                     error_msg = (
-                        f'The jump {name!r} changes the count of a {key.kind} whose member no role of the interaction '
-                        f"{self.label!r} binds. Name the member by path, such as `s.get_value('herd')`, not one of "
-                        'its neighbours.'
+                        f'The jump {name!r} changes the count of a {key.kind} whose member the interaction '
+                        f"{self.label!r} does not read. Name the member by path, such as `s.get_value('herd')`, not "
+                        'one of its neighbours.'
                     )
                     raise ValidationError(error_msg)
 
@@ -1554,7 +1554,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 continue
             if not isinstance(value, tuple) or len(value) != WIENER_SIZE:
                 error_msg = (
-                    f'Interaction {self.label!r} binds its role of Wiener processes {name!r} to {value!r}. Give the '
+                    f'Interaction {self.label!r} sets its Wiener processes {name!r} to {value!r}. Give the '
                     f"tuple (label, dimension, covariance), such as {name}=('market', 1, None), and give one label to "
                     'several interactions to share the processes.'
                 )

@@ -363,13 +363,13 @@ class _RuleLaw(BaseTerm):
         return Tags('law', law_tags=LawTags('update', 'agent', time=frozenset({'discrete'})))
 
     def _check(self) -> None:
-        """Raise an error for an uncallable function, or members that name no role."""
+        """Raise an error for an uncallable function, or members that name no group."""
         super()._check()
         if not callable(self.function):
             error_msg = f'The function of a rule must be callable, but it is {self.function!r}.'
             raise ValidationError(error_msg)
         if self.members is not None and not (isinstance(self.members, str) and self.members):
-            error_msg = f'The members of a rule are the name of a role, such as `target`, not {self.members!r}.'
+            error_msg = f'The members of a rule are the label of a group, such as `herd`, not {self.members!r}.'
             raise ValidationError(error_msg)
 
     def _get_value(self, inputs: object) -> object:

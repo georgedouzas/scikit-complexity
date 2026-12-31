@@ -170,8 +170,8 @@ class CompositeSystem(BaseComponent[BaseSpace]):
                         if domain is None or domain in needs['domains']:
                             continue
                         error_msg = (
-                            f'The role {role!r} of {interaction.label!r} accepts the domains '
-                            f'{", ".join(needs["domains"])}, but the element {path!r} bound to it has the state '
+                            f'The label argument {role!r} of {interaction.label!r} accepts the domains '
+                            f'{", ".join(needs["domains"])}, but the element {path!r} it names has the state '
                             f'{name!r} of the domain {domain!r}.'
                         )
                         raise RoleElementError(error_msg)

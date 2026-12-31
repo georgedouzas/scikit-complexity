@@ -304,8 +304,8 @@ def test_processes_of_one_label_must_agree():
 @pytest.mark.parametrize(
     ('noise', 'match'),
     [
-        ('market', "binds its role of Wiener processes 'noise' to 'market'"),
-        (('market', 1), "binds its role of Wiener processes 'noise'"),
+        ('market', "sets its Wiener processes 'noise' to 'market'"),
+        (('market', 1), "sets its Wiener processes 'noise'"),
         ((1, 1, None), 'with the label 1, which is no string'),
         (('market', 0, None), 'with the dimension 0'),
     ],

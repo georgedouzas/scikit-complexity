@@ -452,7 +452,7 @@ class OperatorCompiler(BaseCompiler):
         """Return the namespace a role binds to."""
         path = f'{node.scope}{label}'
         if path not in members:
-            error_msg = f'Interaction {node.path} binds a role to {path}, which is not an operator element or group.'
+            error_msg = f'Interaction {node.path} names {path}, which is not an operator element or group.'
             raise ValidationError(error_msg)
         return members[path] if path in groups else members[path][0]
 
@@ -519,8 +519,8 @@ class OperatorCompiler(BaseCompiler):
             role_names = list(declarations_of(interaction, VariableKind.ROLE))
             if len(role_names) != 1:
                 error_msg = (
-                    f'Neighbour interaction {node.path} declares the roles {role_names}. Declare one role, bound to '
-                    'the group whose neighbours it couples.'
+                    f'Neighbour interaction {node.path} takes the label arguments {role_names}. Take one, set to the '
+                    'group whose neighbours it couples.'
                 )
                 raise ValidationError(error_msg)
             path = f"{node.scope}{interaction._get_binding(role_names[0])}"

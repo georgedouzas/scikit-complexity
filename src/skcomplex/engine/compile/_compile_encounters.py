@@ -112,8 +112,8 @@ class CompileEncountersPass(BasePass):
         reference = references.get(item) if item is not None else None
         if reference is None or not reference.is_state or reference.source is not ReadKind.MEMBER:
             error_msg = (
-                f'An encounter law of {owner} reads {item}, which is not a state of a group bound to a role. '
-                'Encounters read the densities of groups on the sites of activity lattices, such as `s.candidate.x`.'
+                f'An encounter law of {owner} reads {item}, which is not a state of a group it names. Encounters '
+                "read the densities of groups on the sites of activity lattices, such as `s.get_value('candidate.x')`."
             )
             raise ValidationError(error_msg)
         return reference.flat_indices.astype(np.intp)
