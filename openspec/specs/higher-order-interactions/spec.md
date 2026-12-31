@@ -15,13 +15,14 @@ SHALL derive its incidence matrix and the hyperedges around every node.
 - **THEN** it has 10 hyperedges of size 3 and every node lies in 6 of them
 
 ### Requirement: Laws run once per hyperedge
-The laws of an `Interaction` bound `along=('hyperedges', k)` SHALL run once per hyperedge of its declared size, SHALL read the members of the
-hyperedge, the focal member, and the member of a group on hyperedges or edges as `s.hyperedge` or `s.edge`, and SHALL
-compile to gathers and scatter-adds on the NumPy and Numba backends.
+The laws of an `Interaction` with the space `network.get_cells('hyperedges', size=k)` SHALL run once per hyperedge of
+its size, SHALL read the members of the hyperedge, the focal member, and the member of a group on hyperedges or edges
+with `get_value(path, at='hyperedge')` or `at='edge'`, and SHALL compile to gathers and scatter-adds on the NumPy and
+Numba backends.
 
 #### Scenario: Hyperedge law against a loop
-- **WHEN** an `Interaction` along hyperedges adds `total(x, over=members) - size * x` to the rate of every focal member on a
-  hypergraph with hyperedges of sizes 3 and 4
+- **WHEN** an `Interaction` on the hyperedges adds `total(x, over=members) - size * x` to the rate of every focal member
+  on a hypergraph with hyperedges of sizes 3 and 4
 - **THEN** the compiled drift equals a direct loop over the hyperedges within 1e-12 on both backends
 
 #### Scenario: Missing hyperedge size
@@ -42,9 +43,9 @@ an `Interaction` SHALL couple through it with laws that call it.
 - **THEN** the compiler reports an issue with the code `law-space`
 
 ### Requirement: Groupings take a symbolic form
-An `Interaction` bound `along=RandomPartition(k)` SHALL compile a function of one group as an update of a state of its members,
-reduced over the groups that hold a member, with pairs and partitions drawn every step from the random stream of the
-simulation. It SHALL name the group it partitions with `among`.
+An `Interaction` with the space `space.get_cells('partition', size=k)` SHALL compile a function of one group as an
+update of a state of its members, reduced over the groups that hold a member, with pairs and partitions drawn every step
+from the random stream of the simulation. Its laws SHALL name the group they partition by path.
 
 #### Scenario: Majority in partitions
 - **WHEN** a symbolic grouping of partitions of size 3 sets every member to the majority opinion of its group
@@ -72,7 +73,7 @@ phase, first. Without phases, every update SHALL read the states at the start of
 - **THEN** validation reports the issue `law-unknown` naming the label
 
 ### Requirement: Nodes regulate links
-An `Interaction` along hyperedges SHALL read a group on the edges of the same network as `s.edge`, whose member is
+An `Interaction` on hyperedges SHALL read a group on the edges of the same network with `at='edge'`, whose member is
 the edge joining the first two members of the hyperedge, so a regulating node switches the activity of a link with an
 update law every step.
 
@@ -81,8 +82,8 @@ update law every step.
 - **THEN** the giant component shows period two above the bifurcation point of the paper within the finite-size error
 
 ### Requirement: Networks grow by hyperedges
-A jump of a `DynamicLaw` that names the role `created` SHALL add every new node together with a hyperedge of size `k`
-holding it and `k - 1` existing nodes, through a `change` that adds 1 to the count `hyperedge(...)` of those nodes.
+A jump of a `DynamicLaw` that reads the position `created` SHALL add every new node together with a hyperedge of size
+`k` holding it and `k - 1` existing nodes, through a `change` that adds 1 to the count `hyperedge(...)` of those nodes.
 
 #### Scenario: Triangle attachment
 - **WHEN** a growing network adds 50 nodes from one triangle by a jump whose `change` adds a hyperedge of size 3

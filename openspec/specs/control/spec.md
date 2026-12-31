@@ -27,7 +27,8 @@ time, rates, run objectives, and boundary laws, and validation SHALL report a sy
 
 #### Scenario: Linear-quadratic agreement
 - **WHEN** a user solves a scalar linear-quadratic problem written as
-  `StaticLaw(objective=integral(q * s.x ** 2 + r * s.u ** 2) + final(f * s.x ** 2), over=[s.u])` with both solvers
+  `StaticLaw(objective=integral(q * x ** 2 + r * u ** 2) + final(f * x ** 2), over=[u])`, with `x` and `u` read by
+  `get_value`, with both solvers
 - **THEN** both controls match the analytic Riccati solution within 1e-3
 
 #### Scenario: Bang-bang harvesting
@@ -73,7 +74,7 @@ The helpers `integral` and `final` of `skcomplex.components.laws.utils` SHALL ap
 objective of a `StaticLaw`.
 
 #### Scenario: Integral in a rate
-- **WHEN** a `DynamicLaw` holds `rate=integral(s.x ** 2)`
+- **WHEN** a `DynamicLaw` holds `rate=integral(s.get_value('plant.x') ** 2)`
 - **THEN** validation reports one error whose path is the law's `rate` and whose fix names the objective of a
   `StaticLaw`
 

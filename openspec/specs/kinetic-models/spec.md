@@ -40,7 +40,7 @@ law kind `rate`, in the continuous class, and SHALL declare that they require co
 - **THEN** preparing it raises a `ValidationError` that asks for the outcome probabilities
 
 ### Requirement: External actions act on transitions or moments
-Systems SHALL express external actions at the micro scale through encounters whose field role binds a group with fixed
+Systems SHALL express external actions at the micro scale through encounters whose laws read a field group with fixed
 states, and at the macro scale through rate laws of the distribution's moments.
 
 #### Scenario: Welfare policy

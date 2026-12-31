@@ -56,8 +56,8 @@ show how to read what an interaction needs and what an element carries, in code 
 
 #### Scenario: Getting it wrong
 
-- **WHEN** a reader follows the guide's example that binds an interaction to an element without the state it reads
-- **THEN** the guide shows the report that names the role, the state, and the fix
+- **WHEN** a reader follows the guide's example whose interaction names an element without the state it reads
+- **THEN** the guide shows the report that names the label argument, the state, and the fix
 
 ### Requirement: The user guide is task-led
 The user guide SHALL be ordered by what a modeler does: select a ready-made system in the gallery, change it, learn
@@ -198,8 +198,8 @@ unchanged and import nothing from `shared`.
 ### Requirement: Each family has generated fact sheets and a comparison table
 The family page of each family SHALL be generated from the code. It SHALL hold a comparison table with one row per
 public class, giving what it adds, when to choose it, and its typical uses from its docstring, and a fact sheet per
-class with its states, roles, constants, law kinds, the times, solvers, and backends that accept it from its tags,
-and links to its reference section, its API entry, and the gallery examples that use or subclass it.
+class with its states, label arguments, constants, law kinds, the times, solvers, and backends that accept it from its
+tags, and links to its reference section, its API entry, and the gallery examples that use or subclass it.
 
 #### Scenario: The fact sheet of an element
 - **WHEN** a reader opens the family page of elements

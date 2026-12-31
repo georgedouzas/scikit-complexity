@@ -162,30 +162,31 @@ discrete time with rate, update, and equation laws. A system SHALL train only wh
 - **THEN** the nested system is unrolled on the traced function of `JaxBackend`
 
 ### Requirement: Interactions take matrix-valued constants
-An array argument of an interaction with one axis per role, as long as the group of that role, SHALL hold a matrix with one row per member
-of the group of the role `first` and one column per member of the group of the role `second`. The weights of `total`
+An array argument of an interaction with one axis per label argument, as long as the group it names, SHALL hold a matrix
+with one row per member of the group that the label argument `first` names and one column per member of the group that
+`second` names. The weights of `total`
 and `mean` SHALL accept it, and it SHALL be addressed by path, recorded with its
-shape, and changed by drive data or trained like a scalar constant. The compiler SHALL report its roles not bound to
-groups.
+shape, and changed by drive data or trained like a scalar constant. The compiler SHALL report its label arguments that
+name no group.
 
 #### Scenario: Weighted input
-- **WHEN** a hidden group of 4 members reads `total(s.source.x, weights=s.W)` from a source group of 2 members with a
-  matrix constant `W` of shape `(4, 2)`
+- **WHEN** a hidden group of 4 members reads `total(s.get_value('source.x'), weights=s.get_value('W'))` from a source
+  group of 2 members with a matrix constant `W` of shape `(4, 2)`
 - **THEN** member `i` reads `(W x)_i` within 1e-12 on the NumPy, Numba, and JAX backends
 
 #### Scenario: Wrong shape
 - **WHEN** drive data sets that constant to an array of shape `(2, 4)`
 - **THEN** it raises a named error that names the constant, the expected shape `(4, 2)`, and the given shape
 
-#### Scenario: Unbound roles
-- **WHEN** a constant is shaped by a role bound to a single element rather than a group
+#### Scenario: Label arguments that name no group
+- **WHEN** a constant is shaped by a label argument that names a single element rather than a group
 - **THEN** the compiler's report holds an issue with the code `constant-shape` whose path is the constant and whose
   fix asks for a group
 
 ### Requirement: Tensors couple k members
-An array argument of an interaction with `k` axes as long as the group one role binds SHALL hold a k-body coupling
-tensor over the members of that group, and the reduction `contraction` SHALL contract it with one expression per index
-after the first, on the NumPy, Numba, and JAX backends.
+An array argument of an interaction with `k` axes as long as the group one label argument names SHALL hold a k-body
+coupling tensor over the members of that group, and the reduction `contraction` SHALL contract it with one expression
+per index after the first, on the NumPy, Numba, and JAX backends.
 
 #### Scenario: Contraction against NumPy
 - **WHEN** a rate reads `contraction(T, x, x)` with a random tensor `T` of order 3 over 20 members
@@ -234,6 +235,6 @@ A rate law SHALL multiply `total` with a shaped constant as `weights` by terms o
 so member `i` gets `sum_j W_ij f(i, j)`.
 
 #### Scenario: Generalized Lotka-Volterra coupling
-- **WHEN** a group of 5 species couples by the rate `s.target.x * total(s.target.x, weights=s.a)`
-  with a shaped constant `a` of shape `(5, 5)`
+- **WHEN** a group of 5 species couples by the rate `s.get_value('species.x') * total(s.get_value('species.x'),
+  weights=s.get_value('a'))` with a shaped constant `a` of shape `(5, 5)`
 - **THEN** the compiled rate of species `i` equals `x_i (a x)_i` within 1e-12 on the NumPy, Numba, and JAX backends

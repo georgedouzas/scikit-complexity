@@ -1,18 +1,19 @@
 # capability-tags Specification
 
 ## Purpose
-Lets components, roles, and functions declare what they can do as capability tags, so a system derives its tags from
-its components and a function checks them before it runs, apart from the topics that file a system in the catalog.
+Lets components, label arguments, and functions declare what they can do as capability tags, so a system derives its
+tags from its components and a function checks them before it runs, apart from the topics that file a system in the
+catalog.
 
 ## Requirements
 
-### Requirement: Roles accept tags
-An interaction SHALL declare, per role, the tags of the elements it accepts, and `prepare` SHALL reject an element
-whose tags it does not accept, with a message that names the role, the element, and the tag.
+### Requirement: Label arguments accept tags
+An interaction SHALL declare, per label argument, the tags of the elements it accepts, and `prepare` SHALL reject an
+element whose tags it does not accept, with a message that names the label argument, the element, and the tag.
 
 #### Scenario: A rate law on a boolean state
-- **WHEN** a rate interaction binds an element whose state has the domain `boolean`
-- **THEN** preparing the system raises an error that names the role, the element, and the domain `boolean`
+- **WHEN** a rate interaction names an element whose state has the domain `boolean`
+- **THEN** preparing the system raises an error that names the label argument, the element, and the domain `boolean`
 
 ### Requirement: Functions read tags
 `simulate`, solvers, backends, analyses, and experiments SHALL declare the tags they support or need, and SHALL read

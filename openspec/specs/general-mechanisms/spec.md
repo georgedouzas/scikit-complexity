@@ -8,9 +8,9 @@ states they bind, by functions, and by named variants, so a system defines only 
 
 ### Requirement: Core classes name operations
 The core SHALL provide one general element or interaction per mathematical operation that systems use. Each SHALL take
-the roles it binds, the names of the states it reads and changes, the functions that define it, and its variant as a
-named argument. No core class, argument, or variant SHALL name a quantity of a field, such as a force, a position, a
-velocity, a mass, a price, an infection, an energy, or a harvest.
+the labels of the components it acts on, the names of the states it reads and changes, the functions that define it, and
+its variant as a named argument. No core class, argument, or variant SHALL name a quantity of a field, such as a force,
+a position, a velocity, a mass, a price, an infection, an energy, or a harvest.
 
 #### Scenario: Field terms are rejected
 - **WHEN** the field-term test checks the public names of `skcomplex.components`
@@ -18,8 +18,8 @@ velocity, a mass, a price, an infection, an energy, or a harvest.
 
 #### Scenario: A force is a rate
 - **WHEN** a system adds a constant force `F` to a particle whose position `x` is a state of order 2 with mass `m`
-- **THEN** it uses an `Interaction` with `DynamicLaw(target=s.target.x.diff(s.t, 2), rate=F / m)`, and the second
-  derivative of `x` is `F / m`
+- **THEN** it uses an `Interaction` with `DynamicLaw(target=s.get_value('particle.x', order=2), rate=F / m)`, and the
+  second derivative of `x` is `F / m`
 
 ### Requirement: Divisors, Hurst indices, and summed Lagrangians
 A divisor SHALL be the name of a state or constant of the moving member or an expression of them, and a gradient SHALL
@@ -63,10 +63,10 @@ reads the wave speeds of all of them, and a flux SHALL read constants and states
 - **THEN** it gives the trajectory of the conservation law of the flux `a u`, and the total stays constant
 
 ### Requirement: Transfer flows and pairings
-A labelled `DynamicLaw` flow, such as `DynamicLaw(target={s.a: -1, s.b: +1}, rate=f, label='adoption')`, SHALL report
-every symbolic leg as a flow under its name, under the element when the transfer moves a quantity within one element
-and under the interaction otherwise. Its agent form SHALL pair agents into disjoint pairs of neighbours, and SHALL pair
-with a fallback group in a step in which no target member lives.
+A labelled `DynamicLaw` flow, such as `DynamicLaw(target={a: -1, b: +1}, rate=f, label='adoption')` with `a` and `b`
+read by `get_value`, SHALL report every symbolic leg as a flow under its name, under the element when the transfer moves
+a quantity within one element and under the interaction otherwise. Its agent form SHALL pair agents into disjoint pairs
+of neighbours, and SHALL pair with a fallback group in a step in which no target member lives.
 
 #### Scenario: Named flows keep their reporters
 - **WHEN** a Bass diffusion system built from a market element moves adopters by a labelled `DynamicLaw` flow within
@@ -85,7 +85,7 @@ with a fallback group in a step in which no target member lives.
 A value annotated `Annotated[int, Member(group)]` SHALL hold the id of a member of another agent group, given
 initially as its position among the group's initial members, and agent rules SHALL read that member with
 `agent.get_referenced(state)`. A leg end `'<reference>.<state>'` of an agent transfer SHALL move the state of the
-referenced member, and a variadic role entry naming a whole group SHALL bind its agents.
+referenced member, and a variadic label argument naming a whole group SHALL read its agents.
 
 #### Scenario: Payment mirrored at the banks
 - **WHEN** a customer whose reference state `bank` names a bank pays another customer with the legs `bank.deposits`
@@ -302,21 +302,21 @@ namespace alone, and the module that defines them SHALL be a module of that name
 
 ### Requirement: Transfers, groupings, and topology
 Labelled `DynamicLaw` flows and the changes of its jumps SHALL move amounts between members, cells, sources, and sinks.
-An `Interaction` with `along=RandomPartition(k)` SHALL draw groups every step. The core `pairs` SHALL pair the members
-of agent groups inside the rules of a step. Jumps on the counts of edges and through the role `created` SHALL add,
-remove, and rewire nodes and edges. Movement, birth and death, matching, and feedback SHALL be realizations in the
-gallery.
+An `Interaction` with the space `space.get_cells('partition', size=k)` SHALL draw groups every step. The core `pairs`
+SHALL pair the members of agent groups inside the rules of a step. Jumps on the counts of edges and through the position
+`created` SHALL add, remove, and rewire nodes and edges. Movement, birth and death, matching, and feedback SHALL be
+realizations in the gallery.
 
 #### Scenario: Growth from outside a network
-- **WHEN** a jump that names the role `created` fires with the `probability` `p` per step, sets the values of the new
-  node from draws in its `reset`, and adds edges from the new node to `j` with a weight of `s.j.degree /
-  reduction(s.j.degree)`
+- **WHEN** a jump that reads the position `created` fires with the `probability` `p` per step, sets the values of the
+  new node from draws in its `reset`, and adds edges from the new node to `j` with a weight of
+  `s.get_value('nodes.degree', at='j') / reduction(s.get_value('nodes.degree', at='j'))`
 - **THEN** one node joins per step with its edges, as in Barabási-Albert growth, and every new node takes its own draw
 
 #### Scenario: Galam groups
 - **WHEN** a Galam discussion system built from a group and an update law draws groups of three every step
-- **THEN** it uses an `Interaction` with `along=RandomPartition(3)`, and the majority of every group wins as before the
-  change
+- **THEN** it uses an `Interaction` with the space `space.get_cells('partition', size=3)`, and the majority of every
+  group wins as before the change
 
 #### Scenario: Agent recipes leave the core
 - **WHEN** a user imports `MovementInteraction`, `BirthDeathInteraction`, or `MatchingInteraction` from
@@ -432,7 +432,7 @@ into the next value.
 - **THEN** every next value equals the direct evaluation of the combination
 
 ### Requirement: Agent rules run member by member
-An agent rule of an interaction SHALL be able to name the role whose members run it, so every member runs it in its own
+An agent rule of an interaction SHALL be able to name the group whose members run it, so every member runs it in its own
 activation after the rules of its element and the member rules of the interactions listed before it. The solver SHALL
 take the schedule `'member'` for this, keyed by the label of the law of a movement, a transfer, a life cycle, a
 transition, or a map.
@@ -454,13 +454,14 @@ field.
 - **THEN** the avalanche sizes follow a power law over two decades
 
 ### Requirement: Pair coupling within a cutoff
-With `within`, an `Interaction` SHALL give the same reduction for every pair within a cutoff, or take minus the gradient
-of the pair energy `objective` of a `StaticLaw`. The zones of an agent flock SHALL be a realization of the field that
-uses them.
+With a `Neighborhood` as its space, an `Interaction` SHALL give the same reduction for every pair within a cutoff, or
+take minus the gradient of the pair energy `objective` of a `StaticLaw`. The zones of an agent flock SHALL be a
+realization of the field that uses them.
 
 #### Scenario: Pair coupling is the pair interaction
-- **WHEN** a user builds `Interaction('lj', among='gas', within=Neighborhood('radius', {'radius': 2.5}), laws=lambda s:
-  [StaticLaw(objective=V)])` with a pair energy `V`
+- **WHEN** a user builds `Interaction('lj', space=Neighborhood('radius', {'radius': 2.5}), laws=lambda s:
+  [StaticLaw(objective=V)])`, where the pair energy `V` reads
+  `s.get_value('gas.x', at='first')` and `at='second'`
 - **THEN** it adds minus the gradient of the energy to every member of every pair within the cutoff, and the LAMMPS
   solver lowers it to a pair style as before
 

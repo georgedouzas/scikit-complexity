@@ -10,7 +10,9 @@ law holds decide the problem a system is.
 
 ### Requirement: Two laws state every rule
 The library SHALL expose exactly two law classes, `DynamicLaw` and `StaticLaw`, from `skcomplex.components.laws`, and no
-other public law class. An interaction SHALL return its rules as instances of these two in `laws_`.
+other public law class. An element or an interaction SHALL hold its rules as instances of these two in `laws_`. The
+scenarios below write `x`, `k`, and the other single letters for the values a law reads with `system.get_value`, such as
+`x = s.get_value('ball.x')`, and `t` for `s.get_value('time')`.
 
 #### Scenario: The public laws
 - **WHEN** a user lists the public names of `skcomplex.components.laws` that are law classes
@@ -27,19 +29,19 @@ every field by keyword and only store each argument unmodified under its own nam
 never in its constructor.
 
 #### Scenario: Positional arguments
-- **WHEN** a user writes `DynamicLaw(s.x, -s.g)`
+- **WHEN** a user writes `DynamicLaw(x, -g)`
 - **THEN** a `TypeError` is raised
 
 #### Scenario: Parameters of a law
-- **WHEN** a user builds `DynamicLaw(target=s.x, rate=-s.k * s.x)` and calls `get_params()`
-- **THEN** the result maps `target` to `s.x` and `rate` to `-s.k * s.x`, and every other field to `None` or `''`
+- **WHEN** a user builds `DynamicLaw(target=x, rate=-k * x)` and calls `get_params()`
+- **THEN** the result maps `target` to `x` and `rate` to `-k * x`, and every other field to `None` or `''`
 
 #### Scenario: A cloned law
-- **WHEN** a user clones that law and calls `set_params(rate=-s.x)` on the clone
-- **THEN** the clone holds the new rate, and the first law keeps `-s.k * s.x`
+- **WHEN** a user clones that law and calls `set_params(rate=-x)` on the clone
+- **THEN** the clone holds the new rate, and the first law keeps `-k * x`
 
 #### Scenario: Checks wait for the owner
-- **WHEN** a user builds `DynamicLaw(target=s.x, rate=-s.x, update=0)`
+- **WHEN** a user builds `DynamicLaw(target=x, rate=-x, update=0)`
 - **THEN** the law is created without error, and preparing the interaction that states it raises the error that
   `update` excludes `rate`
 
@@ -50,11 +52,11 @@ kick added to that change, `update` the next value of `target` after a step of d
 added to it at each step.
 
 #### Scenario: A falling ball
-- **WHEN** a system holds `DynamicLaw(target=s.x.diff(s.t, 2), rate=-9.81)` on a ball at height 10 at rest
+- **WHEN** a system holds `DynamicLaw(target=s.get_value('ball.x', order=2), rate=-9.81)` on a ball at height 10 at rest
 - **THEN** a run gives the height `10 - 9.81 * t**2 / 2` at every frame within 1e-8
 
 #### Scenario: A logistic map
-- **WHEN** a system holds `DynamicLaw(target=s.x, update=s.r * s.x * (1 - s.x))` with `r = 2` and `x = 0.2`
+- **WHEN** a system holds `DynamicLaw(target=x, update=r * x * (1 - x))` with `r = 2` and `x = 0.2`
 - **THEN** a run of 50 steps ends within 1e-10 of 0.5
 
 ### Requirement: A dynamic law on a Hilbert space states an open quantum evolution
@@ -78,11 +80,11 @@ and `reset`. `events` SHALL be a dict from the name of each event to a dict of `
 `stop`. A trajectory SHALL record each firing under its name.
 
 #### Scenario: A reaction
-- **WHEN** a law holds `jumps={'binding': {'frequency': s.k * s.a * s.b, 'change': {s.a: -1, s.b: -1, s.c: +1}}}`
+- **WHEN** a law holds `jumps={'binding': {'frequency': k * a * b, 'change': {a: -1, b: -1, c: +1}}}`
 - **THEN** a jump run fires `binding`, records its firings under that name, and conserves `a + c` and `b + c`
 
 #### Scenario: A bouncing ball
-- **WHEN** a law holds `events={'bounce': {'when': s.x, 'reset': {s.v: -0.9 * s.v}, 'direction': -1}}`
+- **WHEN** a law holds `events={'bounce': {'when': x, 'reset': {v: -0.9 * v}, 'direction': -1}}`
 - **THEN** the velocity changes sign at each crossing of zero and the trajectory records each `bounce`
 
 ### Requirement: Settings of a term go in its params dict
@@ -93,7 +95,7 @@ name before this change, and `order` that of the key of `schedule_params`. A key
 issue that names the law.
 
 #### Scenario: Fractional noise
-- **WHEN** a law holds `noise=s.sigma` and `noise_params={'hurst': 0.7}`
+- **WHEN** a law holds `noise=sigma` and `noise_params={'hurst': 0.7}`
 - **THEN** the increments of the run are positively correlated, as with `hurst=0.7` before this change
 
 #### Scenario: Unknown key
@@ -106,11 +108,11 @@ be an expression equal to zero or a relation `==`, `<=`, or `>=`, and `objective
 minimised in order, that the values in `over` minimise or are sampled by.
 
 #### Scenario: A circuit node
-- **WHEN** a system holds `StaticLaw(constraint=s.i1 + s.i2 - s.i3)` with rate laws for two of the currents
+- **WHEN** a system holds `StaticLaw(constraint=i1 + i2 - i3)` with rate laws for two of the currents
 - **THEN** every frame of a run satisfies `i1 + i2 = i3` within 1e-9
 
 #### Scenario: A magnet
-- **WHEN** a lattice system holds `StaticLaw(objective=s.energy / s.T, over=s.spin)` and runs under Metropolis sampling
+- **WHEN** a lattice system holds `StaticLaw(objective=energy / T, over=spin)` and runs under Metropolis sampling
 - **THEN** below the critical temperature the magnetisation stays away from zero
 
 ### Requirement: The owner checks the fields of a law
@@ -161,8 +163,8 @@ A `StaticLaw` whose objective holds `integral(...)` or `final(...)` SHALL be a r
 outside an objective SHALL be a validation issue.
 
 #### Scenario: A linear quadratic regulator
-- **WHEN** a system holds `DynamicLaw(target=s.x.diff(s.t), rate=s.a * s.x + s.b * s.u)` and
-  `StaticLaw(objective=integral(s.x**2 + s.r * s.u**2), over=s.u)`
+- **WHEN** a system holds `DynamicLaw(target=s.get_value('plant.x', order=1), rate=a * x + b * u)` and
+  `StaticLaw(objective=integral(x**2 + r * u**2), over=u)`
 - **THEN** the compiler marks the problem as a run objective with the control `u`
 
 #### Scenario: A changed control

@@ -89,35 +89,37 @@ length is the number of agents alive at that frame, with their agent ids.
 - **WHEN** a user asks the trajectory of a wealth system for the agent variable `wealth` at frame 5
 - **THEN** it returns one value per agent alive at frame 5 with the matching agent ids
 
-### Requirement: Rules read their owner's constants and roles
+### Requirement: Rules read their owner's constants and groups
 A rule SHALL receive a system view scoped to the interaction or agent group that owns it, from which it reads the
-owner's constants by name and the agents of a group by role or by relative path, so the rule works unchanged when its
-system is nested in another, and an agent view SHALL report its group's label as well as its path.
+owner's constants by name and the agents of a group by the label argument that names it or by relative path, so the rule
+works unchanged when its system is nested in another, and an agent view SHALL report its group's label as well as its
+path.
 
 #### Scenario: Parameter of a nested interaction
 - **WHEN** an interaction with the constant `threshold` sits in the subsystem `farm` and its rule reads
-  `system.constant('threshold')`
+  `system.get_constant('threshold')`
 - **THEN** the rule gets the value of `farm/herding.threshold`, also after a live update of that constant
 
-#### Scenario: Group by role
-- **WHEN** an interaction binds its role `pasture` to the group `farm/patches` and its rule reads
-  `system.agents('pasture')`
+#### Scenario: Group by label argument
+- **WHEN** an interaction takes the label argument `pasture` set to the group `farm/patches` and its rule reads
+  `system.get_agents('pasture')`
 - **THEN** the rule gets the agents of `farm/patches`
 
 #### Scenario: Unknown name
-- **WHEN** a rule reads `system.agents('meadow')` and no role, relative group, or absolute group has that name
-- **THEN** a named simulation error is raised that lists the owner's roles and the available groups
+- **WHEN** a rule reads `system.get_agents('meadow')` and no label argument, relative group, or absolute group has that
+  name
+- **THEN** a named simulation error is raised that lists the owner's label arguments and the available groups
 
 #### Scenario: Group label
 - **WHEN** a rule reads `group_label` of an agent of the group `farm/cows`
 - **THEN** it gets `cows`, and `group` still gives `farm/cows`
 
-### Requirement: Agent interactions bind several groups
-An interaction whose laws are agent rules SHALL bind roles to any number of agent groups, whatever their sizes.
+### Requirement: Agent interactions read several groups
+An interaction whose laws are agent rules SHALL read any number of agent groups, whatever their sizes.
 
 #### Scenario: Two agent groups
-- **WHEN** an interaction binds the roles `women` and `premises` to two agent groups of 42 and 43 agents
-- **THEN** the system compiles to the agent-based form and the rule reads both groups through their roles
+- **WHEN** an interaction takes the label arguments `women` and `premises` set to two agent groups of 42 and 43 agents
+- **THEN** the system compiles to the agent-based form and the rule reads both groups through those arguments
 
 ### Requirement: Rules read the space geometry
 The system view SHALL report the extent of the agent space per axis and whether it wraps, and an agent view SHALL return

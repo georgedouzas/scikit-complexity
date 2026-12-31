@@ -17,7 +17,7 @@ for the reduced member and the symbols outside it stand for the reading member.
 - **THEN** each member's rate equals `-x_i + tanh(sum_j x_j)` within 1e-12
 
 #### Scenario: Instantaneous mean in an interaction
-- **WHEN** an interaction whose role binds to a group of theta neurons adds `kappa * mean(a_n * (1 - cos(theta))^n)`
+- **WHEN** an interaction whose law reads a group of theta neurons adds `kappa * mean(a_n * (1 - cos(theta))^n)`
   to every neuron's rate
 - **THEN** the drift at a random state equals the formula with the mean of the members' pulses at that state within
   1e-12, and the system has no state besides the phases

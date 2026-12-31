@@ -100,7 +100,7 @@ An interpolated series input SHALL compile and run on every backend for any numb
 values and breakpoints as for a short series.
 
 #### Scenario: Long held series
-- **WHEN** a law reads `series(s.t, times, values, 'previous')` with 1000 points at times 0 to 999
+- **WHEN** a law reads `series(s.get_value('time'), times, values, 'previous')` with 1000 points at times 0 to 999
 - **THEN** the system compiles on the NumPy and the Numba backends without a syntax or recursion error, and the input
   at time `k + 0.5` equals the value of point `k` for every `k`
 
