@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import copy
 import inspect
+import re
 from collections.abc import Callable, Collection, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Any, Self
@@ -31,6 +32,7 @@ ALONG_PARAMS = {
     'pairs': ('layer',),
 }
 CREATED = 'created'
+CREATED_PATH = re.compile(r"""get_value\(\s*(['"])(?P<head>\w+)[.'"][^)]*\bat\s*=\s*['"]created['"]""")
 PAIR_START = 'i'
 MATRIX_AXES = 2
 MIN_SIZE = 2
@@ -180,6 +182,17 @@ class GenericInteraction(BaseInteraction):
             ),
         )
 
+    def _get_shaping_arguments(self, declarations: Mapping[str, object]) -> set[str]:
+        """Return the arguments whose groups size a constant per member.
+
+        They include the arguments that the `PerMember` entries of `constants` name, such as `target` for
+        `constants={'home': PerMember('target', homes)}`.
+        """
+        given = self.constants if isinstance(self.constants, Mapping) else {}
+        params = self._get_compiled_params()
+        marked = {marker.role for marker in given.values() if isinstance(marker, PerMember) and marker.role in params}
+        return super()._get_shaping_arguments(declarations) | marked
+
     def _get_constant_entries(self) -> dict[str, object]:
         """Return the entries of `constants`, a constant per member by its values."""
         given = self.constants if isinstance(self.constants, Mapping) else {}
@@ -259,7 +272,8 @@ class GenericInteraction(BaseInteraction):
     def _get_law_sources(law: Callable[..., object]) -> list[str]:
         """Return the source of a law function and of every function it reaches.
 
-        It reaches them by name or closure, at any depth.
+        It reaches them by name or closure, at any depth, and through the methods it calls on an object it reaches,
+        such as `self._get_duplicate(s)` in a lambda that a system builds.
 
         The functions of the library itself are left out, since none of them reads a position.
         """
@@ -274,7 +288,12 @@ class GenericInteraction(BaseInteraction):
                 names = inspect.getclosurevars(function)
             except (OSError, TypeError, ValueError):
                 continue
-            reached = {**names.nonlocals, **names.globals}.values()
+            reached = list({**names.nonlocals, **names.globals}.values())
+            for holder in list(reached):
+                owner = holder if inspect.isclass(holder) or inspect.ismodule(holder) else type(holder)
+                for attribute in names.unbound:
+                    method = inspect.getattr_static(owner, attribute, None)
+                    reached.append(getattr(method, '__func__', method))
             pending.extend(
                 value for value in reached if inspect.isfunction(value) and not value.__module__.startswith(PACKAGE)
             )
@@ -302,12 +321,16 @@ class GenericInteraction(BaseInteraction):
         It is the group a jump creates a member of.
 
         Only laws whose source, or that of a function they call, names `created` are probed, so the probe runs for the
-        interactions that create members.
+        interactions that create members. A probe that stops before the read, at a value it cannot give, leaves the
+        group the source names, such as `nodes` in `get_value('nodes', at='created')`.
         """
         law = self.laws if callable(self.laws) else type(self)._prepare
-        if not any(f"'{CREATED}'" in text or f'"{CREATED}"' in text for text in self._get_law_sources(law)):
+        sources = self._get_law_sources(law)
+        if not any(f"'{CREATED}'" in text or f'"{CREATED}"' in text for text in sources):
             return None
-        return next((head for head, _, at in self._get_read_paths() if at == CREATED), None)
+        probed = next((head for head, _, at in self._get_read_paths() if at == CREATED), None)
+        named = (match.group('head') for text in sources for match in CREATED_PATH.finditer(text))
+        return probed if probed is not None else next(named, None)
 
     def _get_compiled(self) -> BaseComponent:
         """Return the interaction the engine compiles, its cells as bindings.

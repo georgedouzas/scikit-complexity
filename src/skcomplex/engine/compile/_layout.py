@@ -177,7 +177,7 @@ class LayoutPass(BasePass):
             if declaration.shape is None:
                 declarations, block = LayoutPass._declare(declarations, block, variable, declaration, is_state=True)
         for variable, declaration in constants.items():
-            if declaration.shape is None:
+            if declaration.shape is None and not LayoutPass._is_agent_data(node, variable, declaration):
                 declarations, block = LayoutPass._declare(declarations, block, variable, declaration, is_state=False)
         for variable, declaration in {**states, **constants}.items():
             if declaration.shape is not None and LayoutPass._binds_one(node, declaration, groups):
@@ -577,6 +577,15 @@ class LayoutPass(BasePass):
                 return declared_value(component, variable, declared[variable])
         arguments = component._get_law_params() if isinstance(component, BaseComponent) else {}
         return arguments[variable] if variable in arguments else default_of(component, variable)
+
+    @staticmethod
+    def _is_agent_data(node: _Node, variable: str, declaration: _Variable) -> bool:
+        """Return whether a constant of agents has a value per member, which they carry."""
+        if not node.is_agent or node.members is None:
+            return False
+        shape = np.shape(np.asarray(LayoutPass._get_value_of(node, variable), dtype=object))
+        member = LayoutPass._get_shape_of(f'{node.path}.{variable}', declaration, node.space)
+        return shape != member and shape == (node.members, *member)
 
     @staticmethod
     def _get_value_of(node: _Node, variable: str) -> object:

@@ -114,6 +114,9 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     _unbound_participants: tuple[str, ...] = ()
     laws_: Sequence[BaseTerm | DynamicLaw | StaticLaw]
 
+    _sibling_labels: frozenset[str] = frozenset()
+    """The labels of the other interactions of the system that holds the interaction, whose values its laws read."""
+
     _declared_from: tuple[list[object], Mapping[str, tuple[object, Declaration]]] | None = None
     """The attributes the variables declared from data were last read from and those variables, or `None` before the
     first read.
@@ -252,10 +255,13 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         as `body='ball'` for a law that reads `get_value(f'{self.body}.x')`, or when the source of the laws reads a path
         through it. It holds labels when it is a sequence of strings or a mapping keyed by strings one of which is such
         a head, such as the reactants of a reaction. A value that names another argument, such as `looked_up='counted'`,
-        holds no label. The words `Annotated` gives beside the string, such as `Annotated[str, 'boolean']`, are the
-        domains the role accepts. A sequence the laws read whole, such as `get_value(f'{self.units}.x')`, is a set of
-        elements the laws apply to one by one, and a sequence they read item by item is variadic, so one law reads them
-        all.
+        holds no label, and neither does one that names the interaction itself or another interaction of the system,
+        such as `inertia='inertia'` for a law that reads the mass `get_value(f'{self.inertia}.mass')` it holds. An
+        argument that a constant per member names, such as `target` for `mass: Annotated[float, PerMember('target')]`,
+        holds a label even when no law reads it. The words `Annotated` gives beside the string, such as `Annotated[str,
+        'boolean']`, are the domains the role accepts. A sequence the laws read whole, such as
+        `get_value(f'{self.units}.x')`, is a set of elements the laws apply to one by one, and a sequence they read item
+        by item is variadic, so one law reads them all.
         """
         names = {name: SR.var(name) for name in [*declared, *declarations] if name.isidentifier()}
         paths, _ = self._get_probed_reads(names)
@@ -265,6 +271,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             if at is None
         }
         read = self._get_source_arguments()
+        shaping = self._get_shaping_arguments(declarations)
         whole = {
             match.group('attribute') for source in self._get_method_sources() for match in WHOLE_PATH.finditer(source)
         }
@@ -275,9 +282,15 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 continue
             items = list(value) if isinstance(value, Mapping | list | tuple) else [value]
             labels = [item for item in items if isinstance(item, str)]
-            if not labels or len(labels) < len(items) or set(labels) <= set(params) - {name}:
+            others = (set(params) - {name}) | self._sibling_labels | {self.label}
+            roots = {label.partition('.')[0] for label in labels}
+            if (
+                not labels
+                or len(labels) < len(items)
+                or (name not in shaping and (set(labels) <= others or roots <= self._sibling_labels | {self.label}))
+            ):
                 continue
-            if name not in read and not any(self._is_read(label, heads) for label in labels):
+            if name not in read | shaping and not any(self._is_read(label, heads) for label in labels):
                 continue
             fields: Declaration = {'kind': 'role', 'variadic': not isinstance(value, str) and name not in whole}
             domains = self._get_label_domains(name)
@@ -285,6 +298,10 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 fields['domains'] = domains
             found[name] = (value, fields)
         return found
+
+    def _get_shaping_arguments(self, declarations: Mapping[str, object]) -> set[str]:
+        """Return the arguments whose groups size a constant per member."""
+        return {role for item in declarations.values() for role in getattr(item, 'shape', None) or ()}
 
     @staticmethod
     def _is_read(label: str, heads: Collection[str]) -> bool:

@@ -18,7 +18,7 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseNeighborhood, BaseSpace
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import MatrixGroup, WienerProcess
+from skcomplex.types import MatrixGroup, PerMember, WienerProcess
 
 
 def _role(**fields):
@@ -338,6 +338,103 @@ def test_a_sequence_read_whole_is_an_element_set_and_one_read_in_a_loop_is_varia
     looped = SumInteraction('sum', inputs=('a', 'b')).get_declarations()
     assert whole['units']['variadic'] is False
     assert looped['inputs']['variadic'] is True
+
+
+class HeldMassInteraction(Interaction):
+    """Mass of every member of a target, which no law reads and the forces on the target do."""
+
+    def __init__(self, label: str, *, target: str = '', mass: Annotated[float, PerMember('target')] = 1.0) -> None:
+        super().__init__(label)
+        self.target = target
+        self.mass = mass
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set no law."""
+        super()._prepare(context)
+        self.laws_: list[DynamicLaw] = []
+
+
+class HeldHomeInteraction(Interaction):
+    """Home of every member of a target, given in `constants` per member, which no law reads."""
+
+    def __init__(self, label: str, *, target: str = '', constants: Mapping[str, object] | None = None) -> None:
+        super().__init__(label, constants=constants)
+        self.target = target
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set no law."""
+        super()._prepare(context)
+        self.laws_: list[DynamicLaw] = []
+
+
+class HeldForceInteraction(Interaction):
+    """Force on a target divided by the mass that another interaction holds."""
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: str = '',
+        inertia: str = 'inertia',
+        state: str = 'x',
+        gain: float = 1.0,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.inertia = inertia
+        self.state = state
+        self.gain = gain
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the rate one over the mass of the interaction `inertia`, and read the own label."""
+        super()._prepare(context)
+        rate = context.get_value(f'{self.label}.gain') / context.get_value(f'{self.inertia}.mass')
+        self.laws_ = [DynamicLaw(target=context.get_value(f'{self.target}.{self.state}', order=1), rate=rate)]
+
+
+def test_an_argument_that_shapes_a_constant_is_a_label_argument():
+    """Test that the argument a constant per member names is a label argument, though no law reads it."""
+    annotated = HeldMassInteraction('inertia', target='ball').get_declarations()
+    given = HeldHomeInteraction('home', target='people', constants={'home': PerMember('target', [1.0])})
+    assert annotated['target']['kind'] == 'role'
+    assert given.get_declarations()['target']['kind'] == 'role'
+
+
+def test_an_argument_that_names_another_interaction_or_the_own_label_is_no_label_argument():
+    """Test that a law reads the mass of another interaction by an argument, which names no element."""
+    force = HeldForceInteraction('force', target='ball', inertia='inertia', state='force')
+    ball = Element('ball', states={'force': 0.0})
+    system = System(components=[ball, HeldMassInteraction('inertia', target='ball', mass=2.0), force])
+    trajectory = system.prepare().simulate(horizon=[0.0, 1.0])
+    assert 'inertia' not in force.get_declarations()
+    assert 'state' not in force.get_declarations()
+    assert trajectory.get_values('ball.force')[-1] == pytest.approx(0.5)
+
+
+class HeldPathInteraction(Interaction):
+    """Growth of a state of a target at the rate of a value that another interaction holds, given by its path."""
+
+    def __init__(self, label: str, *, target: str = '', source: str = '') -> None:
+        super().__init__(label)
+        self.target = target
+        self.source = source
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the rate of `x` the value at the path `source`."""
+        super()._prepare(context)
+        self.laws_ = [
+            DynamicLaw(target=context.get_value(f'{self.target}.x', order=1), rate=context.get_value(self.source)),
+        ]
+
+
+def test_an_argument_that_holds_a_path_into_another_interaction_is_no_label_argument():
+    """Test that a law reads a value of another interaction by a path an argument holds, such as `inertia.mass`."""
+    pull = HeldPathInteraction('pull', target='ball', source='inertia.mass')
+    ball = Element('ball', states={'x': 0.0})
+    system = System(components=[ball, HeldMassInteraction('inertia', target='ball', mass=2.0), pull])
+    trajectory = system.prepare().simulate(horizon=[0.0, 1.0])
+    assert 'source' not in pull.get_declarations()
+    assert trajectory.get_values('ball.x')[-1] == pytest.approx(2.0)
 
 
 class FeedInteraction(Interaction):

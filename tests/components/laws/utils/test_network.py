@@ -1572,3 +1572,28 @@ def test_created_values_read_only_bound_members():
     """Test that a start value reads the members a jump binds and draws, not a drawn end."""
     with pytest.raises(ValidationError, match='reads values the jump does not bind'):
         _get_traits('numpy', 0.0, lambda s: s.get_value('nodes', at='j').trait + 1)
+
+
+class _ArrivalHolder:
+    """Holder of the arrival of a node, which a law function reaches through a method of an object it captures."""
+
+    def __init__(self, stop: bool) -> None:
+        self.stop = stop
+
+    def _get_arrival(self, s: SimpleNamespace) -> dict[str, object]:
+        """Return the jump that links a created node to a drawn one, after a value the probe cannot give."""
+        if self.stop:
+            float(s.get_value('nodes.age', at='j'))
+        return {'probability': 1, 'change': {edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 1}}
+
+
+@pytest.mark.parametrize('stop', [False, True])
+def test_the_created_group_is_found_through_a_method_of_a_captured_object(stop):
+    """Test that the group a jump creates is found in a method the law reaches, even when the probe stops first."""
+    holder = _ArrivalHolder(stop)
+    growth = Interaction(
+        'growth',
+        space=CellSpace(kind='pairs'),
+        laws=lambda s: [DynamicLaw(jumps={'arrive': holder._get_arrival(s)})],
+    )
+    assert growth._get_created_group() == 'nodes'

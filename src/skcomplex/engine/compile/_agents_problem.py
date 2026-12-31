@@ -145,7 +145,9 @@ class AgentsProblemPass(BasePass):
                     'cannot run. Agent states take real domains, so keep the real and imaginary parts as two states.'
                 )
                 raise BackendError(error_msg)
-            states = tuple(declared)
+            constants = declarations_of(node.component_type, VariableKind.CONSTANT)
+            carried = [name for name in constants if name not in block.entries and name not in declared]
+            states = (*declared, *carried)
             visual = ProblemPass._get_visual_of(node)
             agents.append(
                 _CompiledAgents(

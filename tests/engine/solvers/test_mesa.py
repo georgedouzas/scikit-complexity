@@ -1914,3 +1914,15 @@ def test_rules_read_values_by_path():
     )
     System(components=[traders, rule], random_state=0).prepare().simulate(horizon=1)
     assert read[0] == (2.0, 0.5, 1.0)
+
+
+def _copy_weight(agent, system):
+    """Copy the constant weight of the agent into its state."""
+    agent.copied = agent.weight
+
+
+def test_agents_carry_a_constant_given_per_member():
+    """Test that every agent reads its own value of a constant given with one value per member."""
+    agents = Element('agents', states={'copied': 0.0}, constants={'n_members': 3, 'weight': [1.0, 2.0, 3.0]})
+    trajectory = _simulate(System(components=[agents, _rule('copy', 'agents', _copy_weight)]), horizon=1)
+    assert trajectory.get_agents('agents', 1).values['copied'].tolist() == [1.0, 2.0, 3.0]

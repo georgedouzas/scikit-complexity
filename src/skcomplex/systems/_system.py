@@ -232,6 +232,10 @@ class System(BaseSystem):
             component._get_grouped(groups) if isinstance(component, GenericInteraction) else component
             for component in compiled
         ]
+        labels = frozenset(component.label for component in compiled if isinstance(component, BaseInteraction))
+        for component in compiled:
+            if isinstance(component, BaseInteraction) and component._sibling_labels != labels - {component.label}:
+                component._sibling_labels = labels - {component.label}
         systems = [
             component._get_composite() if isinstance(component, BaseSystem) else component
             for component in components
