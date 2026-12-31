@@ -353,9 +353,8 @@ with expect_error(ValidationError, 'y has no partner'):
 with expect_error(ValidationError, 'hamiltonian'):
     HamiltonianInteraction('energy', target='mass', hamiltonian='kinetic').prepare()
 with expect_error(ValidationError, 'differ in size'):
-    HamiltonianInteraction('energy', target='mass', hamiltonian=lambda s: q)._prepare_in(
-        SimpleNamespace(target=SimpleNamespace(q=q, p=vector([p1, p2])), t=t),
-    )
+    mismatched = HamiltonianInteraction('energy', target='mass', hamiltonian=lambda s: s.get_value('mass.q'))
+    System(components=[Element('mass', states={'q': 0.0, 'p': [0.0, 0.0]}), mismatched]).prepare()
 energy_law = HamiltonianInteraction(
     'energy',
     target='mass',

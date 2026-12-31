@@ -29,7 +29,8 @@ NO_OBJECTIVE: Mapping[str, float] = {}
 class MetabolicCellElement(Element):
     """Cell whose values hold the fluxes, the bounds, and the gene switches of a metabolic network.
 
-    It is drawn as the linear program of its network, and `FluxBalanceInteraction.get_values` gives its values.
+    It is drawn as the linear program of its network, and `FluxBalanceInteraction.get_cell_values` gives its states
+    and constants.
     """
 
     _visual = ('linear_program', {})
@@ -180,6 +181,26 @@ class FluxBalanceInteraction(Interaction):
             values[f'lower_{identifier}'] = float(lower)
             values[f'upper_{identifier}'] = float(upper)
         return values | dict.fromkeys(map(self.get_gene_name, self.get_genes_of()), 1.0)
+
+    def get_cell_values(self, values: Mapping[str, object] | None = None) -> dict[str, dict[str, object]]:
+        """Return the states and the constants of the cell of the network, as the arguments of its element.
+
+        The fluxes are states, since the program sets them, and the bounds and the switches are constants. The call
+        `MetabolicCellElement('cell', **network.get_cell_values())` gives the cell of a network.
+
+        Args:
+            values:
+                The values that replace those the cell starts with, by name, or `None` for none.
+
+        Returns:
+            values:
+                The states and the constants by name, under the keys `states` and `constants`.
+        """
+        given = self.get_values() | dict(values or {})
+        fluxes = {self.get_flux_name(reaction) for reaction in self.reactions}
+        states = {name: value for name, value in given.items() if name in fluxes}
+        constants = {name: value for name, value in given.items() if name not in fluxes}
+        return {'states': states, 'constants': constants}
 
     def _get_gate(self, cell: SimpleNamespace, rule: str) -> Expression | int:
         """Return the condition of a rule on the switches of its genes.

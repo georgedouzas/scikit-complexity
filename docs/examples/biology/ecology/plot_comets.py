@@ -238,7 +238,7 @@ class CometsSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                ColonyCellElement('cells', values=network.get_values(), space=space),
+                ColonyCellElement('cells', **network.get_cell_values(), space=space),
                 BiomassElement('biomass', x=initial, space=space),
                 SubstrateElement('glucose', c=np.full(self.shape, concentration), space=space),
                 network,

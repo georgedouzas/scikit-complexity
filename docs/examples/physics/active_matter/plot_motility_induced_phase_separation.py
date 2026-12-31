@@ -105,7 +105,7 @@ def _pair(interaction, distance, pair_solver):
 
 def _separation(k, values):
     """Return the separation of two spheres of given values under a stiffness."""
-    pair = PointElement('pair', x=np.array([[0.0, 0.0], [0.8, 0.0]]), states=values, n_members=2)
+    pair = PointElement('pair', x=np.array([[0.0, 0.0], [0.8, 0.0]]), constants=values, n_members=2)
     soft = SoftSphereInteraction('soft', target='pair', cutoff=1.0, k=k, inertia=True)
     spheres = System(components=[pair, soft], space=ContinuousSpace(n_dim=2))
     x = spheres.set_params(solver=SymplecticSolver(dt=0.001)).prepare().simulate(horizon=_horizon(0.5, 0.001))

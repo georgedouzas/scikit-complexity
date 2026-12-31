@@ -263,7 +263,7 @@ class BrownianMotionSystem(BaseSystem):
         beads = BeadElement(
             'beads',
             x=start,
-            values={"x'": velocities},
+            states={"x'": velocities},
             n_members=self.n_particles,
             space=space,
         )

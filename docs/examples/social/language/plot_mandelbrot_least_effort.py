@@ -115,7 +115,7 @@ class LeastEffortInteraction(Interaction):
                 The view of the system, which reads values by path, with the cost of every word.
         """
         super()._prepare(s)
-        weight = -s.get_value(f'{self.target}.exponent') * s.get_value(f'{self.words}.cost')
+        weight = -s.get_value(f'{self.target}.exponent') * s.get_value('cost')
         log_partition = reduction(weight, kind='logsumexp', over=s.get_value(self.words))
         self.laws_: list[StaticLaw] = [
             StaticLaw(constraint=log_partition == 0, over=s.get_value(f'{self.target}.exponent')),

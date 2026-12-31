@@ -74,7 +74,8 @@ class SimplexCouplingInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        theta, others = context.get_value(f'{self.target}.theta'), context.get_value(f'{self.target}.others')
+        target = context.get_value(self.target)
+        theta, others = target.theta, target.others
         links = hyperedges(context.get_value('K1') * sin(others[0].theta - theta), size=PAIR)
         triangles = hyperedges(
             context.get_value('K2') * sin(others[0].theta + others[1].theta - 2 * theta),

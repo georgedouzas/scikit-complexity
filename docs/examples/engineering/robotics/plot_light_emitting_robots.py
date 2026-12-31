@@ -167,7 +167,7 @@ class SensoryDelayInteraction(Interaction):
                 The view of the system, which reads values by path.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.get_value(self.target), update=self._move)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context, update=self._move)]
 
     def _move(self, system: SystemView) -> None:
         """Measure the light of the others, set the speeds, and move the robots.

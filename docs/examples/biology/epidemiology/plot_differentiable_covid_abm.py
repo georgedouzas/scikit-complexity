@@ -557,7 +557,7 @@ assert np.all(run.get_values('daily_infections') == 0)
 assert set(np.unique(run.get_values('people.i'))) <= {0.0, 1.0}
 assert run.get_values('people.i')[-1].sum() < run.get_values('people.i')[0].sum()
 
-assert DifferentiableCovidAbmSystem(n_households=5, random_state=0).get_tags().system_tags.differentiable
+assert DifferentiableCovidAbmSystem(n_households=5, random_state=0).prepare().get_tags().system_tags.differentiable
 
 # The calibration of the script, on the same data with fewer samples and steps, holds each true beta within two of
 # its posterior deviations.

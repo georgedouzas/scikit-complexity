@@ -297,7 +297,7 @@ assert energy[-1] < 1e-3 * energy.max()
 
 for mass, message in [
     ('suspension.m9', "no constant 'm9'"),
-    ('suspensions.m2', 's.suspensions'),
+    ('suspensions.m2', "read 'suspensions'"),
     ('m2', "'<interaction>.<name>'"),
 ]:
     built = QuarterCarSystem().prepare().system_

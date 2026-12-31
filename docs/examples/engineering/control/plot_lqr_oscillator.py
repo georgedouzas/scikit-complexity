@@ -267,7 +267,7 @@ class LqrOscillatorSystem(BaseSystem):
         motion = DrivenOscillatorInteraction('motion', target='oscillator', omega=self.omega, zeta=self.zeta)
 
         linear = linearization(
-            System(components=[oscillator, motion]),
+            System(components=[_get_plant(self.x), motion]),
             controls=['oscillator.force'],
             state_weights=self.q * np.eye(2),
             control_weights=[[self.r]],
@@ -291,6 +291,11 @@ class LqrOscillatorSystem(BaseSystem):
         )
 
 
+def _get_plant(x: float = 1.0) -> Element:
+    """Return the open oscillator, whose force no law sets, so the force is a constant that linearization takes."""
+    return Element('oscillator', states={'x': x}, constants={'force': 0.0})
+
+
 SYSTEM = 'lqr_oscillator'
 
 system = LqrOscillatorSystem()
@@ -305,7 +310,7 @@ trajectory = system.prepare().simulate(horizon=np.arange(201) * 0.05, observers=
 
 composite = system.prepare().system_
 regulator, motion = composite.components[1:3]
-linear = linearization(System(components=[*composite.components[:1], motion]), controls=['oscillator.force'])
+linear = linearization(System(components=[_get_plant(), motion]), controls=['oscillator.force'])
 gain = np.array([regulator.gain])
 slowest = max(np.linalg.eigvals(linear.A - linear.B @ gain).real)
 times, energy = trajectory.times, trajectory.get_values('energy')
@@ -334,12 +339,7 @@ assert checked.get_values('energy')[-1] < 1e-4
 free = LqrOscillatorSystem(r=1e6).prepare().simulate(horizon=np.arange(201) * 0.05)
 assert free.get_values('energy')[-1] > 0.4
 
-plant = System(
-    components=[
-        *list(LqrOscillatorSystem().prepare().system_.components[:1]),
-        DrivenOscillatorInteraction('motion', target='oscillator'),
-    ],
-)
+plant = System(components=[_get_plant(), DrivenOscillatorInteraction('motion', target='oscillator')])
 assert linearization(plant, controls=['oscillator.force']).controllability == 2
 
 oscillator = LqrOscillatorSystem(r=1e6).prepare().system_

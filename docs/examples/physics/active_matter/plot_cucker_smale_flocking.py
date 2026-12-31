@@ -210,7 +210,7 @@ class CuckerSmaleFlockingSystem(BaseSystem):
         birds = BirdElement(
             'birds',
             x=rng.uniform(0.0, self.size, (self.n_agents, 2)),
-            values={"x'": rng.normal(0.0, 1.0, (self.n_agents, 2))},
+            states={"x'": rng.normal(0.0, 1.0, (self.n_agents, 2))},
             n_members=self.n_agents,
             space=plane,
         )

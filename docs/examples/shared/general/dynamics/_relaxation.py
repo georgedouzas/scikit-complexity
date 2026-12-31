@@ -117,7 +117,7 @@ class RelaxationInteraction(Interaction):
 
     def _evaluate(self, name: str, value: object, context: SimpleNamespace) -> object:
         """Return the value of a function, or the constant symbol `name` of a number."""
-        return value(context) if callable(value) else context.get_value(name)
+        return value(context) if callable(value) else context.get_value(f'{self.label}.{name}')
 
     def _get_goal(self, context: SimpleNamespace) -> object:
         """Return the goal, which a subclass derives from its constants."""

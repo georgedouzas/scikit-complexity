@@ -126,7 +126,7 @@ class ElementaryFluxModesSystem(BaseSystem):
         """Return the system of the toy network of Raman."""
         closed = {f'{bound}_{name}': 0.0 for name in self.knockouts for bound in ('lower', 'upper')}
         network = ToyFluxBalanceInteraction('fba')
-        cell = MetabolicCellElement('cell', values=network.get_values() | closed)
+        cell = MetabolicCellElement('cell', **network.get_cell_values(closed))
         return System(self.label, components=[cell, network])
 
 
@@ -179,7 +179,7 @@ def _analysed(system):
 def _genome_scale_system():
     """Return the E. coli core system of the textbook network."""
     network = load_network('textbook', 'cell')
-    return System(components=[Element('cell', states=network.get_values()), network])
+    return System(components=[Element('cell', **network.get_cell_values()), network])
 
 
 def _column(analysis, name):
@@ -192,7 +192,7 @@ AEROBIC = 0.8739215
 
 def _get_community(networks):
     """Return the system of some networks, each with its cell."""
-    cells = [Element(network.cell, states=network.get_values()) for network in networks]
+    cells = [Element(network.cell, **network.get_cell_values()) for network in networks]
     return System(components=[*cells, *networks])
 
 

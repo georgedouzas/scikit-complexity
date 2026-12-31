@@ -439,7 +439,8 @@ def _network_of(system: System) -> FluxBalanceInteraction:
     cells = {element.label: element for element in system.components[:1] if isinstance(element, Element)}
     for interaction in system.components[1:2]:
         if isinstance(interaction, FluxBalanceInteraction) and interaction.cell in cells:
-            given = dict(cells[interaction.cell].get_params()['values'] or {})
+            params = cells[interaction.cell].get_params()
+            given = {**(params['states'] or {}), **(params['constants'] or {})}
             values = interaction.get_values() | {name: float(np.asarray(value)) for name, value in given.items()}
             reactions = {
                 name: (
@@ -680,7 +681,7 @@ def _drawn_vertices(fit: _Fit, rng: np.random.Generator) -> Array:
         **{f'lower_{network._get_identifier(name)}': value for name, value in fixed.items()},
         **{f'upper_{network._get_identifier(name)}': value for name, value in fixed.items()},
     }
-    cell = MetabolicCellElement(network.cell, values=network.get_values() | identifiers)
+    cell = MetabolicCellElement(network.cell, **network.get_cell_values(identifiers))
     vertices = []
     for _ in range(VERTEX_DRAWS):
         weights = {name: float(value) for name, value in zip(reactions, rng.normal(size=len(reactions)), strict=True)}
@@ -1109,7 +1110,7 @@ class Carbon13MFASystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the system of a metabolic network that `labelling` fits to labelling data."""
         network = TcaFluxBalanceInteraction('fba') if self.network is None else self.network
-        cell = MetabolicCellElement(network.cell, values=network.get_values())
+        cell = MetabolicCellElement(network.cell, **network.get_cell_values())
         return System(self.label, components=[cell, network])
 
 
@@ -1196,7 +1197,7 @@ analysis = tca_labelling_analysis(noise=0.002, random_state=0)
 result = analysis(system)
 network, cell = system.components[1], system.components[0]
 fixed = {f'{bound}_{name}': result.fluxes[name] for name in TRUE for bound in ('lower', 'upper')}
-estimated = System(components=[type(cell)(cell.label, values=network.get_values() | fixed), network])
+estimated = System(components=[type(cell)(cell.label, **network.get_cell_values(fixed)), network])
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='tca/graph')
 estimated.prepare().simulate(observers=[observer], horizon=0.0)
 
@@ -1310,7 +1311,7 @@ SECOND_TRACER = {'AcCoA': {'00': 0.5, '11': 0.5}, 'Asp': ASPARTATE}
 def _get_system(reactions):
     """Return the system of a network of some reactions whose cell is `net`."""
     network = FluxBalanceInteraction('fba', cell='net', reactions=reactions)
-    return System(components=[Element('net', states=network.get_values()), network])
+    return System(components=[Element('net', **network.get_cell_values()), network])
 
 
 def _system():

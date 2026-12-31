@@ -130,7 +130,7 @@ class MetabolicPerturbationsSystem(BaseSystem):
         """
         network = load_network('textbook', 'cell')
         knocked = {network.get_gene_name(gene): 0.0 for gene in self.genes}
-        cell = MetabolicCellElement('cell', values=network.get_values() | knocked)
+        cell = MetabolicCellElement('cell', **network.get_cell_values(knocked))
         return System(self.label, components=[cell, network])
 
 
@@ -187,7 +187,7 @@ AEROBIC = 0.8739215
 
 def _get_system(network, **values):
     """Return the system of a network whose cell starts with some values replaced."""
-    cell = Element(network.cell, states=network.get_values() | values)
+    cell = Element(network.cell, **network.get_cell_values(values))
     return System(components=[cell, network])
 
 

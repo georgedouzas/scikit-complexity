@@ -121,7 +121,8 @@ def to_cobra(network: FluxBalanceInteraction, cell: Element | None = None) -> ob
             The `cobra.Model`.
     """
     cobra = load_cobra()
-    given = dict(cell.get_params()['values'] or {}) if cell is not None else {}
+    params = cell.get_params() if cell is not None else {}
+    given = {**(params.get('states') or {}), **(params.get('constants') or {})}
     values = network.get_values() | {name: float(np.asarray(value)) for name, value in given.items()}
     system = cobra.Model(network.cell if cell is None else cell.label)
     metabolites: dict[str, object] = {}

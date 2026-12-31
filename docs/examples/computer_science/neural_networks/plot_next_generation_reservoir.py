@@ -541,8 +541,8 @@ assert not np.linalg.norm(forecast - truth, axis=1).max() < limit
 values = _lorenz_samples()[:400]
 system = NextGenerationReservoirSystem(series=values, delay=3).prepare().system_
 element = system.components[0]
-assert np.isclose(element.values['x'], values[-1, 0])
-assert np.allclose([element.values['x[-1]'], element.values['x[-2]']], values[[-2, -3], 0])
+assert np.isclose(element.states['x'], values[-1, 0])
+assert np.allclose([element.states['x[-1]'], element.states['x[-2]']], values[[-2, -3], 0])
 assert [interaction.label for interaction in system.components[1:4]] == VARIABLES
 system.prepare()
 assert system.states_[:3] == ('reservoir.x', 'reservoir.x[-1]', 'reservoir.x[-2]')
@@ -560,8 +560,8 @@ assert isinstance(NextGenerationReservoirSystem(samples=400).prepare().system_, 
 # A clone keeps the values of the variables and of their lags.
 values = np.sin(0.1 * np.arange(200.0))[:, None]
 element = clone(NextGenerationReservoirSystem(series=values, variables=['v'])).prepare().system_.components[0]
-assert element.values.keys() == {'v', 'v[-1]'}
-assert np.allclose([element.values['v'], element.values['v[-1]']], [values[-1, 0], values[-2, 0]])
+assert element.states.keys() == {'v', 'v[-1]'}
+assert np.allclose([element.states['v'], element.states['v[-1]']], [values[-1, 0], values[-2, 0]])
 
 # Test a forecast against the values recorded before the element moved to declared states.
 values = np.sin(0.1 * np.arange(200.0))[:, None]

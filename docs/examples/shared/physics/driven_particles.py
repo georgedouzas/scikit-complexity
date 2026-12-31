@@ -65,15 +65,16 @@ class ReservoirInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_ = []
-        for site in context.get_value(self.sites):
-            entry = context.get_value('inflow') * (1 - site.n if self.exclusion else 1)
+        for site in self.sites:
+            n = context.get_value(f'{site}.n')
+            entry = context.get_value('inflow') * (1 - n if self.exclusion else 1)
             self.laws_ += [
-                DynamicLaw(jumps={'jump': {'frequency': entry, 'change': {site.n: 1}}}),
+                DynamicLaw(jumps={'jump': {'frequency': entry, 'change': {n: 1}}}),
                 DynamicLaw(
                     jumps={
                         'jump': {
-                            'frequency': context.get_value('outflow') * where(site.n > 0, 1, 0),
-                            'change': {site.n: -1},
+                            'frequency': context.get_value('outflow') * where(n > 0, 1, 0),
+                            'change': {n: -1},
                         },
                     },
                 ),

@@ -162,7 +162,7 @@ class CommunityFBASystem(BaseSystem):
             if knockout:
                 identifier = network._get_identifier(knockout)
                 values |= {f'lower_{identifier}': 0.0, f'upper_{identifier}': 0.0}
-            members.append(MetabolicCellElement(network.cell, values=values))
+            members.append(MetabolicCellElement(network.cell, **network.get_cell_values(values)))
             networks.append(network)
         joint = CommunityInteraction(
             'joint',

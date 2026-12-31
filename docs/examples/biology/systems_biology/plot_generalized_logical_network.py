@@ -93,7 +93,7 @@ class LogicalRegulationInteraction(Interaction):
         thresholds:
             The level at which every regulator acts, in the order of the regulators.
 
-        constants:
+        logical_constants:
             The focal level of the target for every combination of acting regulators.
     """
 
@@ -104,13 +104,13 @@ class LogicalRegulationInteraction(Interaction):
         target: str,
         regulators: tuple[str, ...] = (),
         thresholds: Sequence[int] = (),
-        constants: Mapping[tuple[bool, ...], int] | None = None,
+        logical_constants: Mapping[tuple[bool, ...], int] | None = None,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.regulators = regulators
         self.thresholds = thresholds
-        self.constants = constants
+        self.logical_constants = logical_constants
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the steps of the target up and down towards its focal level.
@@ -132,7 +132,7 @@ class LogicalRegulationInteraction(Interaction):
 
         It is the logical constant of the regulators that act.
         """
-        constants = self.constants or {}
+        constants = self.logical_constants or {}
         focal: Expression = SR(0)
         for acting in product((False, True), repeat=len(levels)):
             indicator: Expression = SR(1)
@@ -252,7 +252,7 @@ class GeneralizedLogicalNetworkSystem(BaseSystem):
                         target=name,
                         regulators=tuple(regulators),
                         thresholds=tuple(thresholds),
-                        constants=dict(constants),
+                        logical_constants=dict(constants),
                     )
                     for name, (regulators, thresholds, constants) in network.items()
                 ],

@@ -83,6 +83,9 @@ class PointElement(Element):
         states:
             Further values by name, such as the starting velocity `"x'"`.
 
+        constants:
+            Values by name that no law changes, such as the mass `m`.
+
         n_members:
             The number of points, or `None` for one.
 
@@ -98,10 +101,11 @@ class PointElement(Element):
         x: npt.ArrayLike = 0.0,
         *,
         states: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, states=states, space=space)
+        super().__init__(label, states=states, constants=constants, space=space)
         self.n_members = n_members
         self.x = x
 

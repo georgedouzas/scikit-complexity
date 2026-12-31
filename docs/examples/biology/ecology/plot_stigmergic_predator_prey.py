@@ -142,8 +142,8 @@ class ForagerElement(Element):
         experience:
             The distress the animal experienced in the step, before it moved.
 
-        constants:
-            Further values by name, such as the cells `x` and `y` of the animals.
+        states:
+            Further states by name, such as the cells `x` and `y` of the animals, which their moves change.
 
         n_members:
             The number of animals, or `None` for one.
@@ -163,11 +163,11 @@ class ForagerElement(Element):
         happiness: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         distress: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         experience: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        constants: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, constants=constants, space=space)
+        super().__init__(label, states=states, space=space)
         self.n_members = n_members
         self.age = age
         self.hunger = hunger
@@ -830,13 +830,13 @@ class StigmergicPredatorPreySystem(BaseSystem):
             ),
             StigmergicPreyElement(
                 PREY,
-                values=self._get_cells(prey_cells),
+                states=self._get_cells(prey_cells),
                 n_members=self.prey,
                 space=grid,
             ),
             StigmergicPredatorElement(
                 PREDATORS,
-                values=self._get_cells(predator_cells),
+                states=self._get_cells(predator_cells),
                 n_members=self.predators,
                 space=grid,
             ),

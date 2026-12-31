@@ -438,4 +438,4 @@ for params, floor in [
 ]:
     assert SuteraFraedrichTippingSystem(**params).prepare().system_.components[1].ice_coalbedo == floor
 warm = SuteraFraedrichTippingSystem(tipping='rate').prepare()
-assert round(warm.system_.components[0].values['T'], 1) == 291.6
+assert round(warm.system_.components[0].states['T'], 1) == 291.6

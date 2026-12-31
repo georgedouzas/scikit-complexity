@@ -312,7 +312,7 @@ np.testing.assert_allclose(run.get_values('voltage'), 10.0 * 4.0e-10 * 2.0e4 * s
 
 for mass, message in [
     ('suspension.m9', "no constant 'm9'"),
-    ('suspensions.m1', 's.suspensions'),
+    ('suspensions.m1', "read 'suspensions'"),
     ('m1', "'<interaction>.<name>'"),
 ]:
     composite = VibrationEnergyHarvesterSystem().prepare().system_

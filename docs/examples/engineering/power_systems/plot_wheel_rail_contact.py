@@ -370,7 +370,7 @@ assert abs(rail[-1] - rail[-201]) <= 1e-4
 assert rail.max() > 0.1
 
 for force in ['wheels', 'ballast']:
-    for mass, message in [('pad.m9', "no constant 'm9'"), ('pads.m1', 's.pads'), ('m1', "'<interaction>.<name>'")]:
+    for mass, message in [('pad.m9', "no constant 'm9'"), ('pads.m1', "read 'pads'"), ('m1', "'<interaction>.<name>'")]:
         composite = WheelRailContactSystem().prepare().system_
         with expect_error(LabelError, message):
             composite.set_params(**{f'{force}__mass': mass}).prepare()

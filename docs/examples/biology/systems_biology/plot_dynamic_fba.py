@@ -186,7 +186,7 @@ class DynamicFBASystem(BaseSystem):
             parsimonious=True,
             infeasible='zero',
         )
-        cell = MetabolicCellElement('cell', values=network.get_values())
+        cell = MetabolicCellElement('cell', **network.get_cell_values())
         amounts = [BiomassElement('biomass', x=self.biomass), SubstrateElement('glucose', c=self.glucose)]
         static = self.approach == 'static'
         cell_path = 'fba/cell' if static else 'cell'

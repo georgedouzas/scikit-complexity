@@ -196,8 +196,8 @@ class ProductElement(Element):
         label:
             The label of the agent or group.
 
-        shelved:
-            The time at which the product was put on the shelf.
+        states:
+            The values the rules change, the time `shelved` at which the product was put on the shelf.
 
         constants:
             Further values by name, such as the `node` of the shop of every member.
@@ -213,14 +213,13 @@ class ProductElement(Element):
         self,
         label: str,
         *,
-        shelved: object = 0.0,
+        states: Mapping[str, object] | None = None,
         constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, constants=constants, space=space)
+        super().__init__(label, states=states, constants=constants, space=space)
         self.n_members = n_members
-        self.shelved = shelved
 
 
 class PerishableGoodsDuopolySystem(BaseSystem):
@@ -422,6 +421,7 @@ class PerishableGoodsDuopolySystem(BaseSystem):
                 ),
                 ProductElement(
                     'products',
+                    states={'shelved': 0.0},
                     constants={'node': np.repeat(np.arange(N_SHOPS), shelf)},
                     n_members=N_SHOPS * shelf,
                     space=space,

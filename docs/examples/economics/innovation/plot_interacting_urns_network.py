@@ -213,8 +213,7 @@ class TriggeringInteraction(Interaction):
             DynamicLaw(target=context.get_value(self.target), update=self._grow, label=GROW),
         ]
 
-    @staticmethod
-    def _draw(agent: UrnView, system: SystemView) -> None:
+    def _draw(self, agent: UrnView, system: SystemView) -> None:
         """Draw a ball from the social urn of the node.
 
         It records its colour and whether it is a novelty.
@@ -226,8 +225,8 @@ class TriggeringInteraction(Interaction):
             system:
                 The view of the system.
         """
-        own = [ball for ball in agent.get_agents_here(BALLS) if isinstance(ball, BallView)]
-        social = [ball for ball in agent.get_neighbors(group=BALLS) if isinstance(ball, BallView)]
+        own = [ball for ball in agent.get_agents_here(self.balls) if isinstance(ball, BallView)]
+        social = [ball for ball in agent.get_neighbors(group=self.balls) if isinstance(ball, BallView)]
         colors = [ball.color for ball in own] + [ball.color for ball in social]
         weights = np.asarray([ball.count for ball in own] + [1.0] * len(social), dtype=float)
         if not colors:
@@ -236,8 +235,7 @@ class TriggeringInteraction(Interaction):
         agent.color = chosen
         agent.novel = float(not any(ball.color == chosen and ball.drawn for ball in own))
 
-    @staticmethod
-    def _grow(agent: UrnView, system: SystemView) -> None:
+    def _grow(self, agent: UrnView, system: SystemView) -> None:
         """Reinforce the drawn colour in the own urn.
 
         After a novelty, it adds the colours of the adjacent possible.
@@ -252,10 +250,10 @@ class TriggeringInteraction(Interaction):
         if agent.color < 0:
             return
         rho, nu = int(system.get_constant('rho')), int(system.get_constant('nu'))
-        own = [ball for ball in agent.get_agents_here(BALLS) if isinstance(ball, BallView)]
+        own = [ball for ball in agent.get_agents_here(self.balls) if isinstance(ball, BallView)]
         ball = next((ball for ball in own if ball.color == agent.color), None)
         if ball is None:
-            agent.create(BALLS, color=agent.color, count=rho, drawn=1)
+            agent.create(self.balls, color=agent.color, count=rho, drawn=1)
         else:
             ball.count += rho
             ball.drawn = 1
@@ -266,10 +264,10 @@ class TriggeringInteraction(Interaction):
         first = (
             stored
             if isinstance(stored, int)
-            else int(max(item.color for item in cast(list[BallView], system.get_agents(BALLS)))) + 1
+            else int(max(item.color for item in cast(list[BallView], system.get_agents(self.balls)))) + 1
         )
         for color in range(first, first + nu + 1):
-            agent.create(BALLS, color=color, count=1, drawn=0)
+            agent.create(self.balls, color=color, count=1, drawn=0)
         system.storage['colors'] = first + nu + 1
 
 

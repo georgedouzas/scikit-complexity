@@ -139,7 +139,9 @@ def _get_members(system: System) -> list[Member]:
 def _get_value(member: Member, name: str) -> float:
     """Return a value of the cell of a member, or the value its network starts with."""
     network, cell = member
-    return float((network.get_values() | dict(cell.get_params()['values'] or {}))[name])
+    params = cell.get_params()
+    given = {**(params['states'] or {}), **(params['constants'] or {})}
+    return float((network.get_values() | given)[name])
 
 
 def _member_laws(s: SimpleNamespace, position: int, member: Member) -> list[StaticLaw]:
@@ -212,7 +214,7 @@ def _community_problem(members: list[Member], medium: Mapping[str, float] | None
         for position, member in enumerate(members)
         for column in range(len(member[0].reactions))
     ]
-    community = Element(ELEMENT_LABEL, states={**dict.fromkeys(names, 0.0), 'rate': 0.0})
+    community = Element(ELEMENT_LABEL, states=dict.fromkeys(names, 0.0), constants={'rate': 0.0})
     program = Interaction(
         'steadycom',
         laws=partial(_community_laws, members, medium),

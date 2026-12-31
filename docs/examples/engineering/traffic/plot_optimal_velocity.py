@@ -257,7 +257,7 @@ def _per_car(system, interaction):
     """Return the ring road of a group of cars rebuilt as one element and one interaction per car."""
     cars, following = system.components[0], system.components[1]
     n_cars, road = cars.n_members, following.road_length
-    speeds = np.broadcast_to((cars.values or {}).get("x'", 0.0), n_cars)
+    speeds = np.broadcast_to((cars.states or {}).get("x'", 0.0), n_cars)
     elements = [
         CarElement(f'car_{index}', cars.x[index], states={"x'": float(speeds[index])}) for index in range(n_cars)
     ]

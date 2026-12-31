@@ -166,7 +166,7 @@ class DynamicMultispeciesFBASystem(BaseSystem):
                 f'cell_{name}',
                 label=f'fba_{name}',
             ).set_params(parsimonious=True, infeasible='zero')
-            cells.append(MetabolicCellElement(network.cell, values=network.get_values()))
+            cells.append(MetabolicCellElement(network.cell, **network.get_cell_values()))
             networks.append(network)
             interactions += [
                 ExchangeInteraction(

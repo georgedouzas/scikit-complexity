@@ -208,7 +208,7 @@ class KineticCrowdInteraction(Interaction):
         super()._prepare(s)
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=s, update=self._walk)]
 
-    def _get_cells(self, x: Array, y: Array) -> tuple[IntArray, IntArray, tuple[int, int]]:
+    def _get_grid_cells(self, x: Array, y: Array) -> tuple[IntArray, IntArray, tuple[int, int]]:
         """Return the cell indices of positions along and across the street.
 
         It also returns the numbers of cells.
@@ -223,7 +223,7 @@ class KineticCrowdInteraction(Interaction):
 
         The fields are the density, its gradient, and the means.
         """
-        column, row, shape = self._get_cells(x, y)
+        column, row, shape = self._get_grid_cells(x, y)
         area = (self.length / shape[0]) * (self.width / shape[1])
         counts = [np.zeros(shape) for _ in range(2)]
         for side in range(2):

@@ -396,7 +396,7 @@ first = HigherOrderRandomLotkaVolterraSystem(n_species=10, random_state=3).prepa
 again = HigherOrderRandomLotkaVolterraSystem(n_species=10, random_state=3).prepare().system_
 other = HigherOrderRandomLotkaVolterraSystem(n_species=10, random_state=4).prepare().system_
 np.testing.assert_array_equal(first.components[2].a, again.components[2].a)
-np.testing.assert_array_equal(first.components[0].values['x'], again.components[0].values['x'])
+np.testing.assert_array_equal(first.components[0].states['x'], again.components[0].states['x'])
 assert not np.array_equal(first.components[2].a, other.components[2].a)
 
 # Check that with a tensor of zeros every species converges to its carrying capacity within 1e-6.
@@ -416,7 +416,7 @@ assert np.all(final[1] < final[0])
 # Check that random communities stay finite, with the surviving fraction and mean abundance of the paper's theory.
 # Eight communities of 60 species stand for the twenty of 200 of the paper, to keep the run short.
 drawn = [HigherOrderRandomLotkaVolterraSystem(n_species=60, random_state=seed).prepare().system_ for seed in range(8)]
-rows = [{'triplets.a': system.components[2].a, 'species.x': system.components[0].values['x']} for system in drawn]
+rows = [{'triplets.a': system.components[2].a, 'species.x': system.components[0].states['x']} for system in drawn]
 solver = ScipyODESolver('RK45', rtol=1e-6, atol=1e-9)
 result = sweep(drawn[0].set_params(solver=solver), rows, scoring={'x': 'species.x'}, horizon=np.arange(2) * 1000.0)
 final = result['score_x']

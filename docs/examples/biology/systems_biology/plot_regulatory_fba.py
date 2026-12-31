@@ -239,11 +239,10 @@ class RegulatoryFBASystem(BaseSystem):
             infeasible='zero',
         )
         identifier = network._get_identifier(ACETATE_EXCHANGE)
-        values = network.get_values() | {
-            f'lower_{identifier}': -float(self.acetate_vmax),
-            **{network.get_gene_name(gene): 0.0 for gene in ACETATE_GENES},
-        }
-        cell = MetabolicCellElement('cell', values=values)
+        values = network.get_cell_values({f'lower_{identifier}': -float(self.acetate_vmax)})
+        switches = {network.get_gene_name(gene): 0.0 for gene in ACETATE_GENES}
+        constants = {name: value for name, value in values['constants'].items() if name not in switches}
+        cell = MetabolicCellElement('cell', states=values['states'] | switches, constants=constants)
         nodes = [BooleanNodeElement(f'node_{position}', x=1) for position in range(self.lag + 1)]
         chain = [
             GlucoseSensorInteraction(

@@ -157,7 +157,7 @@ class IdealGasSystem(BaseSystem):
         molecules = GasMoleculeElement(
             'gas',
             x=rng.uniform(0.0, self.size, size=(self.n_molecules, self.n_dim)),
-            values={"x'": velocities},
+            states={"x'": velocities},
             n_members=self.n_molecules,
             space=box,
         )
@@ -429,7 +429,7 @@ assert np.all((positions >= 0) & (positions <= 1))
 speeds = np.linalg.norm(velocities, axis=2)
 assert np.allclose(speeds, speeds[0])
 gas = IdealGasSystem(n_molecules=20_000, kT=2.0, mass=4.0, n_dim=3, random_state=3).prepare().system_
-velocities = gas.components[0].values["x'"]
+velocities = gas.components[0].states["x'"]
 assert np.allclose(velocities.sum(axis=0), 0.0)
 assert math.isclose(4.0 * float((velocities**2).mean()), 2.0, rel_tol=0.02)
 seeded = IdealGasSystem(random_state=0).prepare().simulate(horizon=np.arange(201) * 0.01).get_values("gas.x'")
@@ -485,7 +485,7 @@ for solver in (SDESolver(dt=0.005), LammpsSolver(dt=0.01, pairs=LAMMPS_PAIRS, fi
     assert math.isclose((velocities[-5:] ** 2).sum(axis=2).mean() / 2, 2.0, rel_tol=0.05)
 
 # The point, the element of every molecule.
-flight = _flight(x=np.array([0.0, 0.0]), values={"x'": np.array([1.0, 2.0])}).prepare().simulate(horizon=np.arange(3.0))
+flight = _flight(x=np.array([0.0, 0.0]), states={"x'": np.array([1.0, 2.0])}).prepare().simulate(horizon=np.arange(3.0))
 assert np.allclose(flight.get_values('ball.x')[-1], [2.0, 2.0], rtol=1e-6, atol=1e-12)
 assert np.allclose(flight.get_values("ball.x'")[-1], [1.0, 0.0], rtol=1e-6, atol=1e-12)
 assert _flight(x=np.zeros((3, 2)), n_members=3).prepare().states_ == (
