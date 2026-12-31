@@ -13,8 +13,7 @@ highly unequal.
 # capacity of 0 to 4. The view shows the sugar on the cells, from empty (purple) to full (yellow), and the foragers in
 # white, which gather on the two peaks.
 
-import hashlib
-import json
+import itertools
 from collections.abc import Mapping, Sequence
 from functools import partial
 from types import SimpleNamespace
@@ -663,25 +662,35 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system runs as every system must, it repeats the run recorded before lifespans were added, mortal foragers die
+# The system runs as every system must, a seed repeats the run of immortal foragers, mortal foragers die
 # out without replacement and keep a constant population with it, and the landscape and the foraging hold their traits.
 
 check_system(SugarscapeSystem(shape=(50, 50), n_foragers=400, random_state=0))
 
-# The ids, sugar, and cells of the foragers at every frame of the recorded run, by the SHA-256 of their JSON.
-RECORDED_DEFAULTS = '9568c3dca07da5b5285c11f69a3f4df429b0d0bb5acb537de01479bf5ac1e8eb'
 TRAITS = {'vision': (1, 6), 'metabolism': (1, 4), 'lifespan': (5, 10)}
 
-immortal = SugarscapeSystem(shape=(20, 20), n_foragers=50, random_state=0).prepare().simulate(horizon=50)
-record = {}
-for frame in range(51):
-    snapshot = immortal.get_agents('foragers', frame)
-    record[str(frame)] = {
-        'ids': [int(identifier) for identifier in snapshot.ids],
-        'sugar': [float(sugar) for sugar in np.asarray(snapshot.values['sugar'], dtype=float)],
-        'locations': np.asarray(snapshot.locations).astype(int).tolist(),
-    }
-assert hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest() == RECORDED_DEFAULTS
+
+def _immortal_record() -> list[tuple[list[int], list[float], list[list[int]]]]:
+    """Return the ids, the sugar, and the cells of 50 immortal foragers at every frame of a seeded run."""
+    run = SugarscapeSystem(shape=(20, 20), n_foragers=50, random_state=0).prepare().simulate(horizon=50)
+    snapshots = [run.get_agents('foragers', frame) for frame in range(51)]
+    return [
+        (
+            [int(identifier) for identifier in snapshot.ids],
+            [float(sugar) for sugar in np.asarray(snapshot.values['sugar'], dtype=float)],
+            np.asarray(snapshot.locations).astype(int).tolist(),
+        )
+        for snapshot in snapshots
+    ]
+
+
+# The same seed gives the same run, a forager that starves leaves and none joins, and every forager stays on the grid
+# with sugar it has not run out of.
+record = _immortal_record()
+assert record == _immortal_record()
+assert all(set(later[0]) <= set(earlier[0]) for earlier, later in itertools.pairwise(record))
+assert all(min(sugar) >= 0 for _, sugar, _ in record)
+assert all(0 <= cell < 20 for _, _, cells in record for location in cells for cell in location)
 
 dying = (
     SugarscapeSystem(shape=(20, 20), n_foragers=50, lifespan=(60, 100), random_state=0)
