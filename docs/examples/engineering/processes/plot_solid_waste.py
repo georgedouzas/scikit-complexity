@@ -71,7 +71,7 @@ class WasteSystemElement(Element):
 class WasteSystemInteraction(Interaction):
     """Generation, collection, treatment, and sales of the solid waste of a city.
 
-    The flows read the stocks of the element the role `target` binds and the constants of the interaction.
+    The flows read the stocks of the element `target` names and the constants of the interaction.
 
     Args:
         label:

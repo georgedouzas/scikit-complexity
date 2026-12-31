@@ -73,7 +73,7 @@ class InvolutiveRuleInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         window = Neighborhood('lattice', {'offsets': tuple((offset,) for offset in range(-1, self.n + 1))})

@@ -83,7 +83,7 @@ class TransportedCouplingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names, with the connection `A` of the edge.
+                The view of the system, which reads values by path, with the connection `A` of the edge.
         """
         super()._prepare(context)
         source, target = context.get_value(self.group, at='source'), context.get_value(self.group, at='target')

@@ -56,7 +56,7 @@ class ReliefPipelineElement(Element):
 class ReliefPipelineInteraction(Interaction):
     """Shipments, arrivals, and distribution of the food of a relief supply line.
 
-    The flows read the stocks of the element the role `target` binds and the constants of the interaction.
+    The flows read the stocks of the element `target` names and the constants of the interaction.
 
     Args:
         label:

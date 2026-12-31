@@ -91,7 +91,7 @@ class WheelLoadInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         t, period, width, force, spacing = (context.get_value(name) for name in ('time', 'T', 'width', 'F', 'spacing'))
@@ -167,7 +167,7 @@ class BallastInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         path = f'{self.target}.{self.state}'

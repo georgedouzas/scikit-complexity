@@ -143,7 +143,7 @@ class TuringMachineInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         states = (context.get_value(f'{self.target}.symbol'), context.get_value(f'{self.target}.head'))

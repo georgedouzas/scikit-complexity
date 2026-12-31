@@ -93,7 +93,7 @@ class PersistentStepInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         d, x = context.get_value(f'{self.target}.d'), context.get_value(f'{self.target}.x')

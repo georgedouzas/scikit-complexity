@@ -78,7 +78,7 @@ plt.show()
 # survive in clusters at 1.6 while defectors win at 3, the play holds the temptation that `set_params` changes, and an
 # unknown imitation is rejected. The checks of `ImitationInteraction`, which the play of the system relies on, follow:
 # voters reach consensus, the majority, best, better, and Fermi rules copy as they should in continuous and discrete
-# time, with schedules, renamed roles, ties, and layers.
+# time, with schedules, renamed label arguments, ties, and layers.
 
 
 def _horizon(until, dt=None):

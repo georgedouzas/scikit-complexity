@@ -62,7 +62,7 @@ class IrrigationSchemeElement(Element):
 class IrrigationSchemeInteraction(Interaction):
     """Flows of water between the reservoir, the soil, and the groundwater of an irrigation scheme.
 
-    The flows read the stocks of the element the role `target` binds and the constants of the interaction.
+    The flows read the stocks of the element `target` names and the constants of the interaction.
 
     Args:
         label:

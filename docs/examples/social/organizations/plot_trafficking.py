@@ -220,7 +220,7 @@ class DailyMovementsInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         self.laws_: list[DynamicLaw] = [
@@ -519,7 +519,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must, the daily interaction reads both groups through roles and
+# The system works as every system of the library must, the daily interaction reads both groups by label and
 # matches a recorded run, and victims stay in brothels, which run higher bills than houses.
 
 

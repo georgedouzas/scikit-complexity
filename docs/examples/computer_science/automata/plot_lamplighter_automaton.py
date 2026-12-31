@@ -83,7 +83,7 @@ class ParityRuleInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         parity = {total: total % 2 for total in range(len(self.neighborhood.elements) + 1)}

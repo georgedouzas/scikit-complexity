@@ -33,10 +33,9 @@ class EulerLagrangeInteraction(Interaction):
 
     A Lagrangian, dissipation, or forcing function takes the view of the interaction, which reads a value by path, the
     time as `'time'`, and the constants a subclass declares by name, and reads the velocity of a coordinate `q` as
-    `s.get_value('pendulum.q', order=1)`. The coordinates are the states of
-    every role that binds one element or group, `target` by default, and every component of a vector state is a
-    coordinate. Every other value of the roles, such as a mass or an inertia, is held fixed when the momenta change in
-    time, so it stays a constant.
+    `s.get_value('pendulum.q', order=1)`. The coordinates are the states of every label argument that names one element
+    or group, `target` by default, and every component of a vector state is a coordinate. Every other value of those
+    elements, such as a mass or an inertia, is held fixed when the momenta change in time, so it stays a constant.
 
     Unlike `HamiltonianInteraction`, which needs canonical momenta, it takes the energy in coordinates and velocities.
     Choose it when the energy is easier to write than the forces, as for linked bodies.
@@ -141,7 +140,7 @@ class EulerLagrangeInteraction(Interaction):
     def _get_coordinates(self, namespace: SimpleNamespace) -> list[Expression]:
         """Return the coordinates.
 
-        They are every component of the states of every role that binds one path.
+        They are every component of the states of every label argument that names one path.
         """
         coordinates = []
         for name in self._get_roles(single=True):
@@ -182,7 +181,7 @@ class EulerLagrangeInteraction(Interaction):
 
     @staticmethod
     def _get_values(value: object) -> list[Expression]:
-        """Return the values of a namespace of roles, with every component of a vector."""
+        """Return the values of a namespace of elements, with every component of a vector."""
         if isinstance(value, SimpleNamespace):
             return [item for member in vars(value).values() for item in EulerLagrangeInteraction._get_values(member)]
         if isinstance(value, tuple | FreeModuleElement):
@@ -190,7 +189,7 @@ class EulerLagrangeInteraction(Interaction):
         return [value] if isinstance(value, Expression) else []
 
     def _get_held(self, namespace: SimpleNamespace, coordinates: Sequence[Expression]) -> dict[Expression, Expression]:
-        """Return a symbol for every value of the roles that is a function of time.
+        """Return a symbol for every value of the named elements that is a function of time.
 
         The coordinates are left out. Such a value, such as the inertia `J(t)` of a rotor, is held fixed while a
         momentum changes in time.
@@ -208,8 +207,8 @@ class EulerLagrangeInteraction(Interaction):
         """Return the Euler-Lagrange equation of every coordinate.
 
         The coordinates, their velocities `q.diff(t)`, and their accelerations `q.diff(t, 2)` take symbols while the
-        Lagrangian is differentiated, and the equations are written back in them. The other values of the roles are held
-        fixed while a momentum changes in time.
+        Lagrangian is differentiated, and the equations are written back in them. The other values of the named elements
+        are held fixed while a momentum changes in time.
         """
         time = SR(namespace.get_value(TIME))
         coordinates = self._get_coordinates(namespace)

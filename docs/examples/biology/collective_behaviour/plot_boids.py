@@ -1013,7 +1013,7 @@ def test_check_rejects_invalid_arguments_of_movement() -> None:
 
 
 class StrollInteraction(MovementInteraction):
-    """Stroll of every walker to a neighbouring cell, a movement whose role has a name of its own."""
+    """Stroll of every walker to a neighbouring cell, a movement whose label argument has a name of its own."""
 
     def __init__(
         self,
@@ -1032,7 +1032,7 @@ class StrollInteraction(MovementInteraction):
 
 
 def test_move_subclass_resolves_its_own_role_name() -> None:
-    """Test that a subclass that names its role otherwise moves its agents under both schedules."""
+    """Test that a subclass that names its label argument otherwise moves its agents under both schedules."""
     for schedule in ['random-sequential', 'member']:
         trajectory = _lattice_walk(1, StrollInteraction('stroll', strollers='walkers', schedule=schedule))
         assert [int(abs(cell - 4).sum()) for cell in trajectory.get_agents('walkers', 1).locations] == [1, 1, 1, 1]

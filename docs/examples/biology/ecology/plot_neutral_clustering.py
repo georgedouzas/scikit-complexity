@@ -74,7 +74,7 @@ class HoppingInteraction(Interaction):
 
     Each organism moves to each neighbour at the rate `beta`.
 
-    The patches are the entries of a variadic role, and every pair `(i, j)` of `links` gives a jump that moves one
+    The patches are the labels of one label argument, and every pair `(i, j)` of `links` gives a jump that moves one
     organism from the patch of entry `i` to the patch of entry `j` at the rate `beta n_i`.
 
     Args:

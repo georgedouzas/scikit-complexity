@@ -78,7 +78,7 @@ class SierpinskiInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         prototile, _, pieces = self._get_sierpinski_tiles(self.shape)

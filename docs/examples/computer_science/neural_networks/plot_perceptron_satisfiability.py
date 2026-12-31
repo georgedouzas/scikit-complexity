@@ -40,7 +40,7 @@ class SatisfiabilityInteraction(Interaction):
     The constraints come step by step, and one incremental solver decides them. Every step adds the next `reveal`
     constraints to one PySAT solver, of the extra `algebra`, which keeps what it learned, and sets the states of the
     members to a satisfying assignment when one exists. The interaction reports `satisfiable`, 1 or 0, and `revealed`,
-    the number of active constraints, every step. Its role accepts Boolean states only, so a real state raises
+    the number of active constraints, every step. Its label argument accepts Boolean states only, so a real state raises
     `RoleElementError`.
 
     A literal is a member index from 1, negative for its negation. A clause is a tuple of literals that holds when one
@@ -169,7 +169,7 @@ class SatisfiabilityInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=context, update=self._decide, label=self.phase)]
@@ -469,7 +469,7 @@ for n_weights in [15, 21]:
 with expect_error(ValidationError, 'n_weights'):
     PerceptronSatisfiabilitySystem(n_weights=20, random_state=0).prepare()
 
-# A state that is not Boolean is reported by the role domain check with the role and the state.
+# A state that is not Boolean is reported by the domain check with the label argument and the state.
 group = Element('weights', states={'active': np.zeros(3)}, constants={'n_members': 3})
 decide = SatisfiabilityInteraction('decide', target='weights', state='active', clauses=[(1,)])
 system = System(components=[group, decide])

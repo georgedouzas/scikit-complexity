@@ -238,7 +238,7 @@ class PlaceVisitsInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=self._count)]
@@ -338,7 +338,7 @@ class SentimentInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=self._set_sentiment)]

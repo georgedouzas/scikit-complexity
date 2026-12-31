@@ -95,7 +95,7 @@ class MemoryStepInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         x, v = context.get_value(f'{self.target}.x'), context.get_value(f'{self.target}.v')

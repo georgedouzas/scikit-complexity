@@ -71,7 +71,7 @@ class ReflectingFloorInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=context, update=self._raise, label=self.phase)]

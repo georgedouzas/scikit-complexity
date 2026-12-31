@@ -17,7 +17,7 @@ class InfectionInteraction(ReactionInteraction):
 
     The reaction moves individuals from susceptible to infected.
 
-    It is a `ReactionInteraction` between the states `x` of the two compartments its roles bind, a rate equation, or
+    It is a `ReactionInteraction` between the states `x` of the two compartments it names, a rate equation, or
     in stochastic mode a random event that moves one individual.
 
     Args:
@@ -80,7 +80,7 @@ class RecoveryInteraction(ReactionInteraction):
 
     The reaction moves individuals from infected to recovered.
 
-    It is a `ReactionInteraction` between the states `x` of the two compartments its roles bind, a rate equation, or
+    It is a `ReactionInteraction` between the states `x` of the two compartments it names, a rate equation, or
     in stochastic mode a random event that moves one individual.
 
     Args:

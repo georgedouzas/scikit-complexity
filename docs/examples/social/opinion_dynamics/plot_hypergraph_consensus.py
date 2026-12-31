@@ -121,7 +121,7 @@ class ThreeBodyConsensusInteraction(Interaction):
 
         Args:
             s:
-                The namespace of the elements a binding of the roles names, with the phase of the triangle.
+                The view of the system, which reads values by path, with the phase of the triangle.
         """
         super()._prepare(s)
         x = s.get_value(f'{self.group}.x', at='member')

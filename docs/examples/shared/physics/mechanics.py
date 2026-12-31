@@ -37,10 +37,10 @@ class HamiltonianInteraction(Interaction):
 
     A Hamiltonian `H` is the total energy of a system as a function of its coordinates `q` and momenta `p`. The
     interaction gives Hamilton's equations `q' = dH/dp` and `p' = -dH/dq`, one rate per coordinate and per momentum. The
-    coordinates and momenta are states of every role that binds one element or group, `target` by default, and they
-    pair in order. The rates of one state add, so a coupling between two oscillators is an interaction of its own whose
-    Hamiltonian holds only the coupling energy. Dissipation or forcing is a `DynamicLaw` with a `rate` on the momenta in
-    an interaction of its own.
+    coordinates and momenta are states of every label argument that names one element or group, `target` by default, and
+    they pair in order. The rates of one state add, so a coupling between two oscillators is an interaction of its own
+    whose Hamiltonian holds only the coupling energy. Dissipation or forcing is a `DynamicLaw` with a `rate` on the
+    momenta in an interaction of its own.
 
     Unlike `EulerLagrangeInteraction`, which takes coordinates and velocities, it takes coordinates and momenta and
     gives first order rates, which symplectic solvers keep on the surface of constant energy. Choose it when the energy
@@ -128,7 +128,7 @@ class HamiltonianInteraction(Interaction):
 
         Args:
             context:
-                The namespace of its roles, the time `t`, and the constants.
+                The namespace of the elements it names, the time `t`, and the constants.
         """
         super()._prepare(context)
         self.laws_ = self._get_canonical_laws(context)
@@ -146,7 +146,7 @@ class HamiltonianInteraction(Interaction):
     def _get_members(self) -> list[str]:
         """Return the paths of the members whose states are canonical pairs.
 
-        These are the members of every role of one path.
+        These are the members of every label argument of one path.
         """
         return [getattr(self, name) for name in self._get_roles(single=True)]
 
@@ -355,7 +355,7 @@ def _components(value: object) -> list[Expression]:
 
 
 def _get_interaction_namespace(base: InvariantsResult, interaction: BaseInteraction) -> SimpleNamespace:
-    """Return the namespace an interaction reads, with the namespaces of its roles and its constants.
+    """Return the namespace an interaction reads, with the namespaces of the elements it names and its constants.
 
     It reads a value by path as the view of a law does, such as `get_value('body.q', order=1)`.
     """
@@ -522,11 +522,11 @@ class LagrangianInteraction(Interaction):
 
     @abstractmethod
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:
-        """Return the coordinates, each a state of a role as a function of time.
+        """Return the coordinates, each a state of a named element as a function of time.
 
         Args:
             context:
-                The view of the interaction, which reads the roles, the time, and the constants by path.
+                The view of the interaction, which reads the components, the time, and the constants by path.
 
         Returns:
             coordinates:
@@ -544,7 +544,7 @@ class LagrangianInteraction(Interaction):
 
         Args:
             context:
-                The view of the interaction, which reads the roles, the time, and the constants by path.
+                The view of the interaction, which reads the components, the time, and the constants by path.
 
             positions:
                 A symbol for the position of every coordinate.
@@ -567,7 +567,7 @@ class LagrangianInteraction(Interaction):
 
         Args:
             context:
-                The view of the interaction, which reads the roles, the time, and the constants by path.
+                The view of the interaction, which reads the components, the time, and the constants by path.
 
             positions:
                 A symbol for the position of every coordinate.
@@ -591,7 +591,7 @@ class LagrangianInteraction(Interaction):
 
         Args:
             context:
-                The view of the interaction, which reads the roles, the time, and the constants by path.
+                The view of the interaction, which reads the components, the time, and the constants by path.
 
             positions:
                 A symbol for the position of every coordinate.
@@ -606,7 +606,7 @@ class LagrangianInteraction(Interaction):
         return [SR(0)] * len(positions)
 
     def _get_frozen(self, context: SimpleNamespace) -> dict[Expression, Expression]:
-        """Return a symbol for every value of a role, which the derivative in time then leaves alone.
+        """Return a symbol for every value of a named element, which the derivative in time then leaves alone.
 
         The values of the elements are functions of time until the laws fix which of them are states, so only the
         coordinates, given as symbols, and the time itself may change with time in the equations.
@@ -624,7 +624,7 @@ class LagrangianInteraction(Interaction):
 
         Args:
             context:
-                The view of the interaction, which reads the roles, the time, and the constants by path.
+                The view of the interaction, which reads the components, the time, and the constants by path.
         """
         super()._prepare(context)
         t = context.get_value('time')

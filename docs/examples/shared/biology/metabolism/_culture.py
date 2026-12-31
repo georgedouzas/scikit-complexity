@@ -197,7 +197,7 @@ class ExchangeInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the roles and constants.
+                The namespace of the named elements and the constants.
         """
         super()._prepare(context)
         flux = context.get_value(f'{self.cell}.{FluxBalanceInteraction.get_flux_name(self.reaction)}')

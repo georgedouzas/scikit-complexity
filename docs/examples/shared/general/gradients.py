@@ -68,9 +68,9 @@ class GradientInteraction(Interaction):
 
         inertia:
             Whether the force moves the second derivative of every state. With `True` the force is divided by the mass
-            `m` of the member when it has one. A label, such as `'inertia'`, names the interaction that holds the
-            masses of the members, such as an `InertiaInteraction`, and a pair of labels names one for every other role
-            and one for the role `second`.
+            `m` of the member when it has one. A label, such as `'inertia'`, names the interaction that holds the masses
+            of the members, such as an `InertiaInteraction`, and a pair of labels names one for every other label
+            argument and one for the label argument `second`.
 
         constants:
             The model constants its functions read as `s.get_value('<name>')`, by name, such as `{'k': 0.5}`, or
@@ -257,9 +257,9 @@ class GradientInteraction(Interaction):
         return potential.diff(state)
 
     def _get_members(self) -> list[tuple[str, str]]:
-        """Return the role and the path of every member whose states move.
+        """Return the label argument and the path of every member whose states move.
 
-        These are the members of every role that binds one path.
+        These are the members of every label argument that names one path.
         """
         return [(name, getattr(self, name)) for name in self._get_roles(single=True)]
 
@@ -286,7 +286,7 @@ class GradientInteraction(Interaction):
         return laws
 
     def _get_mass(self, context: SimpleNamespace, role: str, path: str) -> Expression | None:
-        """Return the mass of the member a role binds, or `None` for a unit mass.
+        """Return the mass of the member a label argument names, or `None` for a unit mass.
 
         It is the mass of the interaction `inertia` names, or else the value `m` of the member when it has one.
         """

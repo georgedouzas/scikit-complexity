@@ -231,7 +231,7 @@ class PlantInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         case, plant, t = PLANTS[self.kind], context.get_value(self.plant), context.get_value('time')
@@ -355,7 +355,7 @@ class PredictiveControlInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         plant = context.get_value(self.plant)

@@ -851,7 +851,7 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         self.laws_: Sequence[DynamicLaw] = self._get_matching_laws(context)

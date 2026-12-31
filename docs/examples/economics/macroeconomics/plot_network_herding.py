@@ -110,7 +110,7 @@ class HerdingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names, with the characteristic `x` of the agent.
+                The view of the system, which reads values by path, with the characteristic `x` of the agent.
         """
         super()._prepare(context)
         agent = context.get_value(self.target)

@@ -157,7 +157,7 @@ class LeniaUpdateInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         distance = sqrt(sum(displacement(axis) ** 2 for axis in range(self.n_dim)))

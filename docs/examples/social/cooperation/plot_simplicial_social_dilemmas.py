@@ -150,7 +150,7 @@ class SimplicialDilemmaInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         member = context.get_value(self.target)

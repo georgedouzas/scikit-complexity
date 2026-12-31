@@ -49,9 +49,9 @@ class ReactionInteraction(Interaction):
     stoichiometric coefficient, the number of units the reaction takes or gives. So `S + I -> 2 I` has the reactants
     `{('S', 'n'): 1, ('I', 'n'): 1}` and the products `{('I', 'n'): 2}`. A coefficient is a positive number or a
     function of the view of the reaction. A species may also be the name of a state of `target` alone, such as
-    `{'u': 1, 'v': 2}`, and a target that is a group or a field reacts in every member. A subclass may bind its species
-    under roles of its own, such as `susceptible` and `infected`, and return its entries from `_get_reactants`,
-    `_get_products`, and `_get_modifiers`.
+    `{'u': 1, 'v': 2}`, and a target that is a group or a field reacts in every member. A subclass may name its species
+    under label arguments of its own, such as `susceptible` and `infected`, and return its entries from
+    `_get_reactants`, `_get_products`, and `_get_modifiers`.
 
     The propensity is the rate constant `k` times the product of the reactant and modifier amounts, each raised to its
     coefficient, or the expression that `propensity` returns. Fields name this product their own way: mass action in
@@ -151,21 +151,21 @@ class ReactionInteraction(Interaction):
     def _get_reactants(self) -> Stoichiometry | None:
         """Return the coefficients of the reactants.
 
-        A subclass with roles of its own names returns them.
+        A subclass with label arguments of its own returns them.
         """
         return self.reactants
 
     def _get_products(self) -> Stoichiometry | None:
         """Return the coefficients of the products.
 
-        A subclass with roles of its own names returns them.
+        A subclass with label arguments of its own returns them.
         """
         return self.products
 
     def _get_modifiers(self) -> Stoichiometry | None:
         """Return the coefficients of the modifiers.
 
-        A subclass with roles of its own names returns them.
+        A subclass with label arguments of its own returns them.
         """
         return self.modifiers
 
@@ -197,7 +197,7 @@ class ReactionInteraction(Interaction):
         return terms
 
     def _get_target(self) -> str | None:
-        """Return the path of the target, under the name a subclass gives its role."""
+        """Return the path of the target, under the name a subclass gives its label argument."""
         target: str | None = getattr(self, self._get_role('target'), None)
         return target
 
@@ -596,7 +596,7 @@ class ReactionNetworkSystem(BaseSystem):
         """Return a reaction for every row of the reactions.
 
         The reactions act between the states `x` of the species they name. A subclass whose reactions are
-        subclasses of `ReactionInteraction` with roles of their own names returns them.
+        subclasses of `ReactionInteraction` with label arguments of their own returns them.
 
         Returns:
             interactions:

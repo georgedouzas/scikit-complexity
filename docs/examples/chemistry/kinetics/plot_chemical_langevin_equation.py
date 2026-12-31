@@ -539,9 +539,9 @@ def test_reaction_rejects_invalid_arguments() -> None:
 
 
 class ConversionInteraction(ReactionInteraction):
-    """Conversion `A -> B` at the rate `c A` between the states `x` of its roles.
+    """Conversion `A -> B` at the rate `c A` between the states `x` of the elements it names.
 
-    The roles are `source` and `sink`, and the states are those of their elements.
+    The label arguments are `source` and `sink`, and the states are those of their elements.
     """
 
     def __init__(
@@ -617,7 +617,7 @@ def test_reaction_jumps_in_every_member_of_a_group() -> None:
 
 
 def test_reaction_subclass_reads_species_under_its_own_roles() -> None:
-    """Test that a subclass binding its species under roles of its own names follows its product propensity."""
+    """Test that a subclass naming its species under label arguments of its own follows its product propensity."""
     system = System(
         components=[
             NonnegativeElement('A', x=8.0),

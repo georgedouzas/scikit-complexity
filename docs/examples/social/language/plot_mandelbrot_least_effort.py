@@ -112,7 +112,7 @@ class LeastEffortInteraction(Interaction):
 
         Args:
             s:
-                The namespace of the elements a binding of the roles names, with the cost of every word.
+                The view of the system, which reads values by path, with the cost of every word.
         """
         super()._prepare(s)
         weight = -s.get_value(f'{self.target}.exponent') * s.get_value(f'{self.words}.cost')

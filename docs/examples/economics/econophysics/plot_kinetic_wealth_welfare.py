@@ -191,9 +191,9 @@ def policy_table(classes: int) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.
 class WelfarePolicyInteraction(EncounterInteraction):
     """Welfare policy that taxes the richest classes and helps the poorest.
 
-    It is a micro-scale external action. The policy is an encounter whose field role binds a group with a fixed density,
-    so it acts on the transitions of the population at the rate `tax` times that density, by the pattern and the table
-    of `policy_table`.
+    It is a micro-scale external action. The policy is an encounter whose label argument `field` names a group with a
+    fixed density, so it acts on the transitions of the population at the rate `tax` times that density, by the pattern
+    and the table of `policy_table`.
 
     Args:
         label:

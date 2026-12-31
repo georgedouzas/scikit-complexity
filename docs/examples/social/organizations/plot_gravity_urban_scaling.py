@@ -110,7 +110,7 @@ class GravityContactInteraction(Interaction):
 
         Args:
             s:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(s)
         dx, dy = s.get_value(f'{self.target}.other').x - s.get_value(f'{self.target}.x'), s.get_value(

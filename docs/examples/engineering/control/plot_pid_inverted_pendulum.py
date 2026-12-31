@@ -91,7 +91,7 @@ class CartPendulumInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         s, cart, t = context, context.get_value(self.target), context.get_value('time')
@@ -116,8 +116,8 @@ class PIDInteraction(Interaction):
 
     It sets the control input from the error of a measure. The error is `e = setpoint - y` for the measured state `y`,
     and the controller sets the control input to `u = kp e + ki I - kd y'`, clipped to the limits, with the derivative
-    taken on the measure. The integral `I' = e` of the error is the value `value` of the element bound to the role
-    `integrator`, such as `Element('memory', values={'value': 0.0})`. The controller sets the control input of the
+    taken on the measure. The integral `I' = e` of the error is the value `value` of the element the argument
+    `integrator` names, such as `Element('memory', states={'value': 0.0})`. The controller sets the control input of the
     plant after every solver step, so it holds within a step like a sampled controller. The derivative term reads
     the first derivative of the measure, so a measure with a derivative term is a state of order 2.
 
@@ -183,7 +183,7 @@ class PIDInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         s, value = context, context.get_value(f'{self.integrator}.value')

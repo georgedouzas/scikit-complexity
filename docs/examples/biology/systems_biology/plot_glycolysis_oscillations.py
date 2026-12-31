@@ -87,8 +87,8 @@ class GlycolysisInteraction(Interaction):
     phosphate dehydrogenase, phosphoglycerate kinase, pyruvate kinase, pyruvate decarboxylase, alcohol dehydrogenase,
     adenylate kinase, and a glycerol branch to `P`. The reactor is fed with `ATP`, `ADP`, `NADH`, `NAD`, and glucose
     at fixed concentrations and washed out at the rate `flow`. The concentrations, in mM, are values of the target,
-    such as `Element('extract', values=CONCENTRATIONS)`, and the rate constants, in mM and per minute, are constants
-    of the interaction, such as `params=CONSTANTS`, both named as in the source.
+    such as `Element('extract', states=CONCENTRATIONS)`, and the rate constants, in mM and per minute, are constants
+    of the interaction, such as `constants=CONSTANTS`, both named as in the source.
 
     Args:
         label:

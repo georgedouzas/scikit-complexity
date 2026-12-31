@@ -42,8 +42,9 @@ class PotentialEnergyInteraction(GradientInteraction):
     Its force on every particle changes its velocity.
 
     The force `-dU/dx` on every particle, divided by its mass `m`, gives the second derivative of its position,
-    `x'' = -dU/dx / m`, with the mass `s.get_value('<inertia>.mass')` of the interaction that holds it. A subclass binds
-    one role per particle and returns the energy from `_get_potential`, or a user passes the energy as `potential`.
+    `x'' = -dU/dx / m`, with the mass `s.get_value('<inertia>.mass')` of the interaction that holds it. A subclass
+    names one particle per label argument and returns the energy from `_get_potential`, or a user passes the energy
+    as `potential`.
 
     Args:
         label:

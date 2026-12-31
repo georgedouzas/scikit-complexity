@@ -59,7 +59,7 @@ class HeatCapacityInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         T = context.get_value(f'{self.node}.T')
@@ -96,7 +96,7 @@ class ThermalConductorInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         a, b = context.get_value(f'{self.a}.T'), context.get_value(f'{self.b}.T')
@@ -142,7 +142,7 @@ class ConvectionInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         T = context.get_value(f'{self.node}.T')
@@ -252,7 +252,7 @@ class SwitchInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         guard = context.get_value(f'{self.sensor}.T') - context.get_value('threshold')

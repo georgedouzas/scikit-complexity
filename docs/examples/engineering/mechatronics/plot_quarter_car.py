@@ -86,7 +86,7 @@ class TireInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the system, which reads values by path.
         """
         super()._prepare(context)
         path, t = f'{self.target}.{self.state}', context.get_value('time')

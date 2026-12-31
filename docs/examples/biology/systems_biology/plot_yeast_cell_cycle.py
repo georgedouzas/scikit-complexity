@@ -267,7 +267,7 @@ YEAST_RECORDED = (
 
 check_system(YeastCellCycleSystem())
 
-# The yeast network on one variadic role per node runs as the five-role version recorded before.
+# The yeast network on one label argument of several labels per node runs as the five-argument version recorded before.
 states = YeastCellCycleSystem().prepare().simulate(horizon=np.arange(16.0)).states
 assert [''.join(str(int(value)) for value in row) for row in states] == list(YEAST_RECORDED)
 
