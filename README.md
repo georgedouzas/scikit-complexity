@@ -624,8 +624,8 @@ The infected peak on the day of the lockdown at 2057 instead of 3006, and 4216 p
 
 ### Find out which components fit
 
-`prepare` checks that every element bound to a role carries the values its interaction reads. Here the role `target`
-of `Epidemic` is bound to a tank, which carries a water level and no people.
+`prepare` checks that every element a label argument names carries the values its interaction reads. Here the label
+argument `target` of `Epidemic` names a tank, which carries a water level and no people.
 
 ```python continuation
 from skcomplex.errors import RoleElementError
@@ -638,8 +638,9 @@ except RoleElementError as error:
 message
 ```
 
-The message says that the role `target` reads `S` but the element bound to it carries `level`, and it proposes three
-fixes: bind the role to an element that carries the value, give the element that value, or read another value.
+The message says that `target` reads `S` but the element it names carries `level`, and its fix proposes three ways out:
+name an element that has `S`, give the tank the value, such as
+`Element('tank', states={'S': 0.0}, constants={'level': 1.0})`, or read another value.
 
 The [component pages](https://georgedouzas.github.io/scikit-complexity/components/elements/) list every element,
 interaction, law, solver, and backend with the tags that `get_tags` reads and `check_compatible` compares, and the

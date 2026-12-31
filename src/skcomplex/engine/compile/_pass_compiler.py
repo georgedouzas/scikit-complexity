@@ -292,7 +292,7 @@ class PassCompiler(BaseCompiler):
             if failure is None or issue.code != 'value' or issue.severity != SeverityKind.ERROR:
                 replaced.append(issue)
                 continue
-            code, fix = FIXES.get(type(failure), ('value', 'Correct the component as the message describes.'))
+            code, fix = PassCompiler._get_failure_fix(failure, self.nodes_)
             replaced.append(Issue(code, issue.path, str(failure), fix, error=type(failure)))
         return replaced
 
@@ -999,6 +999,17 @@ class PassCompiler(BaseCompiler):
         return found
 
     @staticmethod
+    def _get_failure_fix(failure: SkcomplexError, nodes: Sequence[_Node] | None) -> tuple[str, str]:
+        """Return the code and fix of a failure, from the element that lacks a value."""
+        code, fix = FIXES.get(type(failure), ('value', 'Correct the component as the message describes.'))
+        if isinstance(failure, RoleElementError) and failure.missing:
+            path = failure.element.partition('[')[0]
+            element = next((node.component for node in nodes or () if node.path == path), None)
+            if isinstance(element, BaseComponent):
+                fix = PassCompiler._get_role_element_fix(element, failure.missing)
+        return code, fix
+
+    @staticmethod
     def _get_carried_issues(node: _Node, role: str, needs: Declaration, bound: _Node) -> list[Issue]:
         """Return the states a role reads that its bound element or group lacks."""
         kinds = (VariableKind.STATE, VariableKind.CONSTANT)
@@ -1015,8 +1026,13 @@ class PassCompiler(BaseCompiler):
                 else f'The laws of {node.path} read the path {f"{label}.{state}"!r}, but {bound.path} carries '
                 f'{", ".join(carried) or "nothing"}.'
             )
-            code, fix = FIXES[RoleElementError]
-            issues.append(Issue(code, node.path, message, fix, error=RoleElementError))
+            component = bound.component
+            fix = (
+                PassCompiler._get_role_element_fix(component, state)
+                if isinstance(component, BaseComponent)
+                else FIXES[RoleElementError][1]
+            )
+            issues.append(Issue('role-element', node.path, message, fix, error=RoleElementError))
         return issues
 
     @staticmethod
@@ -1035,9 +1051,10 @@ class PassCompiler(BaseCompiler):
                         continue
                     accepted = ', '.join(elements)
                     message = (
-                        f'The role {role!r} of {node.path} accepts {accepted}, but {bound.path} is of kind {kind}.'
+                        f'The label argument {role!r} of {node.path} accepts {accepted}, but {bound.path} is of kind '
+                        f'{kind}.'
                     )
-                    fix = f'Bind the role {role!r} to an element of kind {accepted}.'
+                    fix = f'Name an element of kind {accepted} with {role!r}.'
                     issues.append(Issue('role-element', node.path, message, fix, error=RoleElementError))
         return issues
 
@@ -2084,7 +2101,7 @@ class PassCompiler(BaseCompiler):
         for path, failure in census.errors:
             if path in unbound:
                 continue
-            code, fix = FIXES.get(type(failure), ('value', 'Correct the component as the message describes.'))
+            code, fix = PassCompiler._get_failure_fix(failure, nodes)
             issues.append(Issue(code, path, str(failure), fix, error=type(failure)))
         return issues + bindings + shapes + roles
 

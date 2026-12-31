@@ -215,3 +215,15 @@ def test_prepare_reports_a_missing_extra_before_compiling(monkeypatch):
     with pytest.raises(MissingExtraError, match=r"(?s)with 1 error.*JaxBackend needs the extra 'learning'") as error:
         _lorenz(backend='jax').prepare()
     assert "pip install 'scikit-complexity[learning]' [missing-extra]" in str(error.value)
+
+
+def test_role_element_fix_shows_the_element_with_the_missing_value():
+    """Test that the fix names the element and the value, and keeps at most three values of the element."""
+    fix = BaseCompiler._get_role_element_fix(Element('tank', constants={'level': 1.0}), 'S')
+    assert fix.startswith('Name an element that has S, give tank the value S')
+    assert "`Element('tank', states={'S': 0.0}, constants={'level': 1.0})`" in fix
+    crowded = BaseCompiler._get_role_element_fix(
+        Element('pond', states={'a': 1.0, 'b': 2.0}, constants={'c': 3.0, 'd': 4.0}),
+        'e',
+    )
+    assert "states={'a': 1.0, 'b': 2.0, 'e': 0.0}, constants={'c': 3.0}" in crowded

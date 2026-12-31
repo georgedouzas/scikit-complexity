@@ -178,8 +178,9 @@ message
 ```
 
 The error has the code `role-element`. Its message says that the laws of births read the path `hares.n`, but hares
-carries `x`. The fix reads `hares.x`, or gives the element a value `n`. A class that names its elements in arguments is
-checked in the same way, and an error of another kind inside a law reaches the caller unchanged.
+carries `x`. The fix shows hares with the value, `Element('hares', states={'n': 0.0}, constants={'x': 30.0})`, or
+reads `hares.x` instead. A class that names its elements in arguments is checked in the same way, and an error of
+another kind inside a law reaches the caller unchanged.
 
 ### A path to a missing component
 

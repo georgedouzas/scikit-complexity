@@ -14,6 +14,7 @@ from sage.all__sagemath_symbolics import Expression
 
 from ..._tags import BackendTags, SolverTags
 from ...base import BaseConfig
+from ...components.base import BaseComponent
 from ...components.interactions import BaseInteraction
 from ...components.laws.terms import BaseTerm, RateTerm, UpdateTerm
 from ...enums import SeverityKind
@@ -49,9 +50,8 @@ FIXES: dict[type[SkcomplexError], tuple[str, str]] = {
     RoleElementError: (
         'role-element',
         (
-            'Bind the role to an element that has the value, give the element the value, such as '
-            "`Element('ball', states={'x': 0.0})`, or read another value. `get_requirements()` of an interaction shows "
-            'the values its roles read.'
+            'Name an element of a kind the label argument accepts. `get_requirements()` of an interaction shows the '
+            'kinds its label arguments accept.'
         ),
     ),
     SpaceError: ('space-missing', 'Give the system a space whose kind the component supports.'),
@@ -63,6 +63,7 @@ FIXES: dict[type[SkcomplexError], tuple[str, str]] = {
     TensorShapeError: ('law-domain', 'Give the tensor operation a matrix or a vector of the shape it reads.'),
     TensorSymmetryError: ('tensor-symmetry', 'Give the state a rate of its declared symmetry.'),
 }
+SHOWN_VALUES = 3
 
 
 @dataclasses.dataclass(frozen=True)
@@ -144,6 +145,44 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
     report_: _ValidationReport
     problem_: BaseProblem
     solver_: object
+
+    @staticmethod
+    def _get_role_element_fix(element: BaseComponent, missing: str) -> str:
+        """Return the fix for a value that the element a path names lacks.
+
+        The example keeps at most three of the values of the element and adds the missing one among its states.
+
+        Args:
+            element:
+                The element or group that lacks the value.
+
+            missing:
+                The name of the value it lacks.
+
+        Returns:
+            fix:
+                The fix, which names the element and the value and shows the element with the value.
+        """
+        params = element.get_params(deep=False)
+        variables = params.get('variables')
+        if isinstance(variables, Mapping):
+            values = [(name, value, declaration.get('kind')) for name, (value, declaration) in variables.items()]
+        else:
+            given = {**(params.get('states') or {}), **(params.get('constants') or {})}
+            values = [
+                (name, given.get(name, params.get(name)), declaration.get('kind'))
+                for name, declaration in element.get_declarations().items()
+            ]
+        kinds: dict[str, dict[str, object]] = {'state': {}, 'constant': {}}
+        for name, value, kind in [item for item in values if item[2] in kinds][:SHOWN_VALUES]:
+            kinds[str(kind)][name] = value
+        kinds['state'][missing] = 0.0
+        shown = ', '.join(f'{kind}s={entries!r}' for kind, entries in kinds.items() if entries)
+        return (
+            f"Name an element that has {missing}, give {element.label} the value {missing}, such as "
+            f"`Element({element.label!r}, {shown})`, or read another value. `get_requirements()` of an interaction "
+            'shows the values its laws read.'
+        )
 
     def __init__(
         self,

@@ -518,8 +518,8 @@ nested system by a path such as `forest/foxes`.
 
 ## RoleElementError
 
-A role may be bound to an element that exists but does not fit it, because the element is of the wrong kind or lacks
-a value the laws read. Here births change the value `n` of hares that carry `x`.
+A label argument or a path may name an element that exists but does not fit, because the element is of the wrong kind
+or lacks a value the laws read. Here births change the value `n` of hares that carry `x`.
 
 ```python
 from skcomplex.systems import Element
@@ -539,8 +539,10 @@ except RoleElementError as error:
 message.splitlines()[-1]
 ```
 
-The code is `role-element`. The message says that the role `target` of births reads the state `n`, but the element
-bound to it carries `x`. The fix reads `s.get_value('hares.x')`, or gives the element a value `n`. The page
+The code is `role-element`. The message says that the laws of births read the path `hares.n`, but hares carries `x`.
+The fix names the element and the value, and shows hares with it,
+`Element('hares', states={'n': 0.0}, constants={'x': 30.0})`. Reading `s.get_value('hares.x')` instead also fixes it.
+An element of the wrong kind gets a fix that names the kinds the label argument accepts. The page
 [Check a system](check.md#a-value-the-element-does-not-have) shows the same error for a one-off interaction.
 
 ## TagError

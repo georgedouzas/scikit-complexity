@@ -268,17 +268,17 @@ class LabelError(ValidationError):
 
 
 class RoleError(ValidationError):
-    """An error for a role of an interaction that names a missing element.
+    """An error for a label argument of an interaction that names a missing element.
 
-    A role argument of an interaction holds the path of an element, so `Predation('predation', prey='lynx')` in a system
-    with no lynx raises it. Give the role the path of an element of the system, such as `'forest/foxes'` for an element
-    of a nested system. It catches a predator with no prey, a reaction with a missing species, and a trade with no
-    buyer.
+    A label argument of an interaction holds the path of an element, so `Predation('predation', prey='lynx')` in a
+    system with no lynx raises it. Give the argument the path of an element of the system, such as `'forest/foxes'` for
+    an element of a nested system. It catches a predator with no prey, a reaction with a missing species, and a trade
+    with no buyer.
 
     Read more in the user guide, under Troubleshooting.
 
     See Also:
-        RoleElementError: Raised for a role bound to an element it does not accept.
+        RoleElementError: Raised for a label argument that names an element it does not accept.
         LabelError: Raised for a label used twice.
 
     Examples:
@@ -289,22 +289,38 @@ class RoleError(ValidationError):
 
 
 class RoleElementError(RoleError):
-    """An error for a role bound to an element it does not accept.
+    """An error for a value an element lacks, or an element of a wrong kind.
 
-    A role accepts some kinds of element and reads some of their values, so a law that reads `n` of an element with only
-    `x` raises it. Bind an element of the kind the role names, or give the element the value. It catches a growth law
-    on a population with no size, a force on a body with no mass, and a vote by a voter with no opinion.
+    A label argument accepts some kinds of element and its laws read some of their values, so a law that reads `n` of an
+    element with only `x` raises it. Name an element of the kind the label argument accepts, or give the element the
+    value. It catches a growth law on a population with no size, a force on a body with no mass, and a vote by a voter
+    with no opinion.
 
     Read more in the user guide, under Troubleshooting.
 
+    Args:
+        message:
+            The message.
+
+        element:
+            The path of the element that lacks the value, or `''` for an element of a wrong kind.
+
+        missing:
+            The name of the value the element lacks, or `''`.
+
     See Also:
-        RoleError: Raised for a role that names a missing element.
+        RoleError: Raised for a label argument that names a missing element.
 
     Examples:
-        >>> from skcomplex.errors import RoleElementError, RoleError
-        >>> issubclass(RoleElementError, RoleError)
-        True
+        >>> from skcomplex.errors import RoleElementError
+        >>> RoleElementError('The tank has no S.', element='tank', missing='S').missing
+        'S'
     """
+
+    def __init__(self, message: str, *, element: str = '', missing: str = '') -> None:
+        super().__init__(message)
+        self.element = element
+        self.missing = missing
 
 
 class TagError(ValidationError):

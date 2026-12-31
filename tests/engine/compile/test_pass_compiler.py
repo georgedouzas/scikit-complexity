@@ -2293,8 +2293,38 @@ def test_role_element_reports_a_missing_state_no_role_declares():
     assert len(issues) == 1
     assert "'tank.n'" in issues[0].message
     assert 'level' in issues[0].message
+    assert "`Element('tank', states={'n': 0.0}, constants={'level': 1.0})`" in issues[0].fix
     with pytest.raises(RoleElementError, match=r"'tank.n'.*\[role-element\]"):
         PassCompiler().prepare(system).apply()
+
+
+class FillInteraction(Interaction):
+    """Inflow into the value `S` of its target."""
+
+    def __init__(self, label: str, *, target: str = 'tank') -> None:
+        super().__init__(label)
+        self.target = target
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the inflow as the law."""
+        super()._prepare(context)
+        self.laws_ = [DynamicLaw(target=context.get_value(f'{self.target}.S'), rate=1.0)]
+
+
+def test_role_element_fix_names_the_element_and_the_missing_value():
+    """Test that the fix of a missing value shows the element with its values and the missing one."""
+    issues = _role_issues(System(components=[Element('tank', constants={'level': 1.0}), FillInteraction('fill')]))
+    assert len(issues) == 1
+    assert 'tank' in issues[0].fix
+    assert "`Element('tank', states={'S': 0.0}, constants={'level': 1.0})`" in issues[0].fix
+
+
+def test_role_element_fix_is_the_same_from_the_census_and_the_requirements():
+    """Test that a missing value found by the census of the laws gets the fix the declared requirements give."""
+    system = System(components=[Element('tank', constants={'level': 1.0}), FillInteraction('fill')])
+    failure = RoleElementError('The laws of fill read tank.S.', element='tank', missing='S')
+    fix = PassCompiler._get_failure_fix(failure, PassCompiler().prepare(system).nodes_)
+    assert fix == ('role-element', _role_issues(system)[0].fix)
 
 
 def test_role_element_names_a_variadic_role():

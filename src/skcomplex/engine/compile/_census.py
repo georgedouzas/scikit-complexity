@@ -817,7 +817,9 @@ class CensusPass(BasePass):
                 else f'The laws of {scope.owner} read the path {f"{label}.{error.name}"!r}, but {label} carries '
                 f'{carried}.'
             )
-            raise RoleElementError(error_msg) from error
+            named = scope.roles.get(role)
+            element = named if isinstance(named, str) else next(iter(named or ()), '')
+            raise RoleElementError(error_msg, element=element, missing=error.name or '') from error
 
     @staticmethod
     def _get_law_settings(solver: object) -> dict[str, dict[str, object]]:
