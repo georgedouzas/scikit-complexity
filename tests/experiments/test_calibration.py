@@ -99,7 +99,8 @@ def test_calibration_recovers_logistic_constants():
     assert result.estimates['growth__K'] == pytest.approx(500, rel=0.05)
     assert isinstance(result.system, System)
     fitted = result.system.get_params()
-    kept = {name: value for name, value in system.get_params().items() if '__' in name and name != 'growth__constants'}
+    skipped = ('growth__constants', 'growth__laws')
+    kept = {name: value for name, value in system.get_params().items() if '__' in name and name not in skipped}
     assert {name: fitted[name] for name in kept} == {**kept, **result.estimates}
     assert system.get_params()['growth__r'] == 1.0
     assert result.scores['r2'] > 0.99
@@ -509,15 +510,13 @@ def test_calibration_without_inference_names_the_extra():
     code = HIDE_INFERENCE + (
         'from skcomplex.errors import MissingExtraError\n'
         'from skcomplex.experiments import calibrate\n'
-        'from skcomplex.components.elements import Element\n'
-        'from skcomplex.components.interactions import Interaction\n'
-        'from skcomplex.components.laws import RateTerm\n'
-        'from skcomplex.systems import System\n'
+        'from skcomplex.components.laws import DynamicLaw\n'
+        'from skcomplex.systems import Element, Interaction, System\n'
         'def laws(s):\n'
         "    x = s.get_value('population.x')\n"
-        "    return [RateTerm(x, s.get_value('r') * x * (1 - x / s.get_value('K')))]\n"
+        "    return [DynamicLaw(target=x, rate=s.get_value('r') * x * (1 - x / s.get_value('K')))]\n"
         "growth = Interaction('growth', constants={'r': 1.0, 'K': 100.0}, laws=laws)\n"
-        "system = System(components=[Element('population', values={'x': 10.0}), growth])\n"
+        "system = System(components=[Element('population', states={'x': 10.0}), growth])\n"
         "data = {'population.x': ([0.0, 1.0, 2.0], [10.0, 15.0, 22.0])}\n"
         "local = calibrate(system, data, {'growth__r': (0.1, 2.0)})\n"
         "assert 0.1 <= local.estimates['growth__r'] <= 2.0\n"

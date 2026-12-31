@@ -430,10 +430,10 @@ def _timed_scipy(problem, method, jacobian, until=10.0):
 def _event_run(jacobian):
     """Return the duration and the event time of stiff Fisher-KPP that stops when its total grows by half."""
     fisher = _fisher_line(STIFF_SIZE, spacing=0.05)
-    line = fisher.elements[0]
-    level = 1.5 * line.values['u'].sum()
+    line = fisher.components[0]
+    level = 1.5 * line.states['u'].sum()
     system = System(
-        components=[line, *fisher.interactions, LevelInteraction('threshold', line='line', level=level)],
+        components=[line, *fisher.components[1:], LevelInteraction('threshold', line='line', level=level)],
         solver=ScipyODESolver(method='BDF', jacobian=jacobian),
         backend=NumpyBackend(),
     )

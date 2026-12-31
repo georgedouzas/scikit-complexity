@@ -58,6 +58,9 @@ SELF_PATH = re.compile(
     r"""(?:(?P<receiver>\w+)\.)?get_value\(\s*(?:f(['"])[^'"]*?\{self\.(?P<inner>\w+)|self\.(?P<whole>\w+))""",
 )
 AGENT_LOOP = re.compile(r"""for\s+(?P<agent>\w+)\s+in\s+[^:\n]*\.get_agents\(""")
+LABEL_LOOP = re.compile(r"""for\s+(?:\w+\s*,\s*)?(?P<item>\w+)\s+in\s+(?:\w+\()?self\.(?P<attribute>\w+)""")
+WHOLE_PATH = re.compile(r"""get_value\(\s*f(['"])[^'"{]*\{self\.(?P<attribute>\w+)\}""")
+LOOP_PATH = re.compile(r"""get_value\(\s*f(['"])[^'"{]*\{(?P<item>\w+)[}.\[]""")
 LITERAL_PATH = re.compile(r"""get_value\(\s*(['"])(?P<path>[^'"{}]+)\1(?P<rest>[^)]*)\)""")
 PROBE_ERRORS = (
     AttributeError,
@@ -250,7 +253,9 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         through it. It holds labels when it is a sequence of strings or a mapping keyed by strings one of which is such
         a head, such as the reactants of a reaction. A value that names another argument, such as `looked_up='counted'`,
         holds no label. The words `Annotated` gives beside the string, such as `Annotated[str, 'boolean']`, are the
-        domains the role accepts.
+        domains the role accepts. A sequence the laws read whole, such as `get_value(f'{self.units}.x')`, is a set of
+        elements the laws apply to one by one, and a sequence they read item by item is variadic, so one law reads them
+        all.
         """
         names = {name: SR.var(name) for name in [*declared, *declarations] if name.isidentifier()}
         paths, _ = self._get_probed_reads(names)
@@ -260,6 +265,9 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             if at is None
         }
         read = self._get_source_arguments()
+        whole = {
+            match.group('attribute') for source in self._get_method_sources() for match in WHOLE_PATH.finditer(source)
+        }
         found: dict[str, tuple[object, Declaration]] = {}
         params = self._get_compiled_params()
         for name, value in params.items():
@@ -271,7 +279,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 continue
             if name not in read and not any(self._is_read(label, heads) for label in labels):
                 continue
-            fields: Declaration = {'kind': 'role', 'variadic': not isinstance(value, str)}
+            fields: Declaration = {'kind': 'role', 'variadic': not isinstance(value, str) and name not in whole}
             domains = self._get_label_domains(name)
             if domains:
                 fields['domains'] = domains
@@ -405,9 +413,18 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         `system.count(self.target)`.
 
         A path read at a position of a cell, with `at=`, names the group the cells run among, which binds no role. A
-        read on an agent of a group, such as `agent.get_value(self.state)`, names a state of the agent, not a path.
+        read on an agent of a group, such as `agent.get_value(self.state)`, names a state of the agent, not a path. A
+        loop over an attribute whose items head a path, such as `for label in self.inputs` with
+        `get_value(f'{label}.x')`, names the labels the attribute holds.
         """
         sources = self._get_method_sources()
+        heads = {match.group('item') for source in sources for match in LOOP_PATH.finditer(source)}
+        looped = {
+            match.group('attribute')
+            for source in sources
+            for match in LABEL_LOOP.finditer(source)
+            if match.group('item') in heads
+        }
         agents = {match.group('agent') for source in sources for match in AGENT_LOOP.finditer(source)}
         members = {self._get_role(match.group('role')) for source in sources for match in MEMBER_READ.finditer(source)}
         groups = {
@@ -418,6 +435,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         return (
             members
             | groups
+            | looped
             | {
                 match.group('inner') or match.group('whole')
                 for source in sources
@@ -527,7 +545,10 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     def _get_role_bound_to(self, label: str) -> str | None:
         """Return the role that binds a label, its own or that of a participant."""
         for name, fields in self.get_declarations().items():
-            if fields['kind'] == 'role' and self._get_binding(name) == label:
+            binding = self._get_binding(name)
+            if fields['kind'] == 'role' and (
+                binding == label or (isinstance(binding, list | tuple) and str(binding) == label)
+            ):
                 return name
         return None
 

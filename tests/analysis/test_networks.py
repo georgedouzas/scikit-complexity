@@ -29,7 +29,7 @@ def _attachment_weight(offset: float, node: SimpleNamespace) -> Expression:
 
 def _growth_laws(edges: int, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the request that adds one node at every step, attached preferentially by `edges` new edges."""
-    weight = partial(_attachment_weight, s.offset)
+    weight = partial(_attachment_weight, s.get_value('offset'))
     settings = {'edges': edges, 'values': (('age', 0.0),), 'toward': weight}
     return [UpdateTerm(None, 1, request='add-node', request_params=settings)]
 

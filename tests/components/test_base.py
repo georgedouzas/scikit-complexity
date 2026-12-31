@@ -305,6 +305,41 @@ def test_get_declarations_reads_a_class_whose_module_is_unknown():
     assert 'state' not in declarations
 
 
+class SetTotalInteraction(Interaction):
+    """Growth of every element of a set by the total of the set, which reads the set whole."""
+
+    def __init__(self, label: str, *, units: tuple[str, ...] = ()) -> None:
+        super().__init__(label)
+        self.units = units
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the growth by the total as the law."""
+        super()._prepare(context)
+        self.laws_ = [DynamicLaw(target=context.get_value(f'{self.units}.x'), rate=1.0)]
+
+
+class SumInteraction(Interaction):
+    """Sum of the inputs, which reads them one by one."""
+
+    def __init__(self, label: str, *, inputs: tuple[str, ...] = ()) -> None:
+        super().__init__(label)
+        self.inputs = inputs
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the sum of the inputs as the rate of the first."""
+        super()._prepare(context)
+        total = sum(context.get_value(f'{label}.x') for label in self.inputs)
+        self.laws_ = [DynamicLaw(target=context.get_value(f'{self.inputs[0]}.x'), rate=total)]
+
+
+def test_a_sequence_read_whole_is_an_element_set_and_one_read_in_a_loop_is_variadic():
+    """Test that a sequence the laws read whole names an element set, and one they loop over is variadic."""
+    whole = SetTotalInteraction('total', units=('a', 'b')).get_declarations()
+    looped = SumInteraction('sum', inputs=('a', 'b')).get_declarations()
+    assert whole['units']['variadic'] is False
+    assert looped['inputs']['variadic'] is True
+
+
 class FeedInteraction(Interaction):
     """Decay of a stock fed by an optional source."""
 

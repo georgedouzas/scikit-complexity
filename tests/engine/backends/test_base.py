@@ -378,7 +378,7 @@ def test_backends_agree_on_discrete_update(numba_backend):
 @pytest.mark.slow
 def test_numba_pair_forces_conserve_momentum(numba_backend):
     """Test that compiled pair forces keep the total momentum of an isolated group."""
-    gas = _lennard_jones_gas().elements[0]
+    gas = _lennard_jones_gas().components[0]
     system = System(
         components=[gas, LennardJonesInteraction('lj', first='gas', second='gas', cutoff=CUTOFF)],
         space=ContinuousSpace(n_dim=2),

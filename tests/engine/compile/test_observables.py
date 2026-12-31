@@ -63,7 +63,7 @@ BUILDERS = [
         (partial(_logistic_map, x=[0.2, 0.3, 0.4]), (Observable('mean_x', group='map', variable='x'),)),
         (_sir, (Observable('infected', group='I', variable='x', kind='sum'),)),
         (_lorenz, (Observable('mean_x', group='lorenz', variable='x'),)),
-        (_poisson_process, (Observable('events', group='counters', variable='count', kind='sum'),)),
+        (_poisson_process, (Observable('n_events', group='counters', variable='count', kind='sum'),)),
         (_ising, (Observable('magnetization', group='spins', variable='spin'),)),
         (_ideal_gas, ()),
         (_boids, ()),
@@ -319,7 +319,7 @@ def test_reductions_agree_with_observables(builder, observables):
     if not paths:
         pytest.skip('The system has no observable that laws read at the current state.')
     observed.label = 'system'
-    probes = [Element(f'probe_{index}', constants={'y': 0.0}) for index in range(len(paths))]
+    probes = [Element(f'probe_{index}', states={'y': 0.0}) for index in range(len(paths))]
     readers = [
         ReadInteraction(f'read_{index}', probe=f'probe_{index}', source=f'system/{path}')
         for index, path in enumerate(paths)

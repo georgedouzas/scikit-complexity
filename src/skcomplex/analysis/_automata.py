@@ -1362,7 +1362,7 @@ def _get_namespace(interaction: BaseInteraction, namespaces: dict[str, SimpleNam
             )
             raise AnalysisError(error_msg)
         items = [namespaces[path] for path in paths]
-        bound[role] = items[0] if isinstance(binding, str) else items
+        bound[role] = items[0] if isinstance(binding, str) else tuple(items)
     return SimpleNamespace(**constants, **bound, t=SR.var('t'))
 
 

@@ -117,7 +117,7 @@ class TermInteraction(Interaction):
         """Set the term of the equation."""
         super()._prepare(context)
         self.laws_: list[BaseTerm] = [
-            StaticLaw(constraint=context.get_value('gain') == 0, over=context.get_value(f'{self.target}.x')),
+            StaticLaw(constraint=SR(0) == context.get_value('gain'), over=context.get_value(f'{self.target}.x')),
         ]
 
 

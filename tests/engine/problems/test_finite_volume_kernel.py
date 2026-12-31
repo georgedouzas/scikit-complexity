@@ -177,7 +177,7 @@ def test_run_is_faster_with_closed_form_speeds():
 def test_run_keeps_burgers_shock_conservative_and_monotone():
     """Test that the Burgers shock keeps its total and forms no new extrema with the closed-form speeds."""
     system = _burgers(400).prepare()
-    initial = np.asarray(system.system_.elements[0].values['u'])
+    initial = np.asarray(system.system_.components[0].states['u'])
     _, volume = _volume(system)
     values = system.simulate(horizon=_horizon(2, 2)).states[-1]
     assert volume.speeds

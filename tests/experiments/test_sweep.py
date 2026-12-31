@@ -178,15 +178,13 @@ def test_grid_sweep_runs_without_the_extras():
     code = HIDE_EXTRAS + (
         'import skcomplex.engine.translators\n'
         'from skcomplex.experiments import sweep\n'
-        'from skcomplex.components.elements import Element\n'
-        'from skcomplex.components.interactions import Interaction\n'
-        'from skcomplex.components.laws import RateTerm\n'
-        'from skcomplex.systems import System\n'
+        'from skcomplex.components.laws import DynamicLaw\n'
+        'from skcomplex.systems import Element, Interaction, System\n'
         "def laws(s):\n"
         "    x = s.get_value('population.x')\n"
-        "    return [RateTerm(x, s.get_value('r') * x * (1 - x / s.get_value('K')))]\n"
+        "    return [DynamicLaw(target=x, rate=s.get_value('r') * x * (1 - x / s.get_value('K')))]\n"
         "growth = Interaction('growth', constants={'r': 1.0, 'K': 100.0}, laws=laws)\n"
-        "system = System(components=[Element('population', values={'x': 10.0}), growth])\n"
+        "system = System(components=[Element('population', states={'x': 10.0}), growth])\n"
         "result = sweep(system, {'growth__r': [0.5, 1.0]}, horizon=5)\n"
         'assert len(result["params"]) == 2\n'
         'assert not HIDDEN & {name.partition(".")[0] for name in sys.modules}\n'

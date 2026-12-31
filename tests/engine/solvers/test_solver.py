@@ -365,7 +365,7 @@ def test_renewal_stepper_streams_renewals_to_rerun(monkeypatch, tmp_path):
 def test_rk4_renews_members_on_their_own_clocks(kind):
     """Test that members renew at their own times, with independent and interacting members."""
     trajectory = _trajectory(_renewal_system(kind, 1000, 'f', RungeKuttaSolver(dt=0.1)), 10, 1)
-    clocks = [tuple(_member_times(trajectory, 'renewal', member)) for member in range(1000)]
+    clocks = [tuple(_member_times(trajectory, 'jump', member)) for member in range(1000)]
     renewing = [clock for clock in clocks if clock]
     assert len(renewing) > 950
     assert len(set(renewing)) == len(renewing)

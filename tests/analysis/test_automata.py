@@ -1093,7 +1093,7 @@ def test_attractors_of_the_yeast_cell_cycle():
     result = automaton(system, kind='attractors')
     basins = np.bincount(result.attractors)
     largest = int(np.argmax(basins))
-    g1 = [int(node.label in ('Cdh1', 'Sic1')) for node in system.prepare().system_.elements]
+    g1 = [int(name in ('Cdh1', 'Sic1')) for name in YEAST_NODES]
     assert [len(cycle) for cycle in result.cycles] == [1] * 7
     assert basins[largest] == 1764
     np.testing.assert_array_equal(result.cycles[largest], [g1])
@@ -1136,7 +1136,7 @@ def test_difference_of_an_ordered_boolean_network_stays_small():
     distances = {}
     for k in (1, 3):
         system = _random_boolean_network(n_nodes=2000, k=k, random_state=2)
-        start = np.asarray(system.prepare().system_.elements[0].x)
+        start = np.asarray(system.prepare().system_.components[0].x)
         result = automaton(system, kind='difference', kind_params={'configuration': start, 'site': 7, 'n_steps': 50})
         distances[k] = result.differences.sum(axis=1)
     assert distances[1][0] == 1
