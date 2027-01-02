@@ -20,8 +20,8 @@ with the training and validation errors and the network in `fitted`.
 - **THEN** it raises `ValidationError` that names `method_params`, `kind`, and lists `'fno'`, `'tfno'`, and `'uno'`
 
 ### Requirement: Neural-operator surrogates are systems
-The `system` of `identify` with the method `'neural_operator'` SHALL be a ready-made system of one element on the
-lattice of the data whose update law applies the learned map at every step. Its model parameter `shape` SHALL accept a
+The `system` of `identify` with the method `'neural_operator'` SHALL be a system of one element on the
+lattice of the data whose update law applies the learned map at every step. Its model constant `shape` SHALL accept a
 grid of another size, so the learned map runs at a finer resolution than it was trained on.
 
 #### Scenario: Surrogate runs
@@ -33,12 +33,12 @@ grid of another size, so the learned map runs at a finer resolution than it was 
   from the 128-point field of a true run
 - **THEN** the relative error of the step is below twice the error at 64 points
 
-### Requirement: Neural operators learn across parameters
-When the data hold variables over `sample` without `time`, such as a parameter driven with one value per run,
+### Requirement: Neural operators learn across constants
+When the data hold variables over `sample` without `time`, such as a constant driven with one value per run,
 `identify` with the method `'neural_operator'` SHALL take them as inputs of the map, and the surrogate system SHALL take
-them as its model parameters.
+them as its model constants.
 
-#### Scenario: Surrogate over parameter values
+#### Scenario: Surrogate over constant values
 - **WHEN** the method learns from runs of `GrayScottSystem` at several values of `F`, held as a variable without `time`,
   and its system is set to an `F` inside that range that no run used
 - **THEN** the surrogate runs and its one-step error at that `F` is below 0.1

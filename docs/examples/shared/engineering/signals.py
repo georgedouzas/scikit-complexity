@@ -1,0 +1,140 @@
+"""Signal realizations shared by the engineering packages.
+
+They are the pulses that set states at given or periodic times.
+"""
+
+# Author: Georgios Douzas <gdouzas@icloud.com>
+# License: MIT
+
+from collections.abc import Callable, Mapping, Sequence
+from types import SimpleNamespace
+
+from sage.all__sagemath_symbolics import SR
+
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import periodic_guard
+from skcomplex.errors import ValidationError
+from skcomplex.systems import Interaction
+
+__all__: list[str] = [
+    'PulseInteraction',
+]
+
+
+class PulseInteraction(Interaction):
+    """Pulses that set states of the target to new values at given or periodic times.
+
+    Engineering names them pulses or impulses, as the kicks of a sampled controller or of a pulsed circuit. The pulses
+    fall at every time of `times` and, with a `period`, at `start + j * period` for `j` from 0, `count` times or without
+    end. A pulse at the initial time of a run does not fire. The new values are functions of the view of the
+    interaction, which reads the states of the target and the time by path. A name with primes sets a derivative, so
+    `{"x'": lambda s: s.get_value('cart.x', order=1) + 1.0}` kicks the rate of `x` of the target `'cart'`. A pulse
+    sets the states of every member of a group at once, and the trajectory records every pulse among its events, under
+    the label of the interaction.
+
+
+    Args:
+        label:
+            The label of the interaction, unique among the components of its system.
+
+        target:
+            The path of the element or group whose states the pulses set.
+
+        reset:
+            A mapping from the name of a state of the target, or of its derivative such as `"x'"`, to the function
+            `f(namespace)` of its new value.
+
+        times:
+            The times of the pulses.
+
+        period:
+            The period of the periodic pulses, or `None` for none.
+
+        start:
+            The time of the first periodic pulse.
+
+        count:
+            The number of periodic pulses, or `None` for pulses without end.
+
+    Raises:
+        ValidationError:
+            The pulses set no state, a new value is not a function, the pulses have no time, the period is not
+            positive, or the count is not a positive integer.
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: str,
+        reset: Mapping[str, Callable[[SimpleNamespace], object]],
+        times: Sequence[float] = (),
+        period: float | None = None,
+        start: float = 0.0,
+        count: int | None = None,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.reset = reset
+        self.times = times
+        self.period = period
+        self.start = start
+        self.count = count
+
+    def _check_pulses(self) -> None:
+        """Raise an error for pulses without states or times, or a bad period or count.
+
+        Raises:
+            ValidationError:
+                The pulses set no state, a new value is not a function, the pulses have no time, the period is not
+                positive, or the count is not a positive integer.
+        """
+        if not self.reset or not all(callable(function) for function in self.reset.values()):
+            error_msg = f'The pulses {self.label!r} set {self.reset!r}. Map state names to functions of the namespace.'
+            raise ValidationError(error_msg)
+        if not self.times and self.period is None:
+            error_msg = f'The pulses {self.label!r} have no time. Give `times`, or a `period`.'
+            raise ValidationError(error_msg)
+        if self.period is not None and not self.period > 0:
+            error_msg = f'The period of the pulses {self.label!r} is {self.period!r}. Give a positive number.'
+            raise ValidationError(error_msg)
+        if self.count is not None and (
+            isinstance(self.count, bool) or not isinstance(self.count, int) or self.count < 1
+        ):
+            error_msg = f'The count of the pulses {self.label!r} is {self.count!r}. Give a positive integer, or None.'
+            raise ValidationError(error_msg)
+
+    def _get_reset_state(self, context: SimpleNamespace, name: str) -> object:
+        """Return the state a name of `reset` sets, or its derivative for a name with primes, such as `"x'"`."""
+        base = name.rstrip("'")
+        return context.get_value(f'{self.target}.{base}', order=len(name) - len(base))
+
+    def _check(self) -> None:
+        """Raise an error for an argument the interaction cannot take.
+
+        Raises:
+            ValidationError:
+                The pulses set no state, a new value is not a function, the pulses have no time, the period is not
+                positive, or the count is not a positive integer.
+        """
+        super()._check()
+        self._check_pulses()
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set one event law per given time and one for the periodic pulses.
+
+        Args:
+            context:
+                The namespace of the target and the time.
+        """
+        super()._prepare(context)
+        reset = {self._get_reset_state(context, name): SR(f(context)) for name, f in self.reset.items()}
+        time_symbol = context.get_value('time')
+        laws: list[DynamicLaw] = [
+            DynamicLaw(events={self.label: {'when': time_symbol - time, 'reset': reset, 'direction': 1}})
+            for time in self.times
+        ]
+        if self.period is not None:
+            guard = periodic_guard(time_symbol, self.period, self.start, self.count)
+            laws.append(DynamicLaw(events={self.label: {'when': guard, 'reset': reset, 'direction': 0, 'stop': False}}))
+        self.laws_ = laws

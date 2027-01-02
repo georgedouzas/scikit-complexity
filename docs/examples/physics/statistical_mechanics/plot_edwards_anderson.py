@@ -14,8 +14,9 @@ of the 48 x 48 lattice at the end of the run.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.physics.statistical_mechanics import EdwardsAndersonSystem
+from shared.checks import check_system
+from shared.physics.spin_glasses import EdwardsAndersonSystem
+from skcomplex.engine.viz import RerunObserver
 
 SYSTEM = 'edwards_anderson'
 
@@ -28,7 +29,7 @@ simulation = system.prepare().simulate(observers=[observer], horizon=np.arange(2
 # -------------------------------------------------------
 # At high temperature the energy per spin of `+J` and `-J` bonds is `-2 J tanh(J / T)`, and at low temperature it
 # approaches the ground-state energy, about `-1.40 J`. The magnetization stays near zero at every temperature, while
-# the Edwards-Anderson parameter `q = mean_i <s_i>^2`, from time averages over the last 50 frames, grows as the spins
+# the Edwards-Anderson constant `q = mean_i <s_i>^2`, from time averages over the last 50 frames, grows as the spins
 # freeze. The simulated energies on the same 32 x 32 sample should follow the high-temperature curve above
 # `T = 2 J` and level off near `-1.40 J` below `T = 0.5 J`.
 
@@ -36,7 +37,7 @@ temperatures = np.linspace(0.3, 3.5, 9)
 energies, magnetizations, frozen = [], [], []
 for temperature in temperatures:
     sample = EdwardsAndersonSystem(shape=32, temperature=temperature, random_state=0).prepare()
-    sampling = sample.system_.interactions[0]
+    sampling = sample.system_.components[1]
     right, down = sampling.J_right.reshape(32, 32), sampling.J_down.reshape(32, 32)
     trajectory = sample.simulate(horizon=np.arange(201) * 10.0)
     spins = trajectory.get_lattice('spins.spin')[-50:]
@@ -61,3 +62,34 @@ order.set_title('Frozen spins without magnetization')
 order.legend()
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and the bimodal glass freezes near its ground-state energy at
+# low temperature, with no magnetization.
+
+
+def _lattice_bond_energy(spins, right, down):
+    """Return the energy per spin `-sum_<ij> J_ij s_i s_j / N` of configurations on a periodic square lattice."""
+    bonds = spins * right * np.roll(spins, -1, axis=-1) + spins * down * np.roll(spins, -1, axis=-2)
+    return -bonds.sum(axis=(-2, -1)) / (spins.shape[-1] * spins.shape[-2])
+
+
+check_system(EdwardsAndersonSystem(shape=48, temperature=0.5, random_state=0))
+for temperature in (3.0, 0.5):
+    glass = EdwardsAndersonSystem(shape=32, temperature=temperature, random_state=0).prepare()
+    sampling = glass.system_.components[1]
+    right, down = sampling.J_right.reshape(32, 32), sampling.J_down.reshape(32, 32)
+    run = glass.simulate(horizon=np.arange(201) * 10)
+    spins = run.get_lattice('spins.spin')[-50:]
+    energy = _lattice_bond_energy(spins, right, down).mean()
+    frozen = np.mean(spins.mean(axis=0) ** 2)
+    assert np.abs(run.get_values('magnetization')[-50:]).mean() < 0.1
+    if temperature > 1:
+        assert abs(energy + 2 * np.tanh(1 / temperature)) < 0.05
+        assert frozen < 0.1
+    else:
+        assert abs(energy + 1.40) < 0.03
+        assert frozen > 0.6

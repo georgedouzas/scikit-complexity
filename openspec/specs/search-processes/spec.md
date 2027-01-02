@@ -23,9 +23,11 @@ SHALL be identical.
 - **THEN** checking it raises a `ValidationError` that lists the algorithm names
 
 ### Requirement: Annealing follows a cooling temperature
-An `ObjectiveLaw` SHALL divide its energy by a temperature that is a function of time, as `AnnealingInteraction` of
-`skcomplex.systems.computer_science.evolutionary_computation` does, so a Metropolis
-acceptance of `MetropolisSolver` with the `'gaussian'` move anneals a group of candidates whose energy reads no neighbours.
+The `objective` of a `StaticLaw` SHALL divide its energy by a temperature that is a function of time, as
+`AnnealingInteraction` of the gallery script
+`docs/examples/computer_science/evolutionary_computation/plot_evolutionary_optimisers.py` does, so a Metropolis
+acceptance of `MetropolisSolver` with the `'gaussian'` move anneals a group of candidates whose energy reads no
+neighbours.
 
 #### Scenario: Cooling
 - **WHEN** simulated annealing runs with a temperature falling geometrically to 1e-3 of the initial temperature

@@ -1,0 +1,46 @@
+"""Uniform gravity, shared by the mechanics scripts of a falling ball and a projectile."""
+
+# Author: Georgios Douzas <gdouzas@icloud.com>
+# License: MIT
+
+from types import SimpleNamespace
+
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.systems import Interaction
+
+GRAVITY = 9.81
+
+
+class UniformGravityInteraction(Interaction):
+    """Uniform gravity, the constant acceleration `-g` of the height of a target.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the body.
+
+        g:
+            The gravitational acceleration.
+
+        coordinate:
+            The name of the height of the body, such as `'y'` in a plane or `'h'` above a floor.
+    """
+
+    def __init__(self, label: str, *, target: str, g: float = GRAVITY, coordinate: str = 'y') -> None:
+        super().__init__(label)
+        self.target = target
+        self.g = g
+        self.coordinate = coordinate
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the acceleration of the height of the body.
+
+        Args:
+            context:
+                The namespace of the body, the time `t`, and the gravity.
+        """
+        super()._prepare(context)
+        height = context.get_value(f'{self.target}.{self.coordinate}')
+        self.laws_ = [DynamicLaw(target=height.diff(context.get_value('time'), 2), rate=-context.get_value('g'))]

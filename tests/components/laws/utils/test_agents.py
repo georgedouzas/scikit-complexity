@@ -1,0 +1,160 @@
+"""Test the `_agents` module of `skcomplex.components.laws.utils`."""
+
+from types import SimpleNamespace
+from typing import Annotated
+
+import pytest
+
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import transfer
+from skcomplex.engine.solvers import AgentView
+from skcomplex.errors import ConservationError, ValidationError
+from skcomplex.systems import Element, Interaction, System
+from skcomplex.types import Observable, Quantity
+
+
+def _balance(agent):
+    """Return assets minus liabilities minus equity."""
+    return agent.assets - agent.liabilities - agent.equity
+
+
+def _lose(agent, system):
+    """Lower the assets of a bank by 1, which breaks its balance sheet."""
+    agent.assets -= 1.0
+
+
+class LenderElement(Element):
+    """Lenders holding claims on firms, positive loans."""
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        loans: Annotated[float, Quantity('loans')] = 0.0,
+        money: Annotated[float, Quantity('money')] = 0.0,
+        n_members: int | None = None,
+    ) -> None:
+        super().__init__(label)
+        self.n_members = n_members
+        self.loans = loans
+        self.money = money
+
+
+class BorrowerElement(Element):
+    """Firms that owe their loans, a negative holding."""
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        loans: Annotated[float, Quantity('loans')] = 0.0,
+        money: Annotated[float, Quantity('money')] = 0.0,
+        settles: float = 1.0,
+        n_members: int | None = None,
+    ) -> None:
+        super().__init__(label)
+        self.n_members = n_members
+        self.loans = loans
+        self.money = money
+        self.settles = settles
+
+
+def _default(system):
+    """Remove every firm whose money runs out, after writing off its debt with the lender when it settles."""
+    lender = system.get_agents('lenders', AgentView)[0]
+    for agent in system.get_agents('firms', AgentView):
+        if agent.money > 0:
+            continue
+        if agent.settles:
+            transfer(agent, lender, agent.loans, 'loans')
+        agent.remove()
+
+
+def _credit_system(settles):
+    """Return a lender and two bankrupt borrowers that each owe 5."""
+    return System(
+        components=[
+            LenderElement('lenders', loans=10.0, money=4.0, n_members=1),
+            BorrowerElement('firms', loans=-5.0, money=0.0, settles=float(settles), n_members=2),
+            Interaction(
+                'bankruptcy',
+                laws=lambda s: [DynamicLaw(target=s, update=_default)],
+            ),
+        ],
+    )
+
+
+class PaymentsInteraction(Interaction):
+    """Payments between holders, which create money when asked."""
+
+    def __init__(self, label: str, *, holders: str, creates: float = 0.0) -> None:
+        super().__init__(label)
+        self.holders = holders
+        self.creates = creates
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the rule that moves money."""
+        super()._prepare(context)
+        self.laws_ = [DynamicLaw(target=context, update=self.move)]
+
+    def move(self, system):
+        """Move one unit from the first holder to the second, and create money when the payments create it."""
+        first, second = system.get_agents(self.holders, AgentView)[:2]
+        transfer(first, second, 1.0, 'money')
+        first.money += system.get_constant('creates')
+
+
+def test_invariant_of_agents_names_the_observable_and_the_change():
+    """Test that lowering assets alone breaks the balance sheet that an observable of the agents sums."""
+    balance = Observable('balance', _balance, group='banks', kind='sum')
+    banks = Element('banks', states={'assets': 10.0, 'liabilities': 8.0, 'equity': 2.0}, constants={'n_members': 1})
+    losses = Interaction(
+        'losses',
+        laws=lambda s: [DynamicLaw(target=s.get_value('banks'), update=_lose)],
+    )
+    system = System(components=[banks, losses]).prepare()
+    with pytest.raises(ConservationError, match='invariant balance changed from 0 to -1 at frame 1'):
+        system.set_params(observables=[balance], invariants={'balance': 1e-9}).prepare().simulate(horizon=2)
+
+
+def test_bankrupt_firm_writes_off_its_debt_against_its_lender():
+    """Test that removed firms settle their debt with transfers and total loans stay zero."""
+    trajectory = _credit_system(settles=True).prepare().simulate(horizon=1)
+    assert trajectory.get_agents('lenders', 1).values['loans'].tolist() == [0.0]
+    assert len(trajectory.get_agents('firms', 1).values['loans']) == 0
+
+
+def test_removing_an_unsettled_agent_destroys_its_holdings():
+    """Test that removing a firm that still owes raises a conservation error."""
+    with pytest.raises(ConservationError, match='Settle its holdings'):
+        _credit_system(settles=False).prepare().simulate(horizon=1)
+
+
+def test_transfer_moves_between_states_and_checks_names():
+    """Test that a transfer can move between differently named states and rejects missing ones."""
+    lender, borrower = LenderElement('l'), BorrowerElement('b')
+    transfer(lender, borrower, 3.0, 'money')
+    assert (lender.money, borrower.money) == (-3.0, 3.0)
+    transfer(borrower, lender, 1.0, 'money', 'loans')
+    assert (borrower.money, lender.loans) == (2.0, 1.0)
+    with pytest.raises(ValidationError, match='cash'):
+        transfer(lender, borrower, 1.0, 'cash')
+
+
+@pytest.mark.parametrize(('creates', 'violated'), [(0.0, False), (0.5, True)])
+def test_interaction_invariant_checks_the_total_of_its_agents(creates, violated):
+    """Test that the total money of the agents holds under transfers and the run names it when money appears."""
+    system = System(
+        components=[
+            LenderElement('holders', money=5.0, n_members=3),
+            PaymentsInteraction('payments', holders='holders', creates=creates),
+        ],
+    )
+    total = Observable('total_money', group='holders', variable='money', kind='sum')
+    system.set_params(observables=[total], invariants={'total_money': 1e-9}).prepare()
+    if violated:
+        with pytest.raises(ConservationError, match='invariant total_money'):
+            system.simulate(horizon=3)
+        return
+    trajectory = system.simulate(horizon=3)
+    assert trajectory.get_agents('holders', 3).values['money'].sum() == pytest.approx(15.0)

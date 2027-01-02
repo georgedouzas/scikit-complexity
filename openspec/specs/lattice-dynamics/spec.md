@@ -21,7 +21,8 @@ lookup table, a Wolfram rule number, or a totalistic rule.
 
 ### Requirement: Update schedules are chosen per rule
 Local rules SHALL update synchronously by default, and SHALL support random sequential, random site, and checkerboard
-schedules, with stochastic rules drawing from the simulation's random stream.
+schedules, chosen in the `schedules` of the solver, a dict keyed by the label of the law, with stochastic rules drawing
+from the simulation's random stream.
 
 #### Scenario: Synchronous by default
 - **WHEN** a rule copies each cell's left neighbour
@@ -105,7 +106,7 @@ Every cascade record of a relaxation SHALL hold its profile, the number of activ
 relaxation in order, so that the profile has `duration` entries and sums to `size`.
 
 #### Scenario: Profile of a sandpile avalanche
-- **WHEN** a `SandpileSystem((20, 20))` runs 5000 grains
+- **WHEN** a Bak-Tang-Wiesenfeld sandpile on a 20 × 20 lattice, built inline, runs 5000 grains
 - **THEN** every avalanche event has a profile of `duration` positive integers whose sum is its `size`
 
 #### Scenario: Single toppling
@@ -113,9 +114,10 @@ relaxation in order, so that the profile has `duration` entries and sums to `siz
 - **THEN** its record has the size 1, the duration 1 and the profile `(1,)`
 
 ### Requirement: Update laws record events of activity
-An `UpdateLaw` SHALL take an `activity`, an expression of the values of its member read at the end of every step and
-at the start of the run. The run SHALL record every connected set of active member steps as one event under the label
-of the law, with its start time, size, duration, area and profile, once no member of it is active.
+The key `activity` of the `update_params` of a `DynamicLaw` with an `update` SHALL give the activity of the law, an
+expression of the values of its member read at the end of every step and at the start of the run. The run SHALL record
+every connected set of active member steps as one event under the label of the law, with its start time, size, duration,
+area and profile, once no member of it is active.
 
 #### Scenario: One fire through a full forest
 - **WHEN** a `ForestFireSystem((10, 10), boundary='fixed', growth=0.0, lightning=0.0)` starts from trees on every site
@@ -155,23 +157,9 @@ SHALL name the metric of the neighbourhood agents query, and SHALL take no secon
 
 #### Scenario: Former neighbourhoods are gone
 - **WHEN** a user needs the Moore, von Neumann, box, or triangular neighbourhood, or imports `GeneratorNeighborhood`
-  from `skcomplex.core.components.spaces`
-- **THEN** the first are `Neighborhood('radius')` with the metric `'chebyshev'`, `'manhattan'`, or `'hexagonal'`, and the
-  import fails with `ImportError`, since the project ships no alias for a removed class
-
-### Requirement: Region sampling copies labels between neighbouring sites
-`RegionSamplingInteraction` SHALL sample a state of integer labels on a `LatticeSpace` or a `NetworkSpace` with a region
-score and the move `'copy'`, copying the label of a random neighbour into a random site, `hits` times per site and
-sweep, accepted by the Metropolis or the Glauber rule. A region score SHALL refuse moves other than `'copy'` and the
-heat-bath rule, and the move `'copy'` SHALL refuse other objectives.
-
-#### Scenario: Zero temperature never raises the objective
-- **WHEN** four regions are sampled at infinite intensity
-- **THEN** the objective recomputed from the labels of every frame never grows
-
-#### Scenario: Refused moves
-- **WHEN** a region score is given the move `'flip'` or the heat-bath rule, or a row score the move `'copy'`
-- **THEN** preparing the interaction raises a validation error
+  from `skcomplex.components.spaces`
+- **THEN** the first are `Neighborhood('radius')` with the metric `'chebyshev'`, `'manhattan'`, or `'hexagonal'`, and
+  the import fails with `ImportError`, since the project ships no alias for a removed class
 
 ### Requirement: Ball offsets come in a fixed order
 The Chebyshev and Manhattan offsets of a ball neighbourhood SHALL come in lexicographic order, and the hexagonal offsets
@@ -189,22 +177,3 @@ ring by ring, counterclockwise.
 - **WHEN** a user asks for the hexagonal ball of radius 1
 - **THEN** the offsets are the six triangular neighbours counterclockwise from the direction of the second axis, so
   the offset `k + 3` modulo 6 is opposite to the offset `k`
-
-### Requirement: Region scores constrain volumes and surfaces
-The region score of `RegionSamplingInteraction` SHALL be the weighted contact energy between different labels of
-neighbouring sites plus elastic constraints `a_l (V_l - A_l)^2` and `b_l (S_l - B_l)^2` on the volume and the surface
-of every region, whose strengths and targets are functions of the labels. The sampler SHALL keep the volume and the
-surface of every label and update the two changed labels on each accepted copy.
-
-#### Scenario: Volume constraint holds on average
-- **WHEN** one region of 9 sites in a medium on a periodic 12 × 12 lattice is sampled with unit contacts and a volume
-  constraint of target 30
-- **THEN** its volume averages within 2 of 30 after 50 sweeps
-
-### Requirement: Region scores on networks weigh contacts and volumes
-On a network, `RegionSamplingInteraction` SHALL weigh contacts by the edge attribute `'weight'` and site volumes by the
-node attribute `'volume'`.
-
-#### Scenario: Weighted networks
-- **WHEN** a periodic grid graph with node volumes 0.5 and edge weights 2 holds one region with a volume target of 30
-- **THEN** the weighted volume of the region averages within 2 of 30

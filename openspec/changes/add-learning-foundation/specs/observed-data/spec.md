@@ -56,7 +56,7 @@ time at fault.
 Every function or solver that reads observation noise SHALL take `noise`, one of `'none'`, `'gaussian'`, `'log-normal'`,
 `'poisson'`, `'negative-binomial'`, and `'binomial'`, with `noise_params`, a dict whose key `scale` holds one value or a
 dict from variable to value, and SHALL refuse an unknown noise, a negative scale, a binomial scale outside `(0, 1]`, and
-a scale for `'none'`, naming itself and the parameter.
+a scale for `'none'`, naming itself and the constant.
 
 #### Scenario: Unknown noise
 - **WHEN** `observe` is called with `noise='laplace'`

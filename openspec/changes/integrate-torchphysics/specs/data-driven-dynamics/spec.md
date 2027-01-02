@@ -1,10 +1,10 @@
 ## ADDED Requirements
 
-### Requirement: Physics-informed surrogates cover a range of parameters
+### Requirement: Physics-informed surrogates cover a range of constants
 
 The experiment `parametric_surrogate(system, params=...)` SHALL train one physics-informed network on the laws of a field system over
-its domain, its time span, and the ranges of the named parameters, without runs of the system. Its frozen
-`ParametricSurrogateResult` SHALL hold `system`, `training_error`, and `validation_error`, and the `system` SHALL give the field at any parameter value inside
+its domain, its time span, and the ranges of the named constants, without runs of the system. Its frozen
+`ParametricSurrogateResult` SHALL hold `system`, `training_error`, and `validation_error`, and the `system` SHALL give the field at any constant value inside
 the ranges without a new training or solve.
 
 #### Scenario: Diffusion sweep
@@ -16,7 +16,7 @@ the ranges without a new training or solve.
 
 ### Requirement: Parametric surrogates validate against solves
 
-The validation error of a parametric surrogate SHALL compare it with solves of the system itself at parameter values
+The validation error of a parametric surrogate SHALL compare it with solves of the system itself at constant values
 held out of the training.
 
 #### Scenario: Validation against solves
@@ -27,8 +27,8 @@ held out of the training.
 
 ### Requirement: Parametric surrogates stay inside their ranges
 
-The system of a parametric surrogate SHALL reject a parameter value outside its trained range, with an error that
-names the parameter and its range.
+The system of a parametric surrogate SHALL reject a constant value outside its trained range, with an error that
+names the constant and its range.
 
 #### Scenario: Value outside the range
 

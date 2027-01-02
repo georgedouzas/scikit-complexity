@@ -35,12 +35,12 @@ The ratio of the reintegration of a product `A P` to the reintegration of `A`, g
 the mass-weighted mean of a carried field `P` of equation 9 of Plantec et al. (2023, arXiv 2212.07906), and it SHALL
 lower on every backend that lowers `reintegrate`.
 
-#### Scenario: Two parameters meet
+#### Scenario: Two constants meet
 - **WHEN** two blocks of equal mass, one carrying `P = 0` and one carrying `P = 1`, are moved into the same cells
 - **THEN** the carried field in those cells is 0.5 within 1e-12
 
 ### Requirement: Reintegration is differentiable on JAX
-On the JAX backend the gradient of a function of a reintegrated field with respect to a parameter of the flow SHALL
+On the JAX backend the gradient of a function of a reintegrated field with respect to a constant of the flow SHALL
 match its finite-difference estimate.
 
 #### Scenario: Gradient of the travelled distance

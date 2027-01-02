@@ -10,12 +10,221 @@ time, and it follows the noise smoothly with a smaller amplitude.
 # correlation time `tau = 1`, and simulates it for 60 relaxation times. The observer saves every frame with the default
 # blueprint, whose primary view holds the velocity `v` and the noise `xi` of the particle.
 
+import math
+from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
+from typing import Annotated
+
 import matplotlib.pyplot as plt
 import numpy as np
+from sage.all__sagemath_symbolics import oo, sqrt
+from sage.sets.real_set import RealSet
 
-from skcomplex.core.engine.solvers import SDESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.physics.soft_matter import ColoredNoiseLangevinSystem
+from shared.checks import check_system
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, SDESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, Element, Interaction, System
+from skcomplex.types import Observable, check_random_state
+
+COLORED_NOISE_LANGEVIN_SOLVER = SDESolver(dt=0.01)
+
+
+class ColoredNoiseParticleElement(Element):
+    """Particles with the velocities `v`, driven by the noise `xi`.
+
+    Args:
+        label:
+            The label of the particles.
+
+        v:
+            The initial velocity, one per particle or shared.
+
+        xi:
+            The initial noise, one per particle or shared.
+
+        n_members:
+            The number of particles, or `None` for one.
+    """
+
+    def __init__(self, label: str, *, v: object = 0.0, xi: object = 0.0, n_members: int | None = None) -> None:
+        super().__init__(label)
+        self.n_members = n_members
+        self.v = v
+        self.xi = xi
+
+
+class ColoredNoiseInteraction(Interaction):
+    """Friction and Ornstein-Uhlenbeck noise `xi` of finite correlation time on the velocity `v`.
+
+    The velocity follows `dv/dt = -gamma v + xi` and the noise `tau dxi = -xi dt + sqrt(2 D) dW`. It is a colloid in an
+    active bath, or a particle pushed by a fluctuating field with a memory.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the particles.
+
+        gamma:
+            The friction coefficient.
+
+        D:
+            The noise intensity.
+
+        tau:
+            The correlation time of the noise.
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: str,
+        gamma: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        D: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        tau: Annotated[float, RealSet.open(0, oo)] = 1.0,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.gamma = gamma
+        self.D = D
+        self.tau = tau
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the rates of the velocity and the noise of the target, and the noise of the noise.
+
+        Args:
+            context:
+                The namespace of the target, the time `t`, and the constants.
+        """
+        super()._prepare(context)
+        s, t = context, context.get_value('time')
+        v, xi = s.get_value(f'{self.target}.v'), s.get_value(f'{self.target}.xi')
+        self.laws_ = [
+            DynamicLaw(target=v.diff(t), rate=-s.get_value('gamma') * v + xi),
+            DynamicLaw(target=xi.diff(t), rate=-xi / s.get_value('tau')),
+            DynamicLaw(target=xi, noise=sqrt(2 * s.get_value('D')) / s.get_value('tau')),
+        ]
+
+
+class ColoredNoiseLangevinSystem(BaseSystem):
+    """Particles whose velocity is driven by Ornstein-Uhlenbeck noise `xi`.
+
+    The velocity follows `dv/dt = -gamma v + xi`.
+
+    The noise follows `tau dxi = -xi dt + sqrt(2 D) dW`, so its correlation is `<xi(t) xi(t')> = D / tau exp(-|t - t'| /
+    tau)`, and it tends to the white noise of intensity `2 D` as `tau` goes to 0. The stationary velocity variance is
+    `<v^2> = D / (gamma (1 + gamma tau))`, which is `D / gamma` in the white noise limit. The velocities start at 0 and
+    the noise starts in its stationary state. Solver steps must be short against `tau`. The system has the velocities
+    `particles.v` and the noise `particles.xi`.
+
+    Args:
+        n_particles:
+            The number of independent particles.
+
+        gamma:
+            The friction coefficient.
+
+        D:
+            The noise intensity.
+
+        tau:
+            The correlation time of the noise.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or generator of the initial noise values.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
+
+        solver:
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
+        backend:
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bertin 2021
+        - Hänggi and Jung 1995
+    """
+
+    _topics = ('noise', 'sde', 'colored noise', 'langevin equation')
+
+    def __init__(
+        self,
+        *,
+        n_particles: int = 500,
+        gamma: float = 1.0,
+        D: float = 1.0,
+        tau: float = 1.0,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
+        solver: BaseSolver | str = COLORED_NOISE_LANGEVIN_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
+        backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(
+            label,
+            random_state=random_state,
+            observables=observables,
+            invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_particles = n_particles
+        self.gamma = gamma
+        self.D = D
+        self.tau = tau
+
+    def _build_system(self) -> System:
+        """Return the system of particles whose velocity is driven by Ornstein-Uhlenbeck noise."""
+        noise = check_random_state(self.random_state).normal(0.0, math.sqrt(self.D / self.tau), self.n_particles)
+        return System(
+            self.label,
+            components=[
+                ColoredNoiseParticleElement('particles', xi=noise, n_members=self.n_particles),
+                ColoredNoiseInteraction('langevin', target='particles', gamma=self.gamma, D=self.D, tau=self.tau),
+            ],
+        )
+
 
 SYSTEM = 'colored_noise_langevin'
 
@@ -61,3 +270,42 @@ decay.set_title('The noise forgets in its correlation time')
 decay.legend()
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, the velocity variance is `D / (gamma (1 + gamma tau))`, the
+# noise decays in `tau`, and a short correlation time gives the white noise limit.
+
+
+def _horizon(until, dt):
+    """Return the frame times from 0 to `until` every `dt`, the last one `until` itself."""
+    return np.minimum(np.arange(math.ceil(until / dt - 1e-9) + 1) * float(dt), until)
+
+
+check_system(ColoredNoiseLangevinSystem(n_particles=1, gamma=1.0, D=1.0, tau=1.0, random_state=0))
+
+# Check that the stationary velocity variance is D / (gamma (1 + gamma tau)) and the noise decays in tau.
+for tau in [0.1, 2.0]:
+    solver = SDESolver(dt=min(0.01, tau / 50))
+    system = ColoredNoiseLangevinSystem(n_particles=500, gamma=1.0, D=1.0, tau=tau, solver=solver, random_state=0)
+    trajectory = system.prepare().simulate(horizon=_horizon(40, 0.5))
+    velocities, noise = trajectory.get_values('particles.v')[20:], trajectory.get_values('particles.xi')[20:]
+    np.testing.assert_allclose(np.mean(velocities**2), 1 / (1 + tau), rtol=0.05)
+    np.testing.assert_allclose(np.mean(noise**2), 1 / tau, rtol=0.05)
+    shift = round(tau / 0.5) or 1
+    correlation = np.mean(noise[:-shift] * noise[shift:]) / np.mean(noise**2)
+    np.testing.assert_allclose(correlation, math.exp(-shift * 0.5 / tau), rtol=0, atol=0.05)
+
+# Check that a short correlation time gives the white noise variance D / gamma.
+system = ColoredNoiseLangevinSystem(
+    n_particles=1000,
+    gamma=1.0,
+    D=1.0,
+    tau=0.02,
+    solver=SDESolver(dt=0.002),
+    random_state=0,
+)
+trajectory = system.prepare().simulate(horizon=_horizon(15, 0.5))
+np.testing.assert_allclose(np.mean(trajectory.get_values('particles.v')[10:] ** 2), 1.0, rtol=0.05)

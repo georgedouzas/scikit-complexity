@@ -20,7 +20,7 @@ from pathlib import Path
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 
-from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.engine.viz import RerunObserver
 
 from ._build import GalleryBuild
 from ._errors import GalleryError
@@ -110,6 +110,7 @@ def run_example(example: Example, build: GalleryBuild, budget: Budget) -> RunRep
     """
     os.environ['MPLBACKEND'] = 'agg'
     _quiet_matplotlib()
+    build.add_shared_path()
     start = time.perf_counter()
     with tempfile.TemporaryDirectory() as folder:
         os.chdir(folder)
@@ -118,6 +119,8 @@ def run_example(example: Example, build: GalleryBuild, budget: Budget) -> RunRep
             seconds = time.perf_counter() - start
             observer = _last_observer(example, variables)
             frames, size = int(observer.logged_frames_), Path(str(observer.save_path)).stat().st_size
+            if not build.capture:
+                return RunReport(example.path.name, seconds, frames, size)
             thumbnail, cached = thumbnail_of(
                 example.path.absolute(),
                 example.system,
@@ -131,13 +134,16 @@ def run_example(example: Example, build: GalleryBuild, budget: Budget) -> RunRep
         except Exception as error:
             LOGGER.exception('The example %s failed.', example.path.name)
             return RunReport(example.path.name, time.perf_counter() - start, error=f'{type(error).__name__}: {error}')
+        finally:
+            plt.close('all')
     return RunReport(example.path.name, seconds, frames, size, cached, thumbnail=str(thumbnail))
 
 
 def run_examples(examples: list[Example], build: GalleryBuild, budget: Budget, jobs: int) -> list[RunReport]:
     """Run examples in parallel processes and return their reports.
 
-    The reports are in the order of the examples.
+    The reports are in the order of the examples. Every example runs in a fresh process, so the figures, recordings,
+    and caches of one example do not pile up in a worker that runs a whole field.
 
     Args:
         examples:
@@ -157,7 +163,7 @@ def run_examples(examples: list[Example], build: GalleryBuild, budget: Budget, j
             One report per example.
     """
     context = multiprocessing.get_context('spawn')
-    with ProcessPoolExecutor(max_workers=jobs, mp_context=context) as executor:
+    with ProcessPoolExecutor(max_workers=jobs, mp_context=context, max_tasks_per_child=1) as executor:
         futures = [executor.submit(run_example, example, build, budget) for example in examples]
         return [future.result() for future in futures]
 

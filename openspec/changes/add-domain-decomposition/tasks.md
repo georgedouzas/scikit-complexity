@@ -6,7 +6,7 @@
 - [ ] 1.2 Add `mpi4py>=4.1.0` to the runtime dependencies in `pyproject.toml` and the Project Profile with its release
   date and licence, and verify `pdm install` resolves on Linux and macOS and `mpiexec -n 2 python -c "from mpi4py
   import MPI"` runs with the MPICH of `mpich`
-- [ ] 1.3 Add a fixture in `tests/core/engine/runtime/conftest.py` that runs a script under `mpiexec -n 4` in a
+- [ ] 1.3 Add a fixture in `tests/engine/runtime/conftest.py` that runs a script under `mpiexec -n 4` in a
   subprocess and returns what each rank prints, and verify it reports four ranks
 - [ ] 1.4 Time Gray-Scott on 4096 by 4096 sites for 100 RK4 frames on one rank of the current code, and write the time
   and the machine in the benchmark docstring
@@ -15,14 +15,14 @@
 
 - [ ] 2.1 Add `communicator` to `System.simulate` and `run_problem`, compute the rows each rank owns, and check that
   every lattice has the same number of rows, and verify the lattices-of-different-heights scenario in
-  `tests/core/engine/runtime/test_decomposition.py`
+  `tests/engine/runtime/test_decomposition.py`
 - [ ] 2.2 Compile each lattice of a rank with the shape of its slab plus its halo in
-  `core/engine/compile/passes/_lattices.py`, apply numbers to every site of the slab, slice full arrays, and
+  `engine/compile/passes/_lattices.py`, apply numbers to every site of the slab, slice full arrays, and
   verify the memory-per-rank scenario
 
 ## 3. Halo exchange
 
-- [ ] 3.1 Add `core/engine/runtime/_decomposition.py` with the exchange of halo rows by `Sendrecv`, wrap the drift and
+- [ ] 3.1 Add `engine/runtime/_decomposition.py` with the exchange of halo rows by `Sendrecv`, wrap the drift and
   update functions of a decomposed problem, skip the accelerated loops, and verify the deterministic-field-on-four-ranks
   scenario
 - [ ] 3.2 Wrap from the last rank to the first for periodic lattices and fill the outer halos for fixed and reflecting

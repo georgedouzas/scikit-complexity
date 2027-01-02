@@ -10,7 +10,7 @@ calibration and learning all enter a system the same way.
 
 ### Requirement: Data converts to one labelled structure
 The library SHALL turn a dict of `name: (times, values)`, a pandas DataFrame indexed by time, an `xarray.Dataset` and a
-`TrajectoryResult` into an `xarray.Dataset`, through the public function `as_dataset` of `skcomplex.core.systems`, which
+`TrajectoryResult` into an `xarray.Dataset`, through the public function `as_dataset` of `skcomplex.systems`, which
 `prepare`, `simulate` and the experiments call on the data they receive. Any other input SHALL raise a
 `ValidationError` that names the accepted types.
 
@@ -68,14 +68,14 @@ name. An unknown role or system variable SHALL raise a `ValidationError` naming 
 #### Scenario: Explicit binding of a free name
 - **WHEN** a system with `bindings={'temperature': ('forcing.F', 'drive')}` is prepared with data that holds
   `temperature` over time
-- **THEN** the parameter `forcing.F` takes the values of `temperature` during the run
+- **THEN** the constant `forcing.F` takes the values of `temperature` during the run
 
 #### Scenario: Unbound free name
 - **WHEN** data holds the variable `rain`, which no binding names and which is no variable of the system
 - **THEN** preparing raises a `ValidationError` that names `rain` and lists the variables of the system
 
 ### Requirement: Roles default from the variable and the data
-A binding without a role SHALL take a default: a parameter SHALL drive, a state given at one time SHALL start, and a
+A binding without a role SHALL take a default: a constant SHALL drive, a state given at one time SHALL start, and a
 state or an observable given over time SHALL compare. A value that the rules of an interaction or an agent declare in
 `_reports` SHALL be an observable under the path `<owner>.<name>` that the trajectory records. `prepare` SHALL keep the
 bindings it resolved, with their roles, in `bindings_`.
@@ -90,12 +90,12 @@ bindings it resolved, with their roles, in `bindings_`.
   price, over time
 - **THEN** `bindings_` gives `pricing.deviation` the role compare, and calibration fits the market to it
 
-### Requirement: Free names reach interactions as parameters do
-A data variable bound to a parameter of an interaction by its dotted path SHALL reach the laws of that interaction as
-the value of that parameter at each step, so a law reads data and parameters in one way.
+### Requirement: Free names reach interactions as constants do
+A data variable bound to a constant of an interaction by its dotted path SHALL reach the laws of that interaction as
+the value of that constant at each step, so a law reads data and constants in one way.
 
 #### Scenario: Features of a learned law
-- **WHEN** an interaction `fit` with the parameters `X` and `y` read by its laws is prepared with
+- **WHEN** an interaction `fit` with the constants `X` and `y` read by its laws is prepared with
   `bindings={'features': ('fit.X', 'drive'), 'labels': ('fit.y', 'drive')}`
 - **THEN** at each step its laws read the rows of `features` and `labels` for that step
 
@@ -105,7 +105,8 @@ run SHALL start at the time of the start data, or at 0 when it has none. A named
 the whole state of a quantum system, SHALL be accepted as today.
 
 #### Scenario: Opinions of voters
-- **WHEN** a `VoterSystem` on `nx.star_graph(10)` is prepared with data `{'voters.opinion': x0}` and simulated
+- **WHEN** a voter system built from a group `voters` on `nx.star_graph(10)` and an update law is prepared with data
+  `{'voters.opinion': x0}` and simulated
 - **THEN** the opinions of the first frame equal `x0`
 
 #### Scenario: Ground state of a chain
@@ -118,12 +119,12 @@ data time at or before the frame time, and before its first data time to the val
 SHALL be checked against the domain of their variable and SHALL be recorded in the trajectory.
 
 #### Scenario: Forcing of a climate model
-- **WHEN** a system with the parameter `forcing.F` is driven by data that steps from 0 to 4 at time 10
+- **WHEN** a system with the constant `forcing.F` is driven by data that steps from 0 to 4 at time 10
 - **THEN** the trajectory records `forcing.F` as 0 before time 10 and 4 from time 10
 
 #### Scenario: A driven value outside its domain
 - **WHEN** drive data sets the probability of staying in a two-state chain to 1.5 at time 3
-- **THEN** a `ParameterError`, caught by `except ValidationError`, names the parameter and the time 3
+- **THEN** a `ParamError`, caught by `except ValidationError`, names the constant and the time 3
 
 ### Requirement: Compare data scores or pulls the run toward observations
 A variable with the role compare SHALL leave a run unchanged unless the learning option of the system uses it. The
@@ -136,7 +137,7 @@ assimilates SHALL pull the compared variables toward the data.
 
 ### Requirement: Prepare aligns the history and compiles once
 `system.prepare(data=None)` SHALL convert and align the data, compile the drive and compare terms into the problem and
-set the start values. Preparing again with other data and unchanged parameters SHALL NOT compile again.
+set the start values. Preparing again with other data and unchanged params SHALL NOT compile again.
 
 #### Scenario: New data, same problem
 - **WHEN** a prepared system is prepared again with other start values and other drive data of the same variables

@@ -13,13 +13,23 @@ a dilute gas. The view shows 600 disks at packing fraction 0.5 that have gathere
 # takes steps of 0.005 and the observer saves every frame of 0.5 with the default blueprint, whose primary view shows
 # the disks.
 
+import math
+
 import matplotlib.pyplot as plt
 import numpy as np
 from scipy.spatial import cKDTree
 
-from skcomplex.core.engine.solvers import SDESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.physics.active_matter import MotilityInducedPhaseSeparationSystem
+from shared.checks import check_system
+from shared.general.elements import PointElement
+from shared.physics.collective import (
+    MotilityInducedPhaseSeparationSystem,
+    SoftSphereInteraction,
+)
+from shared.physics.particles import LAMMPS_FIXES, LAMMPS_PAIRS
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.engine.solvers import LammpsSolver, SDESolver, SymplecticSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import System
 
 SYSTEM = 'motility_induced_phase_separation'
 
@@ -60,3 +70,61 @@ ax.set_title('The local density splits into a gas and a dense phase')
 ax.legend()
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must. Overlapping soft spheres move apart and stop interacting beyond
+# contact, natively and in LAMMPS, spheres of mass 2 separate as spheres of no mass under half the stiffness, and fast
+# repulsive swimmers gather into clusters without passing through each other.
+
+
+def _horizon(until, dt):
+    """Return the frame times from 0 to `until` every `dt`, the last one `until` itself."""
+    return np.minimum(np.arange(math.ceil(until / dt - 1e-9) + 1) * dt, until)
+
+
+def _mean_neighbors(positions, size, radius):
+    """Return the mean number of neighbours closer than a radius in a periodic box."""
+    separations = positions[:, None] - positions[None]
+    separations -= size * np.rint(separations / size)
+    distances = np.linalg.norm(separations, axis=-1)
+    np.fill_diagonal(distances, np.inf)
+    return (distances < radius).sum(axis=1).mean()
+
+
+def _pair(interaction, distance, pair_solver):
+    """Return a system of two particles at a distance with one pair interaction."""
+    return System(
+        components=[PointElement('pair', x=np.array([[0.0, 0.0], [distance, 0.0]]), n_members=2), interaction],
+        space=ContinuousSpace(n_dim=2),
+        solver=pair_solver,
+    )
+
+
+def _separation(k, values):
+    """Return the separation of two spheres of given values under a stiffness."""
+    pair = PointElement('pair', x=np.array([[0.0, 0.0], [0.8, 0.0]]), constants=values, n_members=2)
+    soft = SoftSphereInteraction('soft', target='pair', cutoff=1.0, k=k, inertia=True)
+    spheres = System(components=[pair, soft], space=ContinuousSpace(n_dim=2))
+    x = spheres.set_params(solver=SymplecticSolver(dt=0.001)).prepare().simulate(horizon=_horizon(0.5, 0.001))
+    x = x.get_values('pair.x')
+    return x[:, 1, 0] - x[:, 0, 0]
+
+
+check_system(MotilityInducedPhaseSeparationSystem(n_particles=600, random_state=0).set_params(solver=solver))
+for pair_solver in (SymplecticSolver(dt=0.001), LammpsSolver(dt=0.001, pairs=LAMMPS_PAIRS, fixes=LAMMPS_FIXES)):
+    soft = SoftSphereInteraction('soft', target='pair', cutoff=1.0, k=50.0, inertia=True)
+    run = _pair(soft, 0.8, pair_solver).prepare().simulate(horizon=1)
+    separation = np.linalg.norm(run.get_values('pair.x')[:, 1] - run.get_values('pair.x')[:, 0], axis=1)
+    assert separation[-1] > 1.0
+    assert np.allclose(np.diff(separation[-3:]), np.diff(separation[-3:])[0])
+np.testing.assert_allclose(_separation(50.0, {'m': 2.0}), _separation(25.0, None))
+
+swimmers = MotilityInducedPhaseSeparationSystem(n_particles=200, solver=SDESolver(dt=0.005), random_state=0).prepare()
+size = swimmers.system_.components[0].space.prepare().extent_[0]
+positions = swimmers.simulate(horizon=_horizon(5, 0.5)).get_values('swimmers.x')
+assert _mean_neighbors(positions[-1], size, 1.1) > 3 * _mean_neighbors(positions[0], size, 1.1)
+distances = np.linalg.norm(positions[-1][:, None] - positions[-1][None], axis=-1)
+assert distances[np.triu_indices(len(distances), 1)].min() > 0.8

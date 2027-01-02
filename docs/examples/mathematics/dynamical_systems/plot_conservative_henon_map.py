@@ -11,13 +11,176 @@ escape: the region of bounded orbits is the dynamic aperture of a particle accel
 # Orbits from 40 starting points along the `x` axis are logged once as points in the plane, which the blueprint shows
 # first.
 
+import math
+from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
+
 import matplotlib.pyplot as plt
 import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
+from sage.all__sagemath_symbolics import cos, pi, sin
 
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.mathematics.dynamical_systems import ConservativeHenonMapSystem
+from shared.checks import check_system
+from skcomplex.analysis import lyapunov
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, Element, Interaction, System
+from skcomplex.types import Observable
+
+
+class ConservativeHenonMapInteraction(Interaction):
+    """The laws of hénon's area-preserving quadratic map.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The element whose states `x` and `y` the map moves.
+
+        nu:
+            The rotation number of the linear part, in turns.
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: str = 'map',
+        nu: float = 0.2114,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.nu = nu
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the next value of every state as the laws.
+
+        Args:
+            context:
+                The view of the system, which reads values by path.
+        """
+        super()._prepare(context)
+        x, y = context.get_value(f'{self.target}.x'), context.get_value(f'{self.target}.y')
+        nu = context.get_value('nu')
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=x, update=cos(2 * pi * nu) * x + sin(2 * pi * nu) * (y + x**2)),
+            DynamicLaw(target=y, update=-sin(2 * pi * nu) * x + cos(2 * pi * nu) * (y + x**2)),
+        ]
+
+
+class ConservativeHenonMapSystem(BaseSystem):
+    """Hénon's area-preserving quadratic map.
+
+    The map is a rotation by `2π nu` with a quadratic kick.
+
+    The map is `x' = a x + b y + b x²`, `y' = -b x + a y + a x²` with `a = cos 2π nu` and `b = sin 2π nu` (Dilão 2023,
+    Example 3.17 and Exercise 2.8). For `nu` in `(0, 1/2)` the origin is a centre surrounded by invariant curves, and
+    `(2 tan(π nu), -2 tan²(π nu))` is a saddle whose manifolds bound the region of bounded orbits, the dynamic aperture
+    of accelerator physics. The default `nu` gives `cos 2π nu = 0.24`, the case of Hénon (1969). The system has the
+    states `map.x` and `map.y`.
+
+    Args:
+        x:
+            The initial first coordinate.
+
+        y:
+            The initial second coordinate.
+
+        nu:
+            The rotation number of the linear part, in turns.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
+
+        solver:
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
+        backend:
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Hénon 1969
+        - Dilão 2023
+    """
+
+    _topics = ('discrete map', 'area preserving', 'hamiltonian', 'kam', 'dynamic aperture')
+
+    def __init__(
+        self,
+        *,
+        x: float = 0.1,
+        y: float = 0.0,
+        nu: float = 0.2114,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
+        solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
+        backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(
+            label,
+            random_state=random_state,
+            observables=observables,
+            invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.x = x
+        self.y = y
+        self.nu = nu
+
+    def _build_system(self) -> System:
+        """Return the system of the map and its laws."""
+        return System(
+            self.label,
+            components=[
+                Element('map', states={'x': self.x, 'y': self.y}),
+                ConservativeHenonMapInteraction('conservative_henon', target='map', nu=self.nu),
+            ],
+        )
+
 
 SYSTEM = 'conservative_henon_map'
 
@@ -87,3 +250,55 @@ aperture.set_ylabel('largest bounded x0')
 aperture.set_title('Dynamic aperture')
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and the conservative Hénon map keeps its fixed saddle, its
+# bounded orbits near the centre, and exponents that sum to zero.
+
+
+def _horizon(until, dt=None):
+    """Return the frame times from 0 to `until` every `dt`, or `until` alone without `dt`."""
+    if dt is None or until is None:
+        return until
+    steps = math.ceil(until / dt - 1e-9)
+    return np.minimum(np.arange(steps + 1) * float(dt), until)
+
+
+def _configured(system, **settings):
+    """Return a system with the run settings it takes, keeping a seed it holds and leaving out empty settings."""
+    accepted = system.get_params(deep=False)
+    given = {
+        name: value
+        for name, value in settings.items()
+        if name in accepted
+        and value is not None
+        and not (name == 'observables' and not value)
+        and not (name == 'random_state' and accepted[name] is not None)
+    }
+    return system.set_params(**given) if given else system
+
+
+def _run(system, until, dt=1, random_state=0, observables=()):
+    """Return the trajectory of a system run with a frame duration and a random state, with its tuned solver."""
+    return (
+        _configured(system, random_state=random_state, observables=observables).prepare().simulate(_horizon(until, dt))
+    )
+
+
+check_system(ConservativeHenonMapSystem())
+
+# Check that `(2 tan(π nu), -2 tan²(π nu))` is fixed and orbits near the centre at the origin stay bounded.
+nu = 0.2114
+tangent = math.tan(math.pi * nu)
+saddle = _run(ConservativeHenonMapSystem(x=2 * tangent, y=-2 * tangent**2, nu=nu), 5)
+np.testing.assert_allclose(saddle.get_values('map.x'), 2 * tangent, atol=1e-12)
+np.testing.assert_allclose(saddle.get_values('map.y'), -2 * tangent**2, atol=1e-12)
+orbit = _run(ConservativeHenonMapSystem(x=0.1, y=0.0, nu=nu), 2000)
+assert np.hypot(orbit.get_values('map.x'), orbit.get_values('map.y')).max() < 0.2
+
+# Check that the map has two exponents of opposite sign that sum to zero.
+exponents = lyapunov(ConservativeHenonMapSystem(x=0.5, y=0.0), kind_params={'until': 5000}).exponents
+np.testing.assert_allclose(exponents.sum(), 0.0, rtol=0.0, atol=1e-09)

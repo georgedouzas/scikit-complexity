@@ -19,7 +19,7 @@ The analysis layer SHALL compute the Lyapunov spectrum of continuous systems and
 - **THEN** the result lies within 0.01 of ln 2
 
 ### Requirement: Orbit diagrams and basins come from sweeps
-The analysis layer SHALL build orbit diagrams over a parameter range and basin stability estimates over initial
+The analysis layer SHALL build orbit diagrams over a range of a param and basin stability estimates over initial
 conditions, from experiment sweeps.
 
 #### Scenario: Period doubling
@@ -114,7 +114,7 @@ of network snapshots.
 - **THEN** the result lies within 0.05 of log 3 / log 2
 
 ### Requirement: Repeated Lyapunov spectra reuse their compiled tangent dynamics
-`lyapunov_spectrum` SHALL compile the tangent dynamics of a system structure once, with the parameters as an argument,
+`lyapunov_spectrum` SHALL compile the tangent dynamics of a system structure once, with the constants as an argument,
 so repeated calls on systems of the same structure do not compile again.
 
 #### Scenario: A sweep of a one-dimensional map
@@ -159,7 +159,7 @@ process, and exact solutions SHALL convert to floats without solver noise.
 - **THEN** both return the same points in the same order, and the point at 0 is exactly 0.0
 
 ### Requirement: Aperiodic orbits have period 0
-`orbit_diagram` SHALL report a period of 0 for a parameter value whose kept values never repeat within the rounding.
+`orbit_diagram` SHALL report a period of 0 for a param value whose kept values never repeat within the rounding.
 
 #### Scenario: Chaotic logistic map
 - **WHEN** an orbit diagram of the logistic map keeps 64 values at r equal to 3.9
@@ -182,7 +182,7 @@ by mean, for one snapshot or every frame of a trajectory.
 - **THEN** an error names the side and the block size
 
 ### Requirement: Orbit diagrams scan many values quickly
-`orbit_diagram` SHALL scan the logistic map over 1200 parameter values with 1000 transient steps in a few seconds when
+`orbit_diagram` SHALL scan the logistic map over 1200 param values with 1000 transient steps in a few seconds when
 it runs vectorized, and its docstring SHALL point large scans to the vectorized run.
 
 #### Scenario: Scan time
@@ -414,7 +414,7 @@ the size it needs and the state components.
 - **THEN** it raises `AnalysisError`, whose message names the missing setting
 
 ### Requirement: A sweep of the master stability function compiles once
-The kind `'master-stability'` SHALL compile the tangent dynamics of a system once, with `α` as a parameter, so that the
+The kind `'master-stability'` SHALL compile the tangent dynamics of a system once, with `α` as a constant, so that the
 exponents of every `α` of a call reuse one compiled function.
 
 #### Scenario: Many values of the coupling

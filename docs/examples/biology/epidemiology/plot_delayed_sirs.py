@@ -10,13 +10,214 @@ comes. A few visitors between two cities lock their outbreaks, here out of phase
 # The example builds `DelayedSIRSSystem` with the infection starting in the first city and six steps of immunity. The
 # blueprint shows the infected fraction of each city in one time series view over the last 60 steps.
 
+import math
+from collections.abc import Mapping, Sequence
+from functools import partial
+from types import SimpleNamespace
+from typing import Annotated
+
 import matplotlib.pyplot as plt
 import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
+from sage.all__sagemath_symbolics import Expression, oo
+from sage.sets.real_set import RealSet
 
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.biology.epidemiology import DelayedSIRSSystem
+from shared.checks import check_system
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import where
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, Element, Interaction, System
+from skcomplex.types import Observable
+
+MAX_RECOVERY = 12
+
+
+class EpidemicCenterElement(Element):
+    """City in a discrete-time SIRS epidemic.
+
+    An infection lasts one step and immunity `recovery` steps, a constant of the visits that update the city.
+
+    The state keeps the infected fractions of the last 12 steps, so the recovery time is at most 12.
+
+    Args:
+        label:
+            The label of the center.
+
+        x:
+            The initial fraction of infected individuals.
+
+        constants:
+            Further values by name, such as the past fractions `'x[-1]'` that the immunity reads, or `None`.
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        x: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        constants: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(label, constants=constants)
+        self.x = x
+
+
+class DelayedSIRSSystem(BaseSystem):
+    """Two cities with recurrent outbreaks of a disease.
+
+    The disease has fixed infection and immunity periods.
+
+    With one infected step and `recovery` immune steps, each city follows `x' = a x (1 - x - x(t-1) - ... -
+    x(t-recovery))`, which reduces to the logistic map without immunity. Outbreaks recur like relaxation oscillations,
+    and the visits of a fraction `e` of the infected couple the two cities, whose outbreaks lock in or out of phase. The
+    system has the centers `first` and `second`.
+
+    Args:
+        first:
+            The initial infected fraction of the first city.
+
+        second:
+            The initial infected fraction of the second city.
+
+        a:
+            The rate of transmission per contact.
+
+        recovery:
+            The number of steps a recovered individual stays immune, at most 12.
+
+        e:
+            The fraction of the infected who visit the other city.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
+
+        solver:
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
+        backend:
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Gros 2015
+        - He and Stone 2003
+    """
+
+    _topics = ('compartments', 'discrete map', 'delay', 'synchronization', 'relaxation oscillation')
+
+    def __init__(
+        self,
+        *,
+        first: float = 0.01,
+        second: float = 0.0,
+        a: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
+        recovery: Annotated[int, RealSet.closed(0, MAX_RECOVERY)] = 6,
+        e: Annotated[float, RealSet.closed(0, 1)] = 0.005,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
+        solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
+        backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(
+            label,
+            random_state=random_state,
+            observables=observables,
+            invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.first = first
+        self.second = second
+        self.a = a
+        self.recovery = recovery
+        self.e = e
+
+    @staticmethod
+    def _get_infected_or_immune(s: SimpleNamespace, home: str) -> Expression:
+        """Return the fraction of the center `home` that cannot be infected.
+
+        The fraction is the one infected now or in the last `recovery` steps.
+        """
+        recovery = s.get_value('recovery')
+        past = sum(
+            where(step <= recovery, s.get_value(f'{home}.x', lag=step), 0) for step in range(1, MAX_RECOVERY + 1)
+        )
+        return s.get_value(f'{home}.x') + past
+
+    def _get_next_infected(self, s: SimpleNamespace, home: str, away: str) -> list[DynamicLaw]:
+        """Return the update `a (x + e y) s` of the infected fraction of a center.
+
+        The center is visited by the infected of another one.
+
+        The center is `home`, `y` and `e` are the infected fraction of the center `away` and the fraction of them who
+        visit, and `s = 1 - x - x(t - 1) - ... - x(t - recovery)` is the susceptible fraction of the center.
+        """
+        x, y = s.get_value(f'{home}.x'), s.get_value(f'{away}.x')
+        infected = s.get_value('a') * (x + s.get_value('e') * y) * (1 - self._get_infected_or_immune(s, home))
+        return [DynamicLaw(target=x, update=infected)]
+
+    def _build_system(self) -> System:
+        """Return the system of two cities."""
+        past = {f'x[-{step}]': 0.0 for step in range(1, MAX_RECOVERY + 1)}
+        params = {'a': self.a, 'recovery': self.recovery, 'e': self.e}
+        return System(
+            self.label,
+            components=[
+                EpidemicCenterElement('first', x=self.first, constants=past),
+                EpidemicCenterElement('second', x=self.second, constants=past),
+                Interaction(
+                    'visits_first',
+                    laws=partial(self._get_next_infected, home='first', away='second'),
+                    constants=params,
+                ),
+                Interaction(
+                    'visits_second',
+                    laws=partial(self._get_next_infected, home='second', away='first'),
+                    constants=params,
+                ),
+            ],
+        )
+
 
 SYSTEM = 'delayed_sirs'
 
@@ -71,3 +272,34 @@ cross.set_title(
 )
 fig.tight_layout()
 plt.show()
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, without immunity and visits it is the logistic map, and
+# outbreaks recur in the first city and spread to the second.
+
+
+def _frames(until, dt):
+    """Return the frame times from 0 to `until` every `dt`, the last frame being `until` itself."""
+    steps = math.ceil(until / dt - 1e-9)
+    return np.minimum(np.arange(steps + 1) * float(dt), until)
+
+
+def _run_until(system, until, dt=None, random_state=None):
+    """Return the trajectory of a system run until a time, seeded when it holds no seed of its own."""
+    params = system.get_params(deep=False)
+    if random_state is not None and 'random_state' in params and params['random_state'] is None:
+        system = system.set_params(random_state=random_state)
+    return system.prepare().simulate(until if dt is None else _frames(until, dt))
+
+
+check_system(DelayedSIRSSystem(first=0.01, second=0.0, recovery=6, e=0.005))
+run = _run_until(DelayedSIRSSystem(first=0.1, second=0.0, a=2.5, recovery=0, e=0.0), 60, dt=1)
+assert abs(run.get_values('first.x')[-1] - (1 - 1 / 2.5)) <= 1e-6 * (1 - 1 / 2.5)
+assert run.get_values('second.x')[-1] == 0
+run = _run_until(DelayedSIRSSystem(), 200, dt=1)
+first = run.get_values('first.x')
+assert run.get_values('second.x').max() > 0.1
+assert np.sum((first[1:-1] > first[:-2]) & (first[1:-1] > first[2:]) & (first[1:-1] > 0.1)) >= 3
+assert '\nReferences:\n' in str(DelayedSIRSSystem.__doc__)

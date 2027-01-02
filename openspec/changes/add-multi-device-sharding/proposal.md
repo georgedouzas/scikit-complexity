@@ -44,9 +44,9 @@ devices and nodes, and streams the frames of runs larger than one host to a Zarr
 
 ## Impact
 
-- Core: new private module `core/engine/backends/_jax_sharding.py` with the mesh, the shardings of states and
-  parameters, and the halo exchange of lattices. `core/engine/backends/_jax.py` and `_jax_loops.py` place their inputs
-  with those shardings. `System.simulate` in `core/systems/_base.py`, `core/engine/runtime/_simulate.py`, and the
+- Core: new private module `engine/backends/_jax_sharding.py` with the mesh, the shardings of states and
+  constants, and the halo exchange of lattices. `engine/backends/_jax.py` and `_jax_loops.py` place their inputs
+  with those shardings. `System.simulate` in `systems/_base.py`, `engine/runtime/_simulate.py`, and the
   recorder gain `store`, through the Zarr writer of `add-cluster-executors`.
 - Dependencies: none new. `jax` and `zarr`, the latter added by `add-cluster-executors`.
 - Tests: emulated CPU devices through `XLA_FLAGS=--xla_force_host_platform_device_count=4` in CI, two local processes

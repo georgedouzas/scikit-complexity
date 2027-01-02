@@ -1,0 +1,178 @@
+"""Test the `base` module of `skcomplex`."""
+
+import dataclasses
+import inspect
+from dataclasses import dataclass
+
+import pytest
+from sage.all__sagemath_symbolics import function, var
+from sklearn.base import clone
+
+from skcomplex import errors
+from skcomplex.base import BaseConfig
+from skcomplex.components.base import BaseComponent
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import series
+from skcomplex.errors import ValidationError
+from skcomplex.systems import Element, Interaction, System
+from skcomplex.types import MatrixGroup, Observable
+
+
+class ScalingConfig(BaseConfig):
+    """Scale its input by a factor fixed when it is prepared."""
+
+    def __init__(self, factor=2):
+        self.factor = factor
+
+    def _check(self):
+        if self.factor == 0:
+            msg = 'The factor of ScalingConfig is 0.'
+            raise ValidationError(msg)
+
+    def _prepare(self, context):
+        self.offset_ = 0 if context is None else context
+
+    def _apply(self, inputs):
+        self.scaled_ = self.factor * inputs + self.offset_
+
+    def _release(self):
+        self.released_ = True
+
+
+def test_verbs_prepare_and_run():
+    """Test that preparing against a context and running act through the hooks."""
+    config = ScalingConfig(3).prepare(1)
+    assert config.offset_ == 1
+    assert config.apply(2) is config
+    assert config.scaled_ == 7
+
+
+def test_prepare_checks_before_it_derives():
+    """Test that preparing checks the settings in `_check`, before `_prepare` derives anything."""
+    config = ScalingConfig(0)
+    with pytest.raises(ValidationError, match='factor of ScalingConfig'):
+        config.prepare()
+    assert not hasattr(config, 'offset_')
+
+
+def test_prepare_validates_a_setting_changed_after_preparing():
+    """Test that preparing again validates a constant changed with `set_params`."""
+    config = ScalingConfig(3).prepare()
+    with pytest.raises(ValidationError, match='factor'):
+        config.set_params(factor=0).prepare()
+
+
+def test_no_public_check_remains():
+    """Test that the bases have no public `check`, no `_validated`, and the error for an unchecked object is gone."""
+    assert not any(hasattr(base, 'check') for base in (BaseConfig, BaseComponent))
+    assert not any(hasattr(base, '_validated') for base in (BaseConfig, BaseComponent))
+    assert not hasattr(errors, 'NotCheckedError')
+
+
+def test_bases_list_their_methods():
+    """Test that an engine class prepares and runs, and a component only prepares."""
+
+    def get_public_methods(klass):
+        return {name for name, value in inspect.getmembers(klass) if not name.startswith('_') and callable(value)}
+
+    params = {'get_params', 'set_params', 'get_metadata_routing'}
+    assert get_public_methods(BaseConfig) == params | {'get_tags', 'prepare', 'apply'}
+    assert get_public_methods(BaseComponent) == params | {'get_tags', 'prepare', 'get_declarations'}
+    assert not issubclass(BaseComponent, BaseConfig)
+
+
+def test_bad_component_fails_before_it_is_prepared():
+    """Test that a component with a bad label raises from `prepare` of its system, before it sets any attribute."""
+    interaction = Interaction(
+        1,
+        laws=lambda s: [DynamicLaw(target=s.get_value('stock.n').diff(s.get_value('time')), rate=1.0)],
+    )
+    system = System(components=[Element('stock', constants={'n': 0.0}), interaction])
+    with pytest.raises(ValidationError, match='label'):
+        system.prepare()
+    assert not [name for name in vars(interaction) if name.endswith('_')]
+
+
+def test_final_run_releases():
+    """Test that only the final run releases what preparing acquired."""
+    config = ScalingConfig().prepare()
+    config.apply(1)
+    assert not hasattr(config, 'released_')
+    config.apply(1, final=True)
+    assert config.released_
+
+
+def test_verbs_return_the_object():
+    """Test that checking, preparing, and running return the object, as in scikit-learn."""
+    config = ScalingConfig()
+    assert config.prepare() is config
+    assert config.prepare() is config
+    assert config.apply(1) is config
+
+
+def test_settings_follow_scikit_learn():
+    """Test that the stored settings work with `get_params`, `set_params`, and `clone`."""
+    config = ScalingConfig(4)
+    assert config.get_params() == {'factor': 4}
+    assert clone(config.set_params(factor=5)).factor == 5
+
+
+def test_a_class_without_a_hook_cannot_be_created():
+    """Test that a configurable class that implements `_prepare` but not `_apply` cannot be created."""
+
+    class IdleConfig(BaseConfig):
+        def _prepare(self, context):
+            pass
+
+    with pytest.raises(TypeError, match='_apply'):
+        IdleConfig()
+
+
+def test_clone_shares_the_symbolic_values_of_sage():
+    """Test that a clone keeps the conditions of a lookup table and the symbolic functions of a setting as they are."""
+    x = var('x')
+    deaths = series(x, (0.0, 0.25, 0.5, 1.0), (30.0, 3.0, 2.0, 1.0))
+    speed = function('speed')
+    config = ScalingConfig(factor=deaths + speed(x))
+    cloned = clone(config)
+    assert cloned is not config
+    assert cloned.factor is config.factor
+    assert str(cloned.factor) == str(deaths + speed(x))
+    assert '< 0.25' in str(cloned.factor)
+    assert any(item.operator() is speed for item in cloned.factor.operands())
+
+
+def test_clone_copies_mutable_settings():
+    """Test that a clone copies a mutable setting, such as a list, and shares a frozen dataclass."""
+
+    @dataclass(frozen=True)
+    class Window:
+        width: float = 1.0
+
+    class WindowConfig(BaseConfig):
+        def __init__(self, sizes=None, window=None):
+            self.sizes = sizes
+            self.window = window
+
+        def _prepare(self, context):
+            pass
+
+        def _apply(self, inputs):
+            pass
+
+    config = WindowConfig(sizes=[1, 2], window=Window())
+    cloned = clone(config)
+    assert cloned.sizes == [1, 2]
+    assert cloned.sizes is not config.sizes
+    assert cloned.window is config.window
+
+
+def test_values_are_plain_frozen_dataclasses():
+    """Test that an observable and a matrix group are frozen dataclasses with no base, `prepare`, or `apply`."""
+    for value in (Observable, MatrixGroup):
+        assert value.__bases__ == (object,)
+        assert value.__dataclass_params__.frozen
+        assert not hasattr(value, 'prepare')
+        assert not hasattr(value, 'apply')
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        Observable('mean', 0).label = 'other'

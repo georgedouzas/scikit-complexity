@@ -1,10 +1,10 @@
 ## Context
 
-- `_run_experiment` in `core/experiments/_runs.py` checks `executor` against `('serial', 'thread', 'process')` or
+- `_run_experiment` in `experiments/_runs.py` checks `executor` against `('serial', 'thread', 'process')` or
   `concurrent.futures.Executor`, builds one `_Task` per run with its `SeedSequence`, and calls
   `pool.map(functools.partial(_run_task, problems=problems), tasks)`. The dictionary of compiled problems is shared in
   serial and thread runs, and every process pickles an empty copy, so process workers compile once per task.
-- Since `redesign-core-api`, an experiment clones the system, sets parameters with `set_params`, prepares the clone,
+- Since `redesign-core-api`, an experiment clones the system, sets constants with `set_params`, prepares the clone,
   which compiles it, and calls `system.simulate`. It prepares once per structure when only initial states or random
   streams change. A task is a run of a prepared system, never a call of a free `simulate`.
 - `BrokenProcessPool` becomes `ExperimentError` with the advice of the main guard. No other failure is named.
@@ -38,10 +38,10 @@
 
 | Component | Placement step | Where | Domains that use it |
 | --- | --- | --- | --- |
-| `RayExecutor` | 2, an executor the experiments run by type | new private module `core/experiments/_executors.py`, exported from `skcomplex.core.experiments` | every field with large ensembles or sweeps: epidemiology, climate, ecology, finance, statistical physics, and the rollouts of reinforcement learning |
-| Chunks, thread limits, and named failures | 2, procedures of the experiment runner | `core/experiments/_executors.py` | the same fields |
-| Zarr stores of results | 2, an option of experiments and their result | new private module `core/experiments/_stores.py` | the same fields |
-| `convert_to_dataset` | 2, a method of the result of experiments | `core/experiments/_results.py` | the same fields, and every user of xarray tools |
+| `RayExecutor` | 2, an executor the experiments run by type | new private module `experiments/_executors.py`, exported from `skcomplex.experiments` | every field with large ensembles or sweeps: epidemiology, climate, ecology, finance, statistical physics, and the rollouts of reinforcement learning |
+| Chunks, thread limits, and named failures | 2, procedures of the experiment runner | `experiments/_executors.py` | the same fields |
+| Zarr stores of results | 2, an option of experiments and their result | new private module `experiments/_stores.py` | the same fields |
+| `convert_to_dataset` | 2, a method of the result of experiments | `experiments/_results.py` | the same fields, and every user of xarray tools |
 
 No new package. An executor is already a concept of the experiments, and a store is where a result lives.
 
@@ -81,16 +81,12 @@ Decided by the user on 2026-11-11: Ray is the optional extra `ray`, installed wi
 runtime dependencies, because Ray adds about 79 MB and a gRPC stack to every install that does not use it. The Project
 Profile records the exception and its reason.
 
-- `RayExecutor` stays in `skcomplex.core.experiments`, so it sits beside the other executors and every experiment
-  accepts it. Its constructor only stores its settings. Its first use, `submit`, imports `ray` through `import_extra`,
+- `RayExecutor` stays in `skcomplex.experiments`, so it sits beside the other executors and every experiment
+  accepts it. Its constructor only stores its settings. Its first use, `submit`, imports `ray` through `load_extra`,
   which raises `MissingExtraError` whose message names `RayExecutor` and the install command of the extra. The Ray
   exceptions that the named failures read are imported the same way, only when the executor is a `RayExecutor`.
-- The core must never import `skcomplex.systems`, and `import_extra` lives in `skcomplex/systems/_extras.py`. Decision:
-  move it down to `skcomplex/core/errors.py`, beside `MissingExtraError`, the error it exists to raise. Its second
-  argument `system` becomes `owner`, the name of whatever needs the extra, since `SpacetimeSpace` and `RayExecutor` are
-  not systems, and its message reads "{owner} needs the extra '{extra}'". Every caller passes it positionally, so only
-  the import lines of the systems modules change. `systems/_extras.py` is removed, and `skcomplex.systems` keeps
-  exporting the same function, so user code that imports it there works unchanged.
+- `RayExecutor` loads Ray with `load_extra` of `skcomplex.extras`, which raises `MissingExtraError` with the name of
+  the extra.
 - Rejected: a private method of `RayExecutor` that imports Ray itself, which would hold the message of the error in two
   places. Rejected: a second helper in core beside the one in systems, for the same reason.
 - deptry lists `ray` with the other extras that are imported by name on first use.
@@ -116,8 +112,8 @@ Profile records the exception and its reason.
   and otherwise splits the runs of each structure into at most 256 chunks, enough to keep 64 workers busy four times
   over. An integer is used as given. With `vectorized=True` a chunk is one batch of `add-batched-runs`, and
   `batch_size` sets it.
-- A chunk prepares the system of its structure once, which compiles it, and simulates its runs in order. It returns its run results, or writes nothing and
-  returns them to the caller when a store is used.
+- A chunk prepares the system of its structure once, which compiles it, and simulates its runs in order. It returns its
+  run results, or writes nothing and returns them to the caller when a store is used.
 - Thread limits: a chunk on a process or remote worker calls `numba.set_num_threads` with the CPUs the executor grants,
   `num_cpus` of `RayExecutor`, and one for a process pool or a Dask executor, whose workers already hold one thread
   per core. The JAX backend on a worker sees the GPUs the worker holds: Ray sets `CUDA_VISIBLE_DEVICES` for a task with
@@ -191,7 +187,7 @@ Decided by the user on 2026-11-11: CI tests SLURM with a Docker image of a SLURM
 - Environment: the job builds the wheel of the package, installs `uv` into the shared volume, and creates there a
   virtual environment of Python 3.13 with the wheel, the extra `ray`, and the development groups `tests` and `slurm`,
   exported from the lock file, so every node runs the same locked versions.
-- Tests: the SLURM scenarios of `tests/core/experiments/test_executors.py`, marked `slurm`, which `tests/conftest.py`
+- Tests: the SLURM scenarios of `tests/experiments/test_executors.py`, marked `slurm`, which `tests/conftest.py`
   registers and skips when `sbatch` is not on the path. It runs in the controller container with `pytest -m slurm`.
   - Dask: an `sbatch` script starts `dask scheduler` on the first node and `dask worker` on both nodes with `srun`,
     writing a scheduler file to `/data`. The test connects a `Client` to that file and runs an ensemble of 200
@@ -216,13 +212,9 @@ they get faster with the same results.
 
 ## Open Questions
 
-The user decided on 2026-11-11 that Ray is the optional extra `ray` and that CI tests SLURM with a Docker image. Two
-questions remain after `redesign-core-api`:
+The user decided on 2026-11-11 that Ray is the optional extra `ray` and that CI tests SLURM with a Docker image. One
+question remains after `redesign-core-api`:
 
 - `RayExecutor` speaks the verbs `submit` and `shutdown` of `concurrent.futures.Executor`, not `prepare` and one own
   verb, since every experiment reads executors through that standard interface. Is this exception to the rule of verbs
   accepted, or should Ray enter only through a string such as `executor='ray'`?
-- The constitution says a name is re-exported once, where it lives, and names `skcomplex.systems.import_extra` as the
-  way to defer an optional import. Moving `import_extra` to `skcomplex.core.errors` while `skcomplex.systems` keeps
-  exporting it would export it twice. Should `skcomplex.systems` stop exporting it, with the constitution updated to
-  name `skcomplex.core.errors.import_extra`?

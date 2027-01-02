@@ -10,13 +10,17 @@ travels as one: the points take one color, the common heading, at nearly even sp
 # `beta = 0.5`, and vectorial noise `eta = 0.1`. The blueprint shows the whole box and draws the particles larger than
 # the system's visual does, so they read in the gallery thumbnail.
 
+
 import matplotlib.pyplot as plt
 import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
 
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.physics.active_matter import GregoireChateSystem
+from shared.checks import check_system
+from shared.physics.flocks import (
+    GregoireChateSystem,
+)
+from skcomplex.engine.viz import RerunObserver
 
 SYSTEM = 'gregoire_chate'
 
@@ -64,3 +68,16 @@ spacing.set_title('Spacing at the last step')
 spacing.legend()
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and cohesive particles at low noise align from disorder into
+# a flock with a polar order above 0.8.
+
+check_system(GregoireChateSystem(n_particles=200, random_state=0))
+polarization = GregoireChateSystem(random_state=0).prepare().simulate(np.arange(0.0, 301.0, 10.0))
+polarization = np.asarray(polarization.get_values('polarization'))
+assert polarization[0] < 0.2
+assert polarization[-5:].mean() > 0.8

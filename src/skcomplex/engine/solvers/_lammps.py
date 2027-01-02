@@ -1,0 +1,708 @@
+"""Run systems of points in LAMMPS."""
+
+# Author: Georgios Douzas <gdouzas@icloud.com>
+# License: MIT
+
+import copy
+import ctypes
+import functools
+import os
+import sys
+from collections import defaultdict
+from collections.abc import Callable, Mapping
+from pathlib import Path
+from types import SimpleNamespace
+from typing import cast
+
+import numpy as np
+import numpy.typing as npt
+from sage.all__sagemath_symbolics import SR, Expression, oo, vector
+from sage.sets.real_set import RealSet
+from sklearn.base import clone
+
+from ..._tags import SolverTags, Tags
+from ...components.elements._element import GenericElement
+from ...components.interactions import BaseInteraction
+from ...components.laws.terms import ObjectiveTerm
+from ...components.spaces import BaseSpace, ContinuousSpace, Neighborhood
+from ...enums import FormKind, VariableKind
+from ...errors import BackendError, SolverError
+from ...extras import load_extra
+from ...types import Array
+from .._utils import declarations_of, symbol, symbols_of
+from ..backends import NumpyBackend
+from ..compile._pass_compiler import PassCompiler
+from ..problems import CompiledElement, Problem
+from ..problems._base_problem import _CompiledInteraction
+from ..problems._composite_system import CompositeSystem
+from ..problems._expression_printer import ExpressionPrinter
+from ..problems._group_element import GroupElement
+from ..problems._steps import step_count
+from ..types import FixCommand, PairArguments
+from ._external import ExternalSolver
+
+LAMMPS_ARGUMENTS = ['-screen', 'none', '-log', 'none', '-nocite']
+MPI_LIBRARY = Path(sys.prefix, 'lib', 'libmpi.so.12')
+DIMENSIONS = ('x', 'y', 'z')
+MAX_SEED = 900_000_000
+SUPPORTED_DIMENSIONS = (2, 3)
+POSITION_ORDER = 2
+
+
+# The `lammps` wheel on Linux links to this library, which the `mpich` wheel installs outside the path of the loader.
+if MPI_LIBRARY.exists():
+    ctypes.CDLL(str(MPI_LIBRARY), mode=ctypes.RTLD_GLOBAL)
+# The solver runs one process, and on some machines MPI is killed when it starts on their InfiniBand devices.
+os.environ.setdefault('UCX_TLS', 'tcp,self,sm')
+os.environ.setdefault('FI_PROVIDER', 'tcp')
+
+
+class LammpsSolver(ExternalSolver):
+    """A solver that runs systems of points in the LAMMPS program by velocity Verlet.
+
+    A group whose members have a vector position whose second derivative a law sets, such as the atoms of a gas, becomes
+    an atom type, with the mass of its members or 1, the constant `mass` of the interaction whose role binds the group,
+    such as `InertiaInteraction` of the physics systems. Boxes become LAMMPS walls, an interaction whose class names a
+    native pair style or fix becomes that style or fix, such as a Lennard-Jones pair within
+    `Neighborhood('radius', {'radius': 2.5})`, and a pair energy `StaticLaw(objective=V)` without a native style becomes
+    a Lepton expression. Any other interaction that only sets accelerations runs through `fix external`, computed by the
+    library. Choose it for large systems of particles, such as liquids, solids, and polymers.
+
+    Read more in the user guide, under Solvers.
+
+    Args:
+        dt:
+            The largest LAMMPS time step.
+
+        pairs:
+            The native LAMMPS pair style of pair potential classes, with the function of the constant values that
+            returns the coefficients of `pair_coeff` without the cutoff, which the solver appends.
+
+        fixes:
+            The function that returns the native LAMMPS fix command of interaction classes. It is called with the
+            keyword arguments `name`, the unique name of the fix, `group`, the LAMMPS group of the atoms it acts on,
+            `value`, the function that returns the current value of a constant of the interaction by name, `mass`,
+            the function that returns the mass of the atoms of its target, and `seed`, the function that draws a
+            random seed, and takes `**kwargs` for those it ignores.
+
+    Attributes:
+        lammps_:
+            The LAMMPS instance, which the final run `apply(..., final=True)` closes.
+
+        atom_elements_:
+            The elements and groups of points, each a LAMMPS atom type.
+
+        atom_numbers_:
+            The LAMMPS atom type of every element and group of points, by path.
+
+        position_indices_:
+            The flat state indices of the position of every atom, of shape `(atoms, dimensions)`.
+
+        velocity_indices_:
+            The flat state indices of the velocity of every atom, of shape `(atoms, dimensions)`.
+
+        atom_types_:
+            The LAMMPS atom type of every atom.
+
+        n_dim_:
+            The number of dimensions of the space of the atoms.
+
+        released_:
+            Whether the LAMMPS instance is closed.
+
+    See Also:
+        SymplecticSolver: Runs the same scheme in the library itself.
+
+    Examples:
+        >>> from skcomplex.engine.solvers import ExternalSolver, LammpsSolver
+        >>> solver = LammpsSolver(dt=0.005)
+        >>> isinstance(solver, ExternalSolver), solver.dt
+        (True, 0.005)
+    """
+
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'ordinary differential equations',
+                other_forms=frozenset({'ordinary differential equations', 'stochastic differential equations'}),
+                time=frozenset({'continuous'}),
+                law_forms=frozenset({'boundary', 'constraint', 'noise', 'rate'}),
+                noise=frozenset({'diagonal'}),
+                orders=frozenset({'integer'}),
+            ),
+            extras=frozenset({'physics-particles'}),
+        )
+
+    @classmethod
+    def _get_name(cls) -> str:
+        """Return the name of the external library the solver wraps."""
+        return 'LAMMPS'
+
+    def __init__(
+        self,
+        dt: float = 0.005,
+        pairs: Mapping[type[BaseInteraction], tuple[str, PairArguments]] | None = None,
+        fixes: Mapping[type[BaseInteraction], FixCommand] | None = None,
+    ) -> None:
+        self.dt = dt
+        self.pairs = pairs
+        self.fixes = fixes
+
+    def _get_unsupported(self, problem: Problem) -> list[str]:
+        """Return the elements and interactions of a problem that LAMMPS cannot run.
+
+        Args:
+            problem:
+                The compiled problem.
+
+        Returns:
+            unsupported:
+                One description per unsupported element or interaction.
+        """
+        unsupported = self._check_elements(problem)
+        if unsupported:
+            return unsupported + [f'interaction {item.path}' for item in problem.interactions]
+        for item in problem.interactions:
+            if self._is_potential(problem, item):
+                unsupported += self._check_pair(problem, item)
+        external = self._get_external_paths(problem)
+        if external:
+            unsupported += self._check_external(problem, external)
+        return unsupported
+
+    def _check_pair(self, problem: Problem, item: _CompiledInteraction) -> list[str]:
+        """Return a description of a pair interaction whose energy has no Lepton form."""
+        if self._get_native(self.pairs or {}, item.interaction) is not None:
+            return []
+        try:
+            self._get_pair_expression(problem, problem.initial_constants, item)
+        except BackendError as error:
+            return [f'pair interaction {item.path}, because {error}']
+        return []
+
+    def _get_external_paths(self, problem: Problem) -> set[str]:
+        """Return the paths of the interactions that run through `fix external`."""
+        return {
+            item.path
+            for item in problem.interactions
+            if not self._is_potential(problem, item) and self._get_native(self.fixes or {}, item.interaction) is None
+        }
+
+    def _check_external(self, problem: Problem, external: set[str]) -> list[str]:
+        """Return the external interactions whose laws do more than move positions."""
+        sub_problem = self._compile_external(problem.system, external, NumpyBackend())
+        reasons = []
+        if sub_problem.form != FormKind.ODE:
+            reasons.append(f'the {sub_problem.form} form')
+        if sub_problem.boundary is not None:
+            reasons.append('boundary laws')
+        velocities = {element.states[f'{self._get_position_name(element)}_d1'] for element in sub_problem.elements}
+        for name, equation in sub_problem.equations.items():
+            base = name.split('[')[0]
+            if base not in velocities and not equation.is_symbol():
+                reasons.append(f'a law on {base}')
+        if not reasons:
+            return []
+        return [f'interactions {", ".join(sorted(external))}, which have {", ".join(sorted(set(reasons)))}']
+
+    def _get_pair_expression(self, problem: Problem, p: Array, item: _CompiledInteraction) -> str:
+        """Return the Lepton expression of a pair energy."""
+        distance = symbol('r', RealSet.open(0, oo))
+        energy = self._get_pair_energy(problem, p, item, distance)
+        assert energy is not None
+        return self._get_lepton_expression(energy, distance)
+
+    def _get_pair_energy(
+        self,
+        problem: Problem,
+        p: Array,
+        item: _CompiledInteraction,
+        distance: Expression,
+    ) -> Expression | None:
+        """Return the energy of a pair as a function of the distance, or `None`."""
+        interaction = item.interaction
+        if interaction._get_within() is None:
+            return None
+        values = {
+            name: float(self._get_constant(problem, p, item.path, name)[0])
+            for name in declarations_of(interaction, VariableKind.CONSTANT)
+        }
+        roles = {}
+        for end, offset in (('first', distance), ('second', 0)):
+            role = interaction._get_role(end)
+            path = self._get_role_path(item, role)
+            element = next(element for element in problem.elements if element.path == path)
+            name = self._get_position_name(element)
+            n_dim = self._get_state_indices(problem, element.states[name]).shape[1]
+            members = SimpleNamespace(
+                **{key: float(self._get_constant(problem, p, path, key)[0]) for key in element.constants},
+            )
+            setattr(members, name, vector(SR, [offset, *[0] * (n_dim - 1)]))
+            roles[role] = members
+        prepared = copy.copy(interaction)._prepare_in(SimpleNamespace(t=symbol('t'), **values, **roles))
+        energies = [SR(law.value) for law in prepared._get_stated_terms() if isinstance(law, ObjectiveTerm)]
+        return SR(sum(energies)) if energies else None
+
+    def _get_box_commands(self, problem: Problem, x: Array) -> list[str]:
+        """Return the commands that create the simulation box."""
+        box = self._get_box(problem)
+        positions = x[self.position_indices_]
+        if box is not None:
+            low, high = np.zeros(self.n_dim_), np.asarray(box.extent_)
+            boundary = ['p' if box.boundary == 'periodic' else 'f'] * self.n_dim_
+        else:
+            cutoffs = [
+                self._get_cutoff(problem, problem.initial_constants, item)
+                for item in problem.interactions
+                if self._is_potential(problem, item)
+            ]
+            margin = max(cutoffs, default=0.0) + 1.0
+            low, high = positions.min(axis=0) - margin, positions.max(axis=0) + margin
+            boundary = ['m'] * self.n_dim_
+        bounds = [f'{low[dimension]} {high[dimension]}' for dimension in range(self.n_dim_)]
+        if self.n_dim_ == SUPPORTED_DIMENSIONS[0]:
+            bounds.append('-0.5 0.5')
+            boundary.append('p')
+        return [
+            'units lj',
+            f'dimension {self.n_dim_}',
+            'atom_style atomic',
+            'atom_modify map array sort 0 0.0',
+            f'boundary {" ".join(boundary)}',
+            f'region box block {" ".join(bounds)}',
+            f'create_box {len(self.atom_elements_)} box',
+        ]
+
+    def _get_pair_commands(self, problem: Problem, p: Array) -> list[str]:
+        """Return the commands of the pair style and of the pair coefficients."""
+        pairs = [item for item in problem.interactions if self._is_potential(problem, item)]
+        styles, coefficients = [], []
+        counts: defaultdict[str, int] = defaultdict(int)
+        largest = 1.0
+        for item in pairs:
+            cutoff = self._get_cutoff(problem, p, item)
+            largest = max(largest, cutoff)
+            first, second = sorted(self.atom_numbers_[path] for path in self._get_pair_paths(item))
+            native = self._get_native(self.pairs or {}, item.interaction)
+            if native is not None:
+                style, coefficients_of = native
+                arguments = f'{coefficients_of(functools.partial(self._get_constant, problem, p, item.path))} {cutoff}'
+            else:
+                style = 'lepton'
+                arguments = f'"{self._get_pair_expression(problem, p, item)}" {cutoff}'
+            counts[style] += 1
+            styles.append(f'{style} {cutoff}')
+            coefficients.append((first, second, style, counts[style], arguments))
+        repeated = {style for style, count in counts.items() if count > 1}
+        commands = [f'pair_style hybrid/overlay zero {largest} {" ".join(styles)}', 'pair_coeff * * zero']
+        for first, second, style, instance, arguments in coefficients:
+            label = f'{style} {instance}' if style in repeated else style
+            commands.append(f'pair_coeff {first} {second} {label} {arguments}')
+        return commands
+
+    def _fix_commands(self, problem: Problem, p: Array) -> list[str]:
+        """Return the commands of the integrator and of every fix."""
+        commands = ['fix nve all nve']
+        if self.n_dim_ == SUPPORTED_DIMENSIONS[0]:
+            commands.append('fix plane all enforce2d')
+        box = self._get_box(problem)
+        if box is not None and box.boundary == 'reflecting':
+            walls = ' '.join(
+                f'{name}lo 0.0 {name}hi {side}' for name, side in zip(DIMENSIONS, box.extent_, strict=False)
+            )
+            commands.append(f'fix walls all wall/reflect {walls}')
+        for index, item in enumerate(problem.interactions):
+            command = self._get_native(self.fixes or {}, item.interaction)
+            if command is None:
+                continue
+            role = item.interaction._get_role('target')
+            target = self._get_role_path(item, role) if role in item.roles else None
+            commands.append(
+                command(
+                    name=f'fix{index}',
+                    group=f'group{self.atom_numbers_[target]}' if target is not None else 'all',
+                    value=functools.partial(self._get_constant, problem, p, item.path),
+                    mass=functools.partial(self._get_target_mass, problem, p, target),
+                    seed=self._seed,
+                ),
+            )
+        if self.external_ is not None:
+            commands.append('fix external all external pf/callback 1 1')
+        return commands
+
+    def _get_target_mass(self, problem: Problem, p: Array, target: str | None) -> float:
+        """Return the mass of the atoms of the element or group an interaction targets."""
+        element = next(element for element in self.atom_elements_ if element.path == target)
+        return self._get_mass(problem, p, element)
+
+    def _seed(self) -> int:
+        """Return a random seed for a LAMMPS fix."""
+        return int(self.random_state_.integers(1, MAX_SEED))
+
+    def _get_external_callback(self) -> Callable[..., None]:
+        """Return the `fix external` callback."""
+        sub_problem = self.external_
+        assert sub_problem is not None
+        drift = sub_problem.drift
+        assert drift is not None
+        names = [self._get_position_name(element) for element in sub_problem.elements]
+        sub_positions = np.concatenate(
+            [
+                self._get_state_indices(sub_problem, element.states[name])
+                for element, name in zip(sub_problem.elements, names, strict=True)
+            ],
+        )
+        sub_velocities = np.concatenate(
+            [
+                self._get_state_indices(sub_problem, element.states[f'{name}_d1'])
+                for element, name in zip(sub_problem.elements, names, strict=True)
+            ],
+        )
+        masses = np.concatenate(
+            [
+                np.full(element.members or 1, self._get_mass(self.problem_, self.constants_, element))
+                for element in self.atom_elements_
+            ],
+        )
+
+        def callback(*arguments: object) -> None:
+            """Write the forces of the external interactions on every local atom.
+
+            LAMMPS passes the caller, the step, the number of local atoms, and their tags, positions, and forces.
+            """
+            signature = tuple[None, int, int, npt.NDArray[np.int64], Array, Array]
+            _, step, n_local, tags, x, forces = cast(signature, arguments)
+            order = np.asarray(tags[:n_local], dtype=np.intp) - 1
+            state = sub_problem.initial_state.copy()
+            state[sub_positions[order]] = x[:n_local, : self.n_dim_]
+            state[sub_velocities[order]] = self.lammps_.numpy.extract_atom('v')[:n_local, : self.n_dim_]
+            constants = sub_problem.initial_constants.copy()
+            for entry in sub_problem.constants.entries:
+                constants[entry.indices] = self.constants_[self.problem_.constants.get_entry(entry.name).indices]
+            time = self.time_ + (step - self.start_step_) * self.timestep_
+            accelerations = drift(time, state, constants)
+            forces[:n_local, :] = 0.0
+            forces[:n_local, : self.n_dim_] = accelerations[sub_velocities[order]] * masses[order, None]
+
+        return callback
+
+    def _build(self, problem: Problem) -> None:
+        """Create the LAMMPS instance, the box, the atoms, and every pair style and fix.
+
+        Args:
+            problem:
+                The compiled problem.
+        """
+        self._set_atoms(problem)
+        external = self._get_external_paths(problem)
+        self.external_ = self._compile_external(problem.system, external) if external else None
+        self.constants_ = problem.initial_constants.copy()
+        self.time_, self.timestep_, self.start_step_ = 0.0, self.dt, 0
+        self.lammps_ = load_extra('lammps', 'physics-particles', 'LammpsSolver').lammps(cmdargs=LAMMPS_ARGUMENTS)
+        self.released_ = False
+        self.lammps_.commands_list(self._get_box_commands(problem, problem.initial_state))
+        for element in self.atom_elements_:
+            self.lammps_.command(
+                f'mass {self.atom_numbers_[element.path]} {self._get_mass(problem, self.constants_, element)}',
+            )
+        self._create_atoms(problem.initial_state)
+        self.lammps_.commands_list([f'group group{number} type {number}' for number in self.atom_numbers_.values()])
+        self.lammps_.commands_list(
+            [
+                *self._get_pair_commands(problem, self.constants_),
+                'neigh_modify delay 0 every 1 check yes',
+                f'timestep {self.dt}',
+            ],
+        )
+        self.lammps_.commands_list(self._fix_commands(problem, self.constants_))
+        if self.external_ is not None:
+            self.lammps_.set_fix_external_callback('external', self._get_external_callback(), None)
+
+    def _create_atoms(self, x: Array) -> None:
+        """Create one LAMMPS atom per member, with ids in state vector order."""
+        count = len(self.atom_types_)
+        positions, velocities = np.zeros((count, 3)), np.zeros((count, 3))
+        positions[:, : self.n_dim_], velocities[:, : self.n_dim_] = x[self.position_indices_], x[self.velocity_indices_]
+        ids = list(range(1, count + 1))
+        self.lammps_.create_atoms(
+            count,
+            ids,
+            self.atom_types_.tolist(),
+            positions.ravel().tolist(),
+            velocities.ravel().tolist(),
+        )
+
+    def _update_constants(self, p: Array) -> None:
+        """Reissue the masses, pair coefficients, and fixes after a constant change."""
+        problem = self.problem_
+        self.constants_ = p.copy()
+        for element in self.atom_elements_:
+            self.lammps_.command(f'mass {self.atom_numbers_[element.path]} {self._get_mass(problem, p, element)}')
+        self.lammps_.commands_list(self._get_pair_commands(problem, p))
+        fixes = self._fix_commands(problem, p)
+        self.lammps_.commands_list([f'unfix {command.split()[1]}' for command in fixes])
+        self.lammps_.commands_list(fixes)
+        if self.external_ is not None:
+            self.lammps_.set_fix_external_callback('external', self._get_external_callback(), None)
+
+    def _get_local_atoms(self) -> tuple[npt.NDArray[np.intp], Array, Array]:
+        """Return the state order, positions, and velocities of the local atoms."""
+        numpy, count = self.lammps_.numpy, int(self.lammps_.extract_global('nlocal'))
+        order = np.asarray(numpy.extract_atom('id')[:count], dtype=np.intp) - 1
+        return order, numpy.extract_atom('x')[:count], numpy.extract_atom('v')[:count]
+
+    def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
+        """Write the state into LAMMPS, run it to time `until`, and read the state back.
+
+        Args:
+            t:
+                The current time.
+
+            x:
+                The current state vector.
+
+            p:
+                The constant vector.
+
+            until:
+                The time to advance to.
+
+        Returns:
+            state:
+                The state vector at time `until`.
+
+        Raises:
+            SolverError:
+                The LAMMPS instance was closed by a final run.
+        """
+        if self.released_:
+            error_msg = 'LammpsSolver closed its LAMMPS instance at the end of the run. Fit the solver again to rerun.'
+            raise SolverError(error_msg)
+        if not np.array_equal(p, self.constants_):
+            self._update_constants(p)
+        order, positions, velocities = self._get_local_atoms()
+        positions[:, : self.n_dim_] = x[self.position_indices_[order]]
+        velocities[:, : self.n_dim_] = x[self.velocity_indices_[order]]
+        n_steps = step_count(t, until, self.dt)
+        timestep = (until - t) / n_steps
+        if timestep != self.timestep_:
+            self.lammps_.command(f'timestep {timestep}')
+            self.timestep_ = timestep
+        self.time_ = t
+        self.start_step_ = int(self.lammps_.extract_global('ntimestep'))
+        self.lammps_.command(f'run {n_steps} pre yes post no')
+        state = x.copy()
+        order, positions, velocities = self._get_local_atoms()
+        state[self.position_indices_[order]] = positions[:, : self.n_dim_]
+        state[self.velocity_indices_[order]] = velocities[:, : self.n_dim_]
+        return state
+
+    def _release(self) -> None:
+        """Close the LAMMPS instance."""
+        if not self.released_:
+            self.lammps_.close()
+            self.released_ = True
+
+    @staticmethod
+    def _get_native[T](table: Mapping[type[BaseInteraction], T], interaction: BaseInteraction) -> T | None:
+        """Return the native translation of an interaction."""
+        return next((table[cls] for cls in type(interaction).__mro__ if cls in table), None)
+
+    @staticmethod
+    def _get_state_indices(problem: Problem, name: str) -> npt.NDArray[np.intp]:
+        """Return the flat indices of a vector state as one row per member."""
+        entry = problem.states.get_entry(name)
+        return (entry.start + np.arange(entry.size)).reshape(entry.rows, entry.columns)
+
+    def _set_atoms(self, problem: Problem) -> None:
+        """Set the atom types and state indices of the points of a problem."""
+        self.atom_elements_ = list(problem.elements)
+        self.atom_numbers_: dict[str, int] = {}
+        positions, velocities, types = [], [], []
+        self.n_dim_ = 0
+        for number, element in enumerate(problem.elements, start=1):
+            self.atom_numbers_[element.path] = number
+            name = self._get_position_name(element)
+            member_positions = LammpsSolver._get_state_indices(problem, element.states[name])
+            positions.append(member_positions)
+            velocities.append(LammpsSolver._get_state_indices(problem, element.states[f'{name}_d1']))
+            types.append(np.full(len(member_positions), number, dtype=np.intp))
+            self.n_dim_ = member_positions.shape[1]
+        self.position_indices_ = np.concatenate(positions)
+        self.velocity_indices_ = np.concatenate(velocities)
+        self.atom_types_ = np.concatenate(types)
+
+    @staticmethod
+    def _get_role_path(item: _CompiledInteraction, role: str) -> str:
+        """Return the path of the group or element a role of an interaction binds to."""
+        path = item.roles[role]
+        if not isinstance(path, str):
+            error_msg = f'Interaction {item.path} sets {role!r} to an element set, which LAMMPS does not run.'
+            raise BackendError(error_msg)
+        return path
+
+    @staticmethod
+    def _get_constant(problem: Problem, p: Array, path: str, name: str) -> Array:
+        """Return the value of a constant of an element, group, or interaction."""
+        return np.atleast_1d(np.asarray(problem.constants.read(p, f'{path}.{name}'), dtype=float))
+
+    @staticmethod
+    def _get_mass(problem: Problem, p: Array, element: CompiledElement) -> float:
+        """Return the mass of the members of an element or group."""
+        path = LammpsSolver._get_mass_path(problem, element)
+        return 1.0 if path is None else float(LammpsSolver._get_constant(problem, p, path, 'mass')[0])
+
+    @staticmethod
+    def _get_mass_path(problem: Problem, element: CompiledElement) -> str | None:
+        """Return the path of the interaction that holds the mass of a group, or `None`."""
+        for item in problem.interactions:
+            if element.path in item.roles.values() and problem.constants.has(f'{item.path}.mass'):
+                return item.path
+        return None
+
+    def _is_potential(self, problem: Problem, item: _CompiledInteraction) -> bool:
+        """Return whether an interaction is a pair coupling through a pair potential."""
+        if self._get_native(self.pairs or {}, item.interaction) is not None:
+            return True
+        distance = symbol('r', RealSet.open(0, oo))
+        return self._get_pair_energy(problem, problem.initial_constants, item, distance) is not None
+
+    @staticmethod
+    def _get_cutoff(problem: Problem, p: Array, item: _CompiledInteraction) -> float:
+        """Return the distance beyond which a pair interaction acts on no pair."""
+        within = item.interaction._get_within()
+        if isinstance(within, Neighborhood) and within.kind == 'radius':
+            return within._get_number('radius')
+        return float(LammpsSolver._get_constant(problem, p, item.path, 'cutoff')[0])
+
+    @staticmethod
+    def _get_pair_paths(item: _CompiledInteraction) -> tuple[str, str]:
+        """Return the paths of the two groups of a pair interaction."""
+        if item.interaction._get_within() is not None:
+            roles = [item.interaction._get_role(name) for name in ('first', 'second')]
+        else:
+            roles = [next(iter(item.roles))] * 2
+        first, second = (LammpsSolver._get_role_path(item, role) for role in roles)
+        return first, second
+
+    @staticmethod
+    def _find_position(element: CompiledElement) -> str | None:
+        """Return the name of the order 2 vector position state of the members."""
+        declared = element.element.element if isinstance(element.element, GroupElement) else type(element.element)
+        declarations = declarations_of(declared, VariableKind.STATE)
+        found = next(
+            (
+                name
+                for name, declaration in declarations.items()
+                if declaration.is_place and declaration.order == POSITION_ORDER
+            ),
+            None,
+        )
+        if found is not None or declarations:
+            return found
+        return next(
+            (name for name in element.states if f'{name}_d1' in element.states and f'{name}_d2' not in element.states),
+            None,
+        )
+
+    @staticmethod
+    def _get_position_name(element: CompiledElement) -> str:
+        """Return the name of the order 2 vector position state of the members."""
+        name = LammpsSolver._find_position(element)
+        if name is None:
+            error_msg = f'LAMMPS runs points, but the members of {element.path} declare no vector position of order 2.'
+            raise BackendError(error_msg)
+        return name
+
+    @staticmethod
+    def _compile_external(
+        system: CompositeSystem | None,
+        keep: set[str],
+        backend: NumpyBackend | None = None,
+    ) -> Problem:
+        """Return the problem of the interactions of a system that LAMMPS calls back."""
+        if system is None:
+            error_msg = 'LammpsSolver evaluates external interactions of a system, but the problem has none.'
+            raise SolverError(error_msg)
+        problem = PassCompiler(backend=backend).prepare(LammpsSolver._filter_system(system, keep)).apply().problem_
+        if not isinstance(problem, Problem):
+            error_msg = f'The external interactions compile to a {type(problem).__name__}, not a Problem.'
+            raise SolverError(error_msg)
+        return problem
+
+    @staticmethod
+    def _filter_system(system: CompositeSystem, keep: set[str], scope: str = '') -> CompositeSystem:
+        """Return a copy of a system tree that keeps only some interactions."""
+        elements = [
+            (
+                clone(element).set_params(space=LammpsSolver._get_unbounded(element.space))
+                if isinstance(element, GenericElement | GroupElement) and isinstance(element.space, ContinuousSpace)
+                else element
+            )
+            for element in system.elements
+        ]
+        return CompositeSystem(
+            system.label,
+            elements=elements,
+            interactions=[item for item in system.interactions if f'{scope}{item.label}' in keep],
+            systems=[LammpsSolver._filter_system(child, keep, f'{scope}{child.label}/') for child in system.systems],
+            space=LammpsSolver._get_unbounded(system.space),
+            time=system.time,
+        )
+
+    @staticmethod
+    def _get_unbounded(space: BaseSpace | None) -> BaseSpace | None:
+        """Return an unbounded space of the dimension of a box, or another space as it is."""
+        if isinstance(space, ContinuousSpace):
+            return ContinuousSpace(n_dim=space.n_dim or len(space.extent))
+        return space
+
+    @staticmethod
+    def _check_masses(problem: Problem, element: CompiledElement) -> list[str]:
+        """Return the problems of the mass of an element or group."""
+        path = LammpsSolver._get_mass_path(problem, element)
+        if path is None:
+            return []
+        masses = LammpsSolver._get_constant(problem, problem.initial_constants, path, 'mass')
+        if not np.all(masses == masses[0]):
+            return [f'group {element.path}, whose members have different masses']
+        return []
+
+    @staticmethod
+    def _check_elements(problem: Problem) -> list[str]:
+        """Return the elements that are not valid points."""
+        unsupported = []
+        for element in problem.elements:
+            name = LammpsSolver._find_position(element)
+            if name is None:
+                unsupported.append(f'element {element.path}, which declares no vector position state of order 2')
+                continue
+            n_dim = problem.states.get_entry(element.states[name]).columns
+            if n_dim not in SUPPORTED_DIMENSIONS:
+                unsupported.append(f'element {element.path} in {n_dim} dimensions, while LAMMPS runs 2 or 3')
+            unsupported += LammpsSolver._check_masses(problem, element)
+        return unsupported
+
+    @staticmethod
+    def _get_box(problem: Problem) -> ContinuousSpace | None:
+        """Return the continuous space of a problem when it is a box."""
+        space = problem.system.space if problem.system is not None else None
+        return space if isinstance(space, ContinuousSpace) and space.boundary != 'open' else None
+
+    @staticmethod
+    def _get_lepton_expression(expression: Expression, distance: Expression) -> str:
+        """Return a pair energy as a Lepton expression of the distance `r`."""
+        expression = SR(expression)
+        others = symbols_of([expression]) - {distance}
+        if others:
+            names = ', '.join(sorted(map(str, others)))
+            error_msg = f'The pair energy depends on {names}, which have no value for LAMMPS.'
+            raise BackendError(error_msg)
+        lepton = expression.subs({distance: symbol('r', RealSet.open(0, oo))}).expand()
+        printed = ExpressionPrinter('lepton', shared=False).prepare().apply([lepton]).code_
+        if not isinstance(printed, tuple):
+            error_msg = f'The Lepton printer returned a {type(printed).__name__}, not printed code.'
+            raise TypeError(error_msg)
+        return printed[1][0]

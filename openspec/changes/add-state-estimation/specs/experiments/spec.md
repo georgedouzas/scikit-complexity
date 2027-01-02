@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Calibration by particle marginal Metropolis-Hastings
-`calibrate(method='pmmh')` SHALL sample the posterior of the parameters by a random walk Metropolis-Hastings chain whose
+`calibrate(method='pmmh')` SHALL sample the posterior of the constants by a random walk Metropolis-Hastings chain whose
 likelihood is that of a bootstrap particle filter over every run of the data, with `particles`, `noise`, and
 `noise_params` in `method_params`, and SHALL accept systems with any stochastic laws and observations with any noise.
 

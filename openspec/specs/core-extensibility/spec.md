@@ -6,28 +6,28 @@ hook, each numeric path takes a callable, and each remaining limit raises a clea
 
 ## Requirements
 
-### Requirement: Subclasses rename roles in every form
-A subclass of a general interaction SHALL be able to rename any role it binds, and the renamed role SHALL work in the
-symbolic form as well as the agent form.
+### Requirement: Subclasses rename label arguments in every form
+A subclass of a general interaction SHALL be able to rename any label argument it takes, and the renamed argument SHALL
+work in the symbolic form as well as the agent form.
 
-#### Scenario: Renamed role in a symbolic rate
-- **WHEN** a subclass of the rate interaction binds its target as `stock` and runs symbolically
+#### Scenario: Renamed label argument in a symbolic rate
+- **WHEN** a subclass of the rate interaction names its target `stock` and runs symbolically
 - **THEN** the system compiles and the trajectory equals that of the plain rate interaction on the same element
 
-#### Scenario: Renamed role in an agent transfer
+#### Scenario: Renamed label argument in an agent transfer
 - **WHEN** a subclass of the transfer interaction names its source `pasture` and its target `cows` and runs as agents
 - **THEN** cows take amounts from the pasture of their cell as the plain transfer would
 
-### Requirement: Subclasses name their own parameters
-A subclass of a general interaction SHALL be able to name each parameter the general class reads, or fix its value
-without declaring it as a parameter.
+### Requirement: Subclasses name their own constants
+A subclass of a general interaction SHALL be able to name each constant the general class reads, or fix its value
+without declaring it as a constant.
 
 #### Scenario: Renamed probability
 - **WHEN** a movement subclass calls its move probability `boldness`
 - **THEN** the movement reads `boldness`, and the subclass need not declare `probability`
 
 #### Scenario: Fixed value
-- **WHEN** a movement subclass fixes its probability to 1 without declaring a parameter
+- **WHEN** a movement subclass fixes its probability to 1 without declaring a constant
 - **THEN** every agent moves at every step
 
 ### Requirement: Variants accept specs and callables

@@ -6,18 +6,186 @@ built of straight segments folded at sharp angles instead of curved bands.
 """
 
 # %%
-# The map iterates 3000 steps from the origin with Lozi's parameters `a = 1.7` and `b = 0.5`, and the system logs `x`
+# The map iterates 3000 steps from the origin with Lozi's constants `a = 1.7` and `b = 0.5`, and the system logs `x`
 # and `y` as time series. After the run, the orbit is logged once more as points in the plane, which the blueprint
 # shows first.
+
+from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
 
 import matplotlib.pyplot as plt
 import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
+from sage.all__sagemath_symbolics import abs_symbolic
 
-from skcomplex.core.analysis import lyapunov
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.mathematics.dynamical_systems import LoziMapSystem
+from shared.checks import check_system
+from skcomplex.analysis import lyapunov
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, Element, Interaction, System
+from skcomplex.types import Observable
+
+
+class LoziMapInteraction(Interaction):
+    """The laws of the Lozi map `x' = 1 + y - a |x|`, `y' = b x`.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The element whose states `x` and `y` the map moves.
+
+        a:
+            The slope of the fold.
+
+        b:
+            The contraction.
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: str = 'map',
+        a: float = 1.7,
+        b: float = 0.5,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.a = a
+        self.b = b
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the next value of every state as the laws.
+
+        Args:
+            context:
+                The view of the system, which reads values by path.
+        """
+        super()._prepare(context)
+        x, y = context.get_value(f'{self.target}.x'), context.get_value(f'{self.target}.y')
+        a, b = context.get_value('a'), context.get_value('b')
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=x, update=1 + y - a * abs_symbolic(x)),
+            DynamicLaw(target=y, update=b * x),
+        ]
+
+
+class LoziMapSystem(BaseSystem):
+    """The Lozi map `x' = 1 + y - a |x|`, `y' = b x`.
+
+    It is the piecewise linear Hénon map with a strange attractor.
+
+    The fold of the Hénon map becomes a corner, so the attractor is made of straight segments, and for the defaults of
+    Lozi (1978) the orbit is chaotic (Dilão 2023, Exercise 3.16). The system has the states `map.x` and `map.y`.
+
+    Args:
+        x:
+            The initial first coordinate.
+
+        y:
+            The initial second coordinate.
+
+        a:
+            The slope of the fold.
+
+        b:
+            The contraction.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
+
+        solver:
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
+        backend:
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Lozi 1978
+        - Dilão 2023
+    """
+
+    _topics = ('chaos', 'discrete map', 'strange attractor', 'piecewise linear')
+
+    def __init__(
+        self,
+        *,
+        x: float = 0.0,
+        y: float = 0.0,
+        a: float = 1.7,
+        b: float = 0.5,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
+        solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
+        backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(
+            label,
+            random_state=random_state,
+            observables=observables,
+            invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.x = x
+        self.y = y
+        self.a = a
+        self.b = b
+
+    def _build_system(self) -> System:
+        """Return the system of the map and its laws."""
+        return System(
+            self.label,
+            components=[
+                Element('map', states={'x': self.x, 'y': self.y}),
+                LoziMapInteraction('lozi', target='map', a=self.a, b=self.b),
+            ],
+        )
+
 
 SYSTEM = 'lozi_map'
 
@@ -53,7 +221,7 @@ observer.recording_.flush()
 
 slopes = np.linspace(1.2, 1.8, 13)
 spectra = np.array(
-    [lyapunov(LoziMapSystem(), kind_params={'until': 5000, 'parameters': {'lozi.a': a}}).exponents for a in slopes],
+    [lyapunov(LoziMapSystem(), kind_params={'until': 5000, 'constants': {'lozi.a': a}}).exponents for a in slopes],
 )
 fig, (attractor, exponent_axes) = plt.subplots(1, 2, figsize=(10, 4))
 attractor.plot(points[:, 0], -points[:, 1], ',', color='C0')
@@ -68,3 +236,16 @@ exponent_axes.set_ylabel('Lyapunov exponent')
 exponent_axes.legend()
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and the Lozi map has the Lyapunov exponents of its
+# attractor.
+
+check_system(LoziMapSystem())
+
+# Check that the Lozi map has the exponents near 0.47 and -1.16 of its attractor for `a = 1.7`, `b = 0.5`.
+exponents = lyapunov(LoziMapSystem(), kind_params={'until': 10000}).exponents
+np.testing.assert_allclose(exponents, [0.47, -1.16], atol=0.03)

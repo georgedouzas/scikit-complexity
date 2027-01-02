@@ -13,8 +13,8 @@
 
 - [ ] 2.1 Add `device` and `precision` to `JaxBackend`, with `_check` of the precision and `_prepare` that resolves the
   device into `device_` when the system that holds the backend is prepared, and verify the missing-GPU and
-  unknown-precision scenarios in `tests/core/engine/backends/test_jax.py`
-- [ ] 2.2 Run every traced function under `jax.default_device` and `jax.enable_x64` of the precision, put parameters
+  unknown-precision scenarios in `tests/engine/backends/test_jax.py`
+- [ ] 2.2 Run every traced function under `jax.default_device` and `jax.enable_x64` of the precision, put constants
   and states on the device once per run, and record the backend name with its platform, and verify the CPU-device
   scenario
 - [ ] 2.3 Verify the single-precision scenario, and that the existing JAX tests, calibration tests, and learning
@@ -22,7 +22,7 @@
 
 ## 3. Loops on the device
 
-- [ ] 3.1 Add `core/engine/backends/_jax_loops.py` with the builder of `iterate` for deterministic and drawing maps on
+- [ ] 3.1 Add `engine/backends/_jax_loops.py` with the builder of `iterate` for deterministic and drawing maps on
   `fori_loop`, fill `iterate` of the private `_Accelerated`, and verify the logistic map part of the same-values
   scenario
 - [ ] 3.2 Add the builders of `rk4`, `velocity_verlet`, and `yoshida4` with the boundary of the problem, and verify the
@@ -35,17 +35,17 @@
 ## 4. Noise and jumps
 
 - [ ] 4.1 Derive the JAX key of a run from an integer seed, a `SeedSequence`, or a NumPy generator, and verify the
-  spawned-sequences scenario in `tests/core/engine/runtime/test_utils.py`
+  spawned-sequences scenario in `tests/engine/runtime/test_utils.py`
 - [ ] 4.2 Lower diagonal, shared, correlated, and conserved noise to the `euler_maruyama` loop, add the noise kinds to
   the support of the backend, and verify the geometric Brownian motion scenario
-- [ ] 4.3 Lower jump laws to the `gillespie` loop by the direct method, add `JumpLaw` to the support of the backend,
-  and verify the stochastic-SIR and same-seed-on-the-CPU-device scenarios
+- [ ] 4.3 Lower jump laws to the `gillespie` loop by the direct method, add the jumps of `DynamicLaw` to the support of
+  the backend, and verify the stochastic-SIR and same-seed-on-the-CPU-device scenarios
 - [ ] 4.4 Raise `BackendError` for fractional noise, and verify the fractional-noise scenario
 
 ## 5. Compilation
 
 - [ ] 5.1 Keep the automatic backend choice off the JAX backend, and verify the automatic-choice-ignores-a-GPU scenario
-  in `tests/core/engine/compile/test_base.py` with a fake device list
+  in `tests/engine/compile/test_base.py` with a fake device list
 - [ ] 5.2 Verify the backends-agree scenario with the JAX backend in double precision added beside the Numba and NumPy
   backends
 

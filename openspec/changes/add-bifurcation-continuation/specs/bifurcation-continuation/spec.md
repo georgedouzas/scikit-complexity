@@ -1,14 +1,14 @@
 ## Purpose
 
-Lets a user follow the fixed points and the limit cycles of a system as one parameter changes, through folds, and find
+Lets a user follow the fixed points and the limit cycles of a system as one constant changes, through folds, and find
 where and how their stability changes: the folds, Hopf points, branch points, period doublings, Neimark-Sacker points,
 and torus bifurcations of the system.
 
 ## ADDED Requirements
 
 ### Requirement: Fixed points are followed by pseudo-arclength continuation
-`continuation(system, parameter, bounds)` with `branch='fixed-points'` SHALL follow the equilibria of an ODE system or
-the fixed points of a map, or of its `period`-th iterate, as the parameter, a dotted path of the compiled problem,
+`continuation(system, constant, bounds)` with `branch='fixed-points'` SHALL follow the equilibria of an ODE system or
+the fixed points of a map, or of its `period`-th iterate, as the constant, a dotted path of the compiled problem,
 changes within `bounds`. It SHALL follow the branch in both directions through folds, return its points in order along
 the branch, and stop at a bound, at its start, or after `max_points` points.
 
@@ -30,7 +30,7 @@ the branch, and stop at a bound, at its start, or after `max_points` points.
 
 ### Requirement: A branch starts from a given point
 The continuation SHALL start from `start`, a mapping from state component name to value, or from the initial state of
-the prepared system when `start` is `None`. The parameter SHALL start at the value `start` gives under its path, or at
+the prepared system when `start` is `None`. The constant SHALL start at the value `start` gives under its path, or at
 its value in the system. The same arguments SHALL give the same branch.
 
 #### Scenario: Start from the fixed points of stability
@@ -122,7 +122,7 @@ SHALL locate each on the branch, insert it as a point, and label it `'fold'`, `'
 
 ### Requirement: Limit cycles are followed from a Hopf point
 With `branch='cycles'`, the continuation SHALL follow the limit cycles of an ODE system that are born at a Hopf point
-given as `start`, a mapping of the state components and the parameter such as a located Hopf point returns. Every
+given as `start`, a mapping of the state components and the constant such as a located Hopf point returns. Every
 point SHALL hold the period of its cycle, its profile on a mesh of phases in `[0, 1]`, and its Floquet multipliers, and
 SHALL be stable when every multiplier but the trivial one has modulus below one. The mesh SHALL take `intervals` and
 `degree` from `branch_params`.
@@ -167,7 +167,7 @@ and a torus bifurcation, where a complex pair of multipliers crosses the unit ci
   1e-6
 
 ### Requirement: Continuation reads the compiled problem once
-The continuation SHALL clone the system, prepare the clone once with `data`, and vary the parameter in the parameter
+The continuation SHALL clone the system, prepare the clone once with `data`, and vary the constant in the constant
 vector of its compiled problem, so the problem is compiled once per call and the user's system is unchanged. It SHALL
 use the exact Jacobian of the laws where they have one, and finite differences for maps and callable laws.
 
@@ -180,13 +180,13 @@ use the exact Jacobian of the laws where they have one, and finite differences f
 - **THEN** the branch and its folds agree with those of the same law written symbolically within 1e-6
 
 ### Requirement: Continuation rejects what it cannot follow
-The continuation SHALL reject a parameter name without a dot, a system of another form than ODE and map, a system with
+The continuation SHALL reject a constant name without a dot, a system of another form than ODE and map, a system with
 delays, a system whose rates read time, a start that Newton's method cannot correct, and an unknown branch or setting,
 each with a named error.
 
-#### Scenario: Name of a model parameter
-- **WHEN** a user follows `HopfFormSystem` in the parameter `mu`
-- **THEN** a `ValidationError` lists the dotted parameter paths of the problem, such as `hopf_form.mu`
+#### Scenario: Name of a model constant
+- **WHEN** a user follows `HopfFormSystem` in the constant `mu`
+- **THEN** a `ValidationError` lists the dotted constant paths of the problem, such as `hopf_form.mu`
 
 #### Scenario: Stochastic system
 - **WHEN** a user follows a branch of an SDE system
@@ -205,9 +205,9 @@ each with a named error.
 - **THEN** a `ValidationError` names `branch` and lists the branches or the settings
 
 ### Requirement: Branches are exported and reused
-The result SHALL return any point as a mapping from state component name and parameter path to value, at phase 0 for a
+The result SHALL return any point as a mapping from state component name and constant path to value, at phase 0 for a
 cycle, which starts another continuation, and SHALL export the branch as an `xarray.Dataset` over its points with the
-parameter, every state component, the stability, and the label of every point, and for cycles the period and the
+constant, every state component, the stability, and the label of every point, and for cycles the period and the
 profiles over the phase.
 
 #### Scenario: Cycles from a located Hopf point

@@ -1,18 +1,19 @@
 # capability-tags Specification
 
 ## Purpose
-Lets components, roles, and functions declare what they can do as capability tags, so a system derives its tags from
-its components and a function checks them before it runs, apart from the topics that file a system in the catalog.
+Lets components, label arguments, and functions declare what they can do as capability tags, so a system derives its
+tags from its components and a function checks them before it runs, apart from the topics that file a system in the
+catalog.
 
 ## Requirements
 
-### Requirement: Roles accept tags
-An interaction SHALL declare, per role, the tags of the elements it accepts, and `prepare` SHALL reject an element
-whose tags it does not accept, with a message that names the role, the element, and the tag.
+### Requirement: Label arguments accept tags
+An interaction SHALL declare, per label argument, the tags of the elements it accepts, and `prepare` SHALL reject an
+element whose tags it does not accept, with a message that names the label argument, the element, and the tag.
 
 #### Scenario: A rate law on a boolean state
-- **WHEN** a rate interaction binds an element whose state has the domain `boolean`
-- **THEN** preparing the system raises an error that names the role, the element, and the domain `boolean`
+- **WHEN** a rate interaction names an element whose state has the domain `boolean`
+- **THEN** preparing the system raises an error that names the label argument, the element, and the domain `boolean`
 
 ### Requirement: Functions read tags
 `simulate`, solvers, backends, analyses, and experiments SHALL declare the tags they support or need, and SHALL read
@@ -31,14 +32,6 @@ tags, and SHALL reject a solver or a backend that does not support them, naming 
 - **WHEN** a Lyapunov analysis is given a trajectory of a system whose randomness is `stochastic`
 - **THEN** it raises an error that names the tag `randomness`
 
-### Requirement: Capability tags are separate from catalog topics
-Capability tags SHALL be general and SHALL live in the core. Topical tags of the catalog, such as `epidemic` or
-`chaos`, SHALL stay catalog metadata of `skcomplex.systems`, and the catalog SHALL show and filter by both.
-
-#### Scenario: Filtering the catalog by capability
-- **WHEN** a user filters the catalog for discrete-time stochastic systems on networks
-- **THEN** the listing holds every such system and no other, whatever its topical tags
-
 ### Requirement: Systems derive their tags from their components
 A `System` SHALL derive its tags from its components and SHALL NOT declare them: time and space SHALL agree
 across its components, law kinds and domains SHALL be the union of those of its components, and randomness SHALL be
@@ -56,10 +49,10 @@ names the components and the tag.
 ### Requirement: Components return capability tags
 Every element, interaction, and law SHALL return its capability tags from a plain method `get_tags()`, as a frozen
 `Tags` value with the fields `time`, `domains`, `space`, `laws`, `randomness`, and `structure`, and flags such as
-`differentiable`. Tags SHALL depend only on the parameters of the component, so they are known before `prepare`.
+`differentiable`. Tags SHALL depend only on the params of the component, so they are known before `prepare`.
 
 #### Scenario: Tags that follow a parameter
-- **WHEN** an interaction whose `kind` parameter selects a jump law is given `kind='stochastic'`
+- **WHEN** an interaction whose `kind` param selects a jump law is given `kind='stochastic'`
 - **THEN** its tags hold the law kind `jump` and the randomness `stochastic`
 
 ### Requirement: Tag fields take named values
@@ -83,8 +76,8 @@ every such extra that is not installed, whose fix gives the install command.
 - **THEN** its extras are `physics-particles`
 
 #### Scenario: System given a backend of an extra
-- **WHEN** a user reads the tags of `LorenzSystem(backend='jax')`
-- **THEN** its extras are `learning`, while the tags of `LorenzSystem()` hold none
+- **WHEN** a user reads the tags of a `System` given the backend `'jax'`
+- **THEN** its extras are `learning`, while the tags of the same system without that backend hold none
 
 #### Scenario: Missing extra in validation
 - **WHEN** a user prepares a system with the backend `'jax'` without the `learning` extra

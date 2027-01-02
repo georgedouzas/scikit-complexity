@@ -8,10 +8,9 @@ phase space, let them encounter and collide over their class axes, and read thei
 
 ### Requirement: Phase spaces are products of position and class axes
 `PhaseSpace` SHALL be the product of a position lattice and one or more class axes, each a uniform grid over an
-interval with zero-flux edges or a periodic grid. It SHALL be a lattice space, so a `NonnegativeElement`, or a
-realization of it, given it as its `space` holds one value `x` per point of the product, and its laws are
-written for one point. The compile report SHALL hold a phase space larger than its size limit, with the size it would
-take.
+interval with zero-flux edges or a periodic grid. It SHALL be a lattice space, so an `Element` given it as its `space`
+holds one value `x` per point of the product, and its laws are written for one point. The compile report SHALL hold a
+phase space larger than its size limit, with the size it would take.
 
 #### Scenario: Size of a phase space
 - **WHEN** a user creates a field over a periodic position lattice of 64 sites and a class axis of 128 points on
@@ -36,8 +35,8 @@ not on a phase space, or of an axis the space does not hold.
 The rate `-divergence(a f)` of a drift `a` times the field `f` SHALL carry a phase-space field along the position
 axes at a drift that reads the class coordinates, and along the class axes at a drift that depends on position, class,
 time, or other fields, in the field's discretization. Transport SHALL conserve the total on periodic axes and on axes
-whose edges carry no inflow. Physics SHALL name this flux in its `AdvectionInteraction` of
-`skcomplex.systems.physics.common.fields`.
+whose edges carry no inflow. Physics SHALL name this flux in its `AdvectionInteraction` of the gallery module
+`shared.physics.fields`.
 
 #### Scenario: Free streaming is exact
 - **WHEN** a field without collisions streams on a periodic position lattice for time `t`
@@ -50,7 +49,7 @@ whose edges carry no inflow. Physics SHALL name this flux in its `AdvectionInter
 
 #### Scenario: Same trajectory as the physics realization
 - **WHEN** a field streams once by an `Interaction` with the rate `-divergence(a f)` and once by the physics
-  `AdvectionInteraction` with the drift `a`
+  `AdvectionInteraction` of `shared.physics.fields` with the drift `a`
 - **THEN** both trajectories are equal
 
 ### Requirement: Moments over class axes are fields over position
@@ -63,9 +62,9 @@ quadrature that is exact for the discrete conservation laws, which laws read and
 - **THEN** the normalized and central moments return 2, 0.5, and 1.5 within 1e-8 at every position
 
 ### Requirement: Encounters run at every position
-An `EncounterInteraction` on phase-space fields SHALL pair classes at the same position over the class axes. Without a
-field it SHALL redistribute the candidate linearly at a rate per class with a kernel over destination classes. Both
-SHALL conserve the density at every position in the conservative outcome.
+An `EncounterInteraction` of the gallery module `shared.general.kinetics` on phase-space fields SHALL pair classes at
+the same position over the class axes. Without a field it SHALL redistribute the candidate linearly at a rate per class
+with a kernel over destination classes. Both SHALL conserve the density at every position in the conservative outcome.
 
 #### Scenario: Linear redistribution erases polarization
 - **WHEN** a spatially uniform field over a periodic angle axis with polarization 0.8 evolves by a linear encounter
@@ -75,8 +74,8 @@ SHALL conserve the density at every position in the conservative outcome.
 
 ### Requirement: Relaxation towards the maximum-entropy equilibrium conserves moments
 `maximum_entropy` SHALL return the density on the class axes with the largest entropy whose discrete moments up to its
-order equal those of the expression at every position, so an `Interaction` with the `RateLaw` of rate `(equilibrium - f) / time`
-towards it conserves those moments to round-off.
+order equal those of the expression at every position, so an `Interaction` with the `DynamicLaw` of
+`rate=(equilibrium - f) / time` towards it conserves those moments to round-off.
 
 #### Scenario: Conservation under BGK
 - **WHEN** a spatially uniform field starting from two separated Maxwellians relaxes towards its maximum-entropy
@@ -85,10 +84,11 @@ towards it conserves those moments to round-off.
   Maxwellian with those moments, and the discrete entropy `-Σ f log f` never decreases
 
 ### Requirement: Collisions evaluate the binary collision integral
-`EncounterInteraction` with a `cross_section` SHALL evaluate the binary collision integral of a declared cross-section over the interval class
-axes of a phase space. It SHALL conserve density exactly and momentum and energy within the spectral accuracy of the
-method, and SHALL accept a factor of the local density that scales the collision frequency. The compile report SHALL
-hold a collision on a phase space without interval class axes.
+`EncounterInteraction` of the gallery module `shared.general.kinetics` with a `cross_section` SHALL evaluate the binary
+collision integral of a declared cross-section over the interval class axes of a phase space. It SHALL conserve density
+exactly and momentum and energy within the spectral accuracy of the method, and SHALL accept a factor of the local
+density that scales the collision frequency. The compile report SHALL hold a collision on a phase space without
+interval class axes.
 
 #### Scenario: BKW solution
 - **WHEN** a spatially homogeneous field of Maxwell molecules in two velocity dimensions starts from the
@@ -102,7 +102,8 @@ hold a collision on a phase space without interval class axes.
 
 #### Scenario: Collision without velocity axes
 - **WHEN** an `EncounterInteraction` with a `cross_section` targets a field on a position lattice with no class axis
-- **THEN** the compile report holds a `law-space` issue whose fix declares interval axes, each a tuple `(name, size, low, high, False)`
+- **THEN** the compile report holds a `law-space` issue whose fix declares interval axes, each a tuple
+  `(name, size, low, high, False)`
 
 ### Requirement: Phase-space fields couple with position fields
 A drift over a phase space SHALL read a moment of its own field and a field over the position lattice through its
@@ -141,17 +142,6 @@ and its moments over the class axes as series or images over the position lattic
 - **THEN** the recording holds the position-velocity image of the field and the density over position, both updated
   every frame
 
-### Requirement: Simplex domains of class axes
-`SimplexSpace` SHALL be a phase space whose class axes are the free frequencies of a simplex, each on `[0, 1]` with the
-same number of cells, holding the points whose frequencies sum to at most one. Every cell SHALL carry the fraction of
-its volume inside the simplex and every face the fraction of its area inside, so the cells along the slanted face are
-partial and the cells beyond it are empty.
-
-#### Scenario: Volumes of the 2-simplex
-- **WHEN** a user creates a simplex space with two class axes of 10 cells each
-- **THEN** 45 cells are whole, the 10 cells along the slanted face hold half a cell, the other cells are empty, and the
-  volumes sum to the area one half
-
 ### Requirement: Fluxes and integrals respect partial cells
 Finite-volume fluxes on a simplex SHALL pass only through the open part of every face and change a cell by its volume,
 so the total is conserved and no density enters the empty cells. Reductions and integrals over the class axes SHALL
@@ -169,7 +159,7 @@ simplex as a `law-space` issue.
 ### Requirement: Collision integrals carry their kernel
 The collision integral SHALL be written as a call of the density and of its kernel `B(speed, cosine)`, so a rate law
 that reads it needs no other argument. The kernel SHALL be a function that returns an expression of the relative speed,
-the cosine of the deflection angle, and numbers, and a kernel that reads a state or a parameter SHALL raise a
+the cosine of the deflection angle, and numbers, and a kernel that reads a state or a constant SHALL raise a
 `ValidationError` at compile time.
 
 #### Scenario: Maxwell molecules
@@ -178,5 +168,5 @@ the cosine of the deflection angle, and numbers, and a kernel that reads a state
 - **THEN** the run gives the fast spectral integral that the cross-section of a rate law gave before, within 1e-12
 
 #### Scenario: Kernel that reads a parameter
-- **WHEN** the kernel of a collision integral returns an expression of a parameter
-- **THEN** compiling raises a `ValidationError` that names the law and the parameter
+- **WHEN** the kernel of a collision integral returns an expression of a constant
+- **THEN** compiling raises a `ValidationError` that names the law and the constant

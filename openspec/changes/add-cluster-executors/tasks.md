@@ -15,19 +15,15 @@
   install line names the same extras as `EXTRAS`, that `actionlint` passes, that `nox -s docs -- build` passes, and
   that the next CI run passes its tests and docs jobs with Ray installed, since the docs deploy of 0.9.0 failed on an
   extra missing from the workflows
-- [ ] 1.4 Move `import_extra` from `skcomplex/systems/_extras.py` to `skcomplex/core/errors.py`, rename its argument
-  `system` to `owner` with the message "{owner} needs the extra", import it from `skcomplex.core.errors` in the
-  systems modules, keep it exported from `skcomplex.systems`, remove `systems/_extras.py`, and verify the existing
-  tests of missing extras, the doctests, and the import contracts pass
-- [ ] 1.5 Add session fixtures for a Dask `LocalCluster` of two workers and a local Ray runtime of two CPUs in
-  `tests/core/experiments/conftest.py`, and verify both start and stop cleanly in one test run
+- [ ] 1.4 Add session fixtures for a Dask `LocalCluster` of two workers and a local Ray runtime of two CPUs in
+  `tests/experiments/conftest.py`, and verify both start and stop cleanly in one test run
 
 ## 2. Executors
 
-- [ ] 2.1 Add `RayExecutor` in `core/experiments/_executors.py` with `submit` and `shutdown`, import Ray on the first
-  `submit` through `import_extra`, export it from `skcomplex.core.experiments`, and verify the ray-extra-missing
+- [ ] 2.1 Add `RayExecutor` in `experiments/_executors.py` with `submit` and `shutdown`, import Ray on the first
+  `submit` through `load_extra`, export it from `skcomplex.experiments`, and verify the ray-extra-missing
   scenario, with the import of `ray` made to fail, and the ray-not-started scenario in
-  `tests/core/experiments/test_executors.py`
+  `tests/experiments/test_executors.py`
 - [ ] 2.2 Add a step to the job `default-install` of `ci.yml`, which installs no extra, that checks
   `RayExecutor().submit` raises `MissingExtraError` naming `ray`, and verify it passes in CI
 - [ ] 2.3 Move the submission of `_run_experiment` and `_map_calls` to one path that submits futures and collects them
@@ -39,7 +35,7 @@
 
 - [ ] 3.1 Add `chunk_size` to `ensemble`, `sweep`, `compare_scenarios`, `basin_stability`, and `orbit_diagram`, split
   the runs of each structure into chunks that prepare their system once, and verify the one-compile-per-chunk
-  scenario in `tests/core/experiments/test_runs.py`
+  scenario in `tests/experiments/test_runs.py`
 - [ ] 3.2 Make a chunk of `add-batched-runs` one batch when `vectorized=True`, if that change is applied, and verify a
   vectorised ensemble on the Dask fixture equals the serial result
 - [ ] 3.3 Set the Numba threads of a chunk on a process or remote worker from the CPUs the executor grants, and verify
@@ -49,9 +45,9 @@
 
 ## 4. Stores
 
-- [ ] 4.1 Add `core/experiments/_stores.py` with the writer that creates the arrays from the first chunk and writes
+- [ ] 4.1 Add `experiments/_stores.py` with the writer that creates the arrays from the first chunk and writes
   every chunk by run index, add `store` to `ensemble`, `sweep`, and `compare_scenarios`, and verify the existing-store
-  scenario in `tests/core/experiments/test_stores.py`
+  scenario in `tests/experiments/test_stores.py`
 - [ ] 4.2 Read the series of a stored result in `get_series` and `get_ensemble`, and verify they equal those of the
   same experiment in memory for an ensemble of 50 runs
 - [ ] 4.3 Verify the result-larger-than-memory scenario with a memory limit set by `resource.setrlimit` in a child
@@ -60,7 +56,7 @@
 ## 5. Datasets
 
 - [ ] 5.1 Add `convert_to_dataset` to `ExperimentResult` for results in memory and in a store, and verify the
-  ensemble-as-a-dataset and stored-result scenarios in `tests/core/experiments/test_results.py`
+  ensemble-as-a-dataset and stored-result scenarios in `tests/experiments/test_results.py`
 
 ## 6. Failures
 
@@ -79,7 +75,7 @@
   in `tests/conftest.py` with a skip when `sbatch` is not on the path, and verify the SLURM tests are skipped on a
   machine without SLURM
 - [ ] 7.3 Add the `sbatch` scripts that start a Dask scheduler and workers and a Ray head and worker on the two nodes
-  under `.github/slurm/`, and the Dask-on-SLURM and Ray-on-SLURM scenarios in `tests/core/experiments/test_executors.py`
+  under `.github/slurm/`, and the Dask-on-SLURM and Ray-on-SLURM scenarios in `tests/experiments/test_executors.py`
   and the ensemble on the `SlurmClusterExecutor` of executorlib, and verify all three pass on the local cluster of task
   7.1, or record in the design why Ray does not fit the runner and leave its test on demand
 - [ ] 7.4 Add the job `slurm` to `ci.yml`, which starts the cluster, waits for idle nodes with a timeout, builds the

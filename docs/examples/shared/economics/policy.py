@@ -1,0 +1,79 @@
+"""Policy rules shared by the economics packages.
+
+A policy rule acts on the system once per step, such as a central bank or a regulator.
+"""
+
+# Author: Georgios Douzas <gdouzas@icloud.com>
+# License: MIT
+
+from collections.abc import Callable
+from types import SimpleNamespace
+
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.types import SystemViewProtocol
+from skcomplex.errors import ValidationError
+from skcomplex.systems import Interaction
+
+
+class PolicyRuleInteraction[SystemT: SystemViewProtocol](Interaction):
+    """Single actor that reads the system and sets constants from what it reads.
+
+    It reads the system once per round of its phase. Its rule runs once per round of its phase, after the agents of the
+    phase. It reads observables with `system.get_observable(name)`, reporters with `system.get_history(name)`, and
+    agents with `system.get_agents(name)`, and sets constants of any group or interaction with
+    `system.set_constant(name, value)`. A change is visible to every rule at once and recorded in the trajectory like
+    any constant. Subclasses declare their own constants, such as a target, and override `_act`. Otherwise
+    `rule(system)` acts.
+
+    Args:
+        label:
+            The label of the feedback.
+
+        rule:
+            The function of the system view that acts, used when a subclass does not override `_act`.
+
+        phase:
+            The phase the feedback acts in, or `''` for the default phase.
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        rule: Callable[[SystemT], None] | None = None,
+        phase: str = '',
+    ) -> None:
+        super().__init__(label)
+        self.rule = rule
+        self.phase = phase
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the rule of the feedback in its phase, a rule of the whole system.
+
+        Args:
+            context:
+                The view of the system, which reads values by path.
+        """
+        super()._prepare(context)
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context, update=self._act, label=self.phase)]
+
+    def _act(self, system: SystemT) -> None:
+        """Read the system and set constants.
+
+        Args:
+            system:
+                The system view scoped to the feedback.
+
+        Raises:
+            ValidationError:
+                The feedback has neither a rule nor its own `_act`.
+        """
+        if self.rule is None:
+            error_msg = f'The feedback {self.label!r} has no rule. Pass `rule` or override `_act`.'
+            raise ValidationError(error_msg)
+        self.rule(system)
+
+
+__all__: list[str] = [
+    'PolicyRuleInteraction',
+]

@@ -1,6 +1,6 @@
 """Build the system gallery.
 
-It scaffolds examples, captures their Rerun thumbnails, and checks, caches, and scrapes them.
+It runs the examples, captures their Rerun thumbnails, and checks, caches, and scrapes them.
 """
 
 from ._build import GalleryBuild, build_from_environment
@@ -29,18 +29,12 @@ from ._checks import (
 )
 from ._errors import GalleryError, GalleryWarning
 from ._examples import (
-    SCAFFOLD_MARK,
-    Coverage,
     Example,
     check_budget,
-    check_coverage,
     find_examples,
     gallery_interval,
-    library_systems,
-    scaffold_example,
-    scaffold_examples,
-    system_references,
-    system_sources,
+    script_sources,
+    shared_modules,
 )
 from ._parallel import gallery_jobs, is_worker, run_stale, stale_scripts
 from ._runner import RunReport, run_example, run_examples, summarize
@@ -54,11 +48,9 @@ __all__: list[str] = [
     'CAPTURERS',
     'DEFAULT_BACKEND',
     'EMBED_CLASS',
-    'SCAFFOLD_MARK',
     'Budget',
     'CaptureSettings',
     'Capturer',
-    'Coverage',
     'Example',
     'GalleryBuild',
     'GalleryError',
@@ -73,7 +65,6 @@ __all__: list[str] = [
     'caption_series',
     'capture_thumbnail',
     'check_budget',
-    'check_coverage',
     'encode_png',
     'find_examples',
     'find_problems',
@@ -88,19 +79,16 @@ __all__: list[str] = [
     'is_blank',
     'is_placeholder',
     'is_worker',
-    'library_systems',
     'missing_series',
     'plot_signature',
     'plot_signatures',
     'run_example',
     'run_examples',
     'run_stale',
-    'scaffold_example',
-    'scaffold_examples',
+    'script_sources',
+    'shared_modules',
     'stale_scripts',
     'summarize',
-    'system_references',
-    'system_sources',
     'thumbnail_blueprint',
     'thumbnail_of',
     'trim_border',

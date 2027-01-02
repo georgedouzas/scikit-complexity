@@ -12,15 +12,170 @@ such as the period-3 window near `r = 3.83`.
 # it first, as the primary view. The dotted path `logistic.r` sets the rate of every run on one prepared copy of the
 # system, so the map is compiled once for all 400 rates.
 
+import math
+from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
+from typing import Annotated
+
 import matplotlib.pyplot as plt
 import numpy as np
+import numpy.typing as npt
 import rerun as rr
 import rerun.blueprint as rrb
 
-from skcomplex.core.analysis import lyapunov
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.experiments import orbit_diagram
-from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
+from shared.checks import check_system
+from skcomplex.analysis import lyapunov
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.experiments import orbit_diagram
+from skcomplex.systems import BaseSystem, Element, Interaction, System
+from skcomplex.types import Observable, PerMember
+
+
+class LogisticMapInteraction(Interaction):
+    """The law of the logistic map `x' = r x (1 - x)`.
+
+    The growth rate `r` holds one value per member, so a group of maps can give every member a rate of its own, and
+    `replicate` gives every replica of one map its own rate as `logistic.r`.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The element or group whose state `x` the map moves.
+
+        r:
+            The growth rate, one value or one value per member of the target.
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: str = 'map',
+        r: Annotated[npt.ArrayLike, PerMember('target')] = 3.7,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.r = r
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the next value of the state as the law.
+
+        Args:
+            context:
+                The view of the system, which reads values by path.
+        """
+        super()._prepare(context)
+        x, r = context.get_value(f'{self.target}.x'), context.get_value('r')
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=x, update=r * x * (1 - x))]
+
+
+class LogisticMapSystem(BaseSystem):
+    """The logistic map `x_{t+1} = r x_t (1 - x_t)`.
+
+    The map reaches chaos through period doubling as `r` grows.
+
+    The system has the state `map.x` and the constant `logistic.r`. An array of initial values gives an ensemble of
+    maps iterated together, with one entry of `map.x` per map.
+
+    Args:
+        x:
+            The initial value, between 0 and 1, or a one-dimensional array of initial values, one per map.
+
+        r:
+            The growth rate, between 0 and 4.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
+
+        solver:
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
+        backend:
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - May 1976
+        - Satz 2022
+    """
+
+    _topics = ('chaos', 'discrete map', 'period doubling')
+
+    def __init__(
+        self,
+        *,
+        x: npt.ArrayLike = 0.2,
+        r: float = 3.7,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
+        solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
+        backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(
+            label,
+            random_state=random_state,
+            observables=observables,
+            invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.x = x
+        self.r = r
+
+    def _build_system(self) -> System:
+        """Return the system of the map and its law."""
+        size = None if np.ndim(self.x) == 0 else len(np.asarray(self.x))
+        return System(
+            self.label,
+            components=[
+                Element('map', states={'x': self.x}, constants={'n_members': size}),
+                LogisticMapInteraction('logistic', target='map', r=self.r),
+            ],
+        )
+
 
 SYSTEM = 'logistic_map'
 
@@ -62,7 +217,7 @@ sample = np.linspace(2.8, 4.0, 41)
 exponents = [
     lyapunov(
         LogisticMapSystem(r=3.7),
-        kind_params={'until': 1000, 'parameters': {'logistic.r': r}},
+        kind_params={'until': 1000, 'constants': {'logistic.r': r}},
     ).exponents[0]
     for r in sample
 ]
@@ -79,3 +234,54 @@ exponent_axes.set_ylabel('Lyapunov exponent')
 exponent_axes.legend(loc='lower left')
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and an ensemble of logistic maps follows the orbit of each
+# map run alone.
+
+
+def _horizon(until, dt=None):
+    """Return the frame times from 0 to `until` every `dt`, or `until` alone without `dt`."""
+    if dt is None or until is None:
+        return until
+    steps = math.ceil(until / dt - 1e-9)
+    return np.minimum(np.arange(steps + 1) * float(dt), until)
+
+
+def _configured(system, **settings):
+    """Return a system with the run settings it takes, keeping a seed it holds and leaving out empty settings."""
+    accepted = system.get_params(deep=False)
+    given = {
+        name: value
+        for name, value in settings.items()
+        if name in accepted
+        and value is not None
+        and not (name == 'observables' and not value)
+        and not (name == 'random_state' and accepted[name] is not None)
+    }
+    return system.set_params(**given) if given else system
+
+
+def _run(system, until, dt=1, random_state=0, observables=()):
+    """Return the trajectory of a system run with a frame duration and a random state, with its tuned solver."""
+    return (
+        _configured(system, random_state=random_state, observables=observables).prepare().simulate(_horizon(until, dt))
+    )
+
+
+check_system(LogisticMapSystem(r=3.7))
+
+# Check that five maps at `r = 2` all settle on the fixed point 1/2, with one state per map.
+trajectory = _run(LogisticMapSystem(x=np.linspace(0.01, 0.99, 5), r=2.0), 50)
+values = trajectory.get_values('map.x')
+assert values.shape == (51, 5)
+np.testing.assert_allclose(values[-1], np.full(5, 0.5), rtol=0.0, atol=1e-06)
+
+# Check that every member of an ensemble follows the orbit of the map started alone at its value.
+ensemble = _run(LogisticMapSystem(x=[0.2, 0.3], r=3.7), 20).get_values('map.x')
+single = _run(LogisticMapSystem(x=0.3, r=3.7), 20).get_values('map.x')
+assert single.shape == (21,)
+np.testing.assert_allclose(ensemble[:, 1], single, rtol=1e-06, atol=1e-12)

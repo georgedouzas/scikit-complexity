@@ -8,10 +8,10 @@ lattices, and communities, and enumerate the elementary modes and extreme pathwa
 ## Requirements
 
 ### Requirement: Linear program laws set algebraic states
-An `ObjectiveLaw` linear in its variables SHALL set them, algebraic states, to an optimal solution of the linear program whose
-constraints are the relations of the `ConstraintLaw`s that read them and whose objectives are its costs, solved in order with each optimum kept
-within a relative 1e-9. Relations SHALL be linear in the variables with constant coefficients, and their other terms MAY
-read states, parameters, and the time.
+A `StaticLaw` whose `objective` is linear in the values of its `over` SHALL set them, algebraic states, to an optimal
+solution of the linear program whose constraints are the relations of the `StaticLaw` constraints that read them and
+whose objectives are its costs, solved in order with each optimum kept within a relative 1e-9. Relations SHALL be
+linear in the variables with constant coefficients, and their other terms MAY read states, constants, and the time.
 
 #### Scenario: Toy network optimum
 - **WHEN** Raman's toy network of Table 8.2 is solved for its growth objective with every bound at 1000
@@ -28,7 +28,7 @@ read states, parameters, and the time.
   single-objective solution
 
 #### Scenario: Variable that is not algebraic
-- **WHEN** a linear program names as a variable a state that a rate or an update law sets
+- **WHEN** a linear program names as a variable a state that the `rate` or the `update` of a `DynamicLaw` sets
 - **THEN** a named error names the state and says to set it by the linear program, not by a rate or an update
 
 ### Requirement: Programs that share variables merge
@@ -43,9 +43,10 @@ constraints add, and at most one of them SHALL hold objectives.
 - **WHEN** two interactions give one variable the upper bounds 8 and 6
 - **THEN** the solve uses the upper bound 6
 
-### Requirement: Switches gate variables through adaptive parameters
-A bound SHALL be able to read adaptive parameters with the domain `{0, 1}` through `either` and `both`, so that a
-knock-out sets a parameter to 0 at construction, between runs, or by an `UpdateLaw` of another component.
+### Requirement: Switches gate variables through adaptive constants
+A bound SHALL be able to read adaptive constants with the domain `{0, 1}` through `either` and `both`, so that a
+knock-out sets a constant to 0 at construction, between runs, or by the `update` of a `DynamicLaw` of another
+component.
 
 #### Scenario: Isozymes
 - **WHEN** a reaction is bounded by `1000 * either(g1, g2)` and only `g1` is switched off
@@ -56,22 +57,23 @@ knock-out sets a parameter to 0 at construction, between runs, or by an `UpdateL
 - **THEN** the objective of the second run is zero within 1e-9
 
 #### Scenario: Regulation gates a reaction
-- **WHEN** an `UpdateLaw` sets the switch of a reaction from a Boolean node that represses it, and the node is on
+- **WHEN** the `update` of a `DynamicLaw` sets the switch of a reaction from a Boolean node that represses it, and the
+  node is on
 - **THEN** the next solve has that reaction at zero, and after the node turns off the reaction may carry flux
 
 ### Requirement: Infeasible solves follow a declared policy
-A linear program law SHALL declare whether an infeasible solve raises `InfeasibleError`, sets the variables and
-objectives to zero, or keeps the last values. The error SHALL name the path, the time, the member if any, and the
-constraints and variables of an irreducible infeasible subset.
+The key `infeasible` of the `objective_params` of a linear `StaticLaw` objective SHALL say whether an infeasible solve
+of the program raises `InfeasibleError`, sets the variables and objectives to zero, or keeps the last values. The error
+SHALL name the path, the time, the member if any, and the constraints and variables of an irreducible infeasible subset.
 
 #### Scenario: Raised infeasibility
-- **WHEN** a program with the policy `'raise'` requires a maintenance flux of 8 while its substrate uptake is bounded by
-  0
+- **WHEN** a program whose objective takes the policy `'raise'` requires a maintenance flux of 8 while its substrate
+  uptake is bounded by 0
 - **THEN** solving raises `InfeasibleError` that names the program, the time, the maintenance variable, and the uptake
   variable
 
 #### Scenario: Zero policy
-- **WHEN** the same program has the policy `'zero'`
+- **WHEN** the objective of the same program takes the policy `'zero'`
 - **THEN** the solve returns zero variables and a zero objective, and the run continues
 
 ### Requirement: Programs solve where their variables are read
@@ -85,7 +87,7 @@ program alone under static time SHALL solve once per frame in the static form of
 
 #### Scenario: Static program
 - **WHEN** a system under static time holds only a program
-- **THEN** each frame solves it once from the current parameters
+- **THEN** each frame solves it once from the current constants
 
 ### Requirement: Co-simulated programs hold their values between synchronisation points
 A program in a discrete-time nested system beside a sibling with rate laws SHALL solve at every synchronisation point,
@@ -97,8 +99,9 @@ dynamic FBA.
 - **THEN** they match the closed-form update of Raman's Eqs. 9.8 and 9.9 within 1e-8 relative error
 
 #### Scenario: Agreement with the direct approach
-- **WHEN** the E. coli core batch culture runs with the static optimisation approach and intervals 0.1, 0.05, and
-  0.025 h
+- **WHEN** the E. coli core batch culture of the gallery script
+  `docs/examples/biology/systems_biology/plot_dynamic_fba.py` runs with the static optimisation approach and intervals
+  0.1, 0.05, and 0.025 h
 - **THEN** the biomass at 6 h approaches that of the direct approach, with an error that falls at least linearly with
   the interval
 
@@ -115,8 +118,9 @@ member, and inactive members SHALL have zero variables and SHALL NOT be solved.
 - **THEN** its biomass matches the well-mixed dynamic FBA within 1e-6 relative error
 
 ### Requirement: Program values are recorded
-A run SHALL record the variables of every program, its objective values under `<path>.objective_<k>`, and, when the law
-asks for them, the duals of its constraints under `<path>.dual_<k>`, with one value per member for groups.
+A run SHALL record the variables of every program, its objective values under `<path>.objective_<k>`, and, when the
+`objective_params` of its objective hold `duals`, the duals of its constraints under `<path>.dual_<k>`, with one value
+per member for groups.
 
 #### Scenario: Recorded values
 - **WHEN** a user asks a dynamic FBA trajectory for the glucose exchange variable of the cell
@@ -134,18 +138,6 @@ and fix.
 #### Scenario: Two objectives
 - **WHEN** two laws over shared variables both hold objectives
 - **THEN** the report holds an issue with the code `linear-program-objectives` that names both paths
-
-### Requirement: The extra is optional and named
-The default install SHALL NOT install or import COBRApy, StrainDesign, or MICOM. Every class that needs them SHALL raise
-`MissingExtraError` naming the class, the extra `biology-metabolism`, and the install command.
-
-#### Scenario: Missing extra
-- **WHEN** a user without the extra calls `cobra_measures(system, kind='variability')`
-- **THEN** `MissingExtraError` says that it needs `pip install 'scikit-complexity[biology-metabolism]'`
-
-#### Scenario: Default install stays importable
-- **WHEN** the package and its system catalog are imported without the extra
-- **THEN** no module of the extra is imported, and every system that needs it is listed in the catalog
 
 ### Requirement: Elementary modes are enumerated
 `elementary_modes` SHALL enumerate exactly, for the kind `'modes'`, the steady-state vectors of a program with
@@ -175,7 +167,8 @@ the bounds at the initial values, and SHALL stop after a time limit with `Enumer
 - **THEN** a named error names the balance and says that modes are defined at steady state
 
 #### Scenario: Genome-scale network
-- **WHEN** the elementary modes of the E. coli core system are enumerated with a limit of 5 s
+- **WHEN** the elementary modes of the E. coli core system of the gallery script
+  `docs/examples/biology/systems_biology/plot_elementary_flux_modes.py` are enumerated with a limit of 5 s
 - **THEN** the analysis raises `EnumerationLimitError` within 6 s
 
 ### Requirement: Extreme pathways are the generators of the split cone

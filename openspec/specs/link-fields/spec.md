@@ -54,8 +54,8 @@ oriented by its node order.
 - **THEN** preparing the space raises a `SpaceError` that names the face and the missing edge
 
 ### Requirement: Link and plaquette states are edge and hyperedge groups
-A state on links SHALL be held by an `Element` with `on='edges'` on a `CellComplexSpace`, and a state on plaquettes by an
-`Element` with `on='hyperedges'`, with one member per cell.
+A state on links SHALL be held by an `Element` with the space `complex.get_cells('edges')` of a `CellComplexSpace`, and
+a state on plaquettes by an `Element` with the space `complex.get_cells('hyperedges')`, with one member per cell.
 
 #### Scenario: Potential and field strength
 - **WHEN** a user places a group with a potential on the edges and a group with a field strength on the hyperedges of
@@ -88,14 +88,15 @@ the edge values around the one face.
 - **THEN** they equal `exterior_derivative` of the link angles at the same plaquettes
 
 ### Requirement: Monte Carlo samples link states
-An `ObjectiveLaw` that `MetropolisSolver` samples SHALL sample a state of a group on the edges of a cell complex, with a local objective that reduces
-over `Neighborhood('coface')`, one sweep of all links per unit of time. Its `'colored'` schedule SHALL
-update together only links that share no face, and every draw SHALL come from the simulation's random stream.
+A `StaticLaw` objective that `MetropolisSolver` samples SHALL sample a state of a group on the edges of a cell complex,
+with a local objective that reduces over `Neighborhood('coface')`, one sweep of all links per unit of time. The
+`'colored'` schedule of the solver SHALL update together only links that share no face, and every draw SHALL come
+from the simulation's random stream.
 
 #### Scenario: Two-dimensional U(1)
-- **WHEN** the energy `-beta * neighbors(cos(exterior_derivative(s.theta)), over=Neighborhood('coface'))` with
-  `beta = 2` is sampled with the `'rotate'` move on the complex of a periodic 32 × 32 lattice for 4000 sweeps after
-  1000 sweeps of transient
+- **WHEN** the energy `-beta * neighbors(cos(exterior_derivative(s.get_value('links.theta'))),
+  over=Neighborhood('coface'))` with `beta = 2` is sampled with the `'rotate'` move on the complex of a periodic 32 × 32
+  lattice for 4000 sweeps after 1000 sweeps of transient
 - **THEN** the mean cosine of the plaquette sums is within 0.01 of the exact value `I_1(2) / I_0(2)`
 
 #### Scenario: Reproducible sampling

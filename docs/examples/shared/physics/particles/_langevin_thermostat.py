@@ -1,0 +1,77 @@
+"""Define the Langevin thermostat.
+
+The thermostat relaxes the velocities of particles to rest under thermal noise.
+"""
+
+# Author: Georgios Douzas <gdouzas@icloud.com>
+# License: MIT
+
+from types import SimpleNamespace
+from typing import Annotated
+
+from sage.all__sagemath_symbolics import oo, sqrt
+from sage.sets.real_set import RealSet
+
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.systems import Interaction
+
+
+class LangevinThermostatInteraction(Interaction):
+    """Langevin thermostat, a drag `-gamma x'` and a random force that hold particles at a temperature.
+
+    The velocity `x'` of every particle of mass `m` follows `dx' = -gamma x' / m dt + sqrt(2 gamma temperature) / m
+    dW`, with the temperature in energy units, so the velocities relax over the time `m / gamma` to the
+    Maxwell-Boltzmann distribution at that temperature. It is the solvent around a colloid, the heat bath of a
+    molecular simulation, or the gas around a dust grain. The LAMMPS solver runs it as `fix langevin`.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the particle or particle group.
+
+        temperature:
+            The temperature in energy units.
+
+        gamma:
+            The friction coefficient.
+
+        state:
+            The name of the position of the particles.
+
+        inertia:
+            The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: str,
+        temperature: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        gamma: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        state: str = 'x',
+        inertia: str = 'inertia',
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.temperature = temperature
+        self.gamma = gamma
+        self.state = state
+        self.inertia = inertia
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the drag and the random force on the velocity of the particles.
+
+        Args:
+            context:
+                The namespace of the target, the time `t`, and the constants.
+        """
+        super()._prepare(context)
+        s, t = context, context.get_value('time')
+        x, m = s.get_value(f'{self.target}.{self.state}'), s.get_value(f'{self.inertia}.mass')
+        self.laws_ = [
+            DynamicLaw(target=x.diff(t, 2), rate=-x.diff(t) / (1 / s.get_value('gamma')) / m),
+            DynamicLaw(target=x.diff(t, 2), noise=sqrt(2 * s.get_value('gamma') * s.get_value('temperature')) / m),
+        ]

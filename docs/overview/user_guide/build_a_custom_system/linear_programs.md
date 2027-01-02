@@ -1,84 +1,109 @@
 # Linear programs
 
-This page sets some values of a system to the optimum of a linear program, as flux balance analysis sets the fluxes of
-a cell. A linear program finds the least value of a linear objective over variables that satisfy linear equalities and
-inequalities. An [`ObjectiveLaw`](../core_components/laws.md#objectivelaw) linear in its targets, with
-[`ConstraintLaw`](../core_components/laws.md#constraintlaw) relations on them, is solved as a linear program, and the
-targets take an optimal solution at every time of a run. HiGHS solves the program through `highspy`, which the default
-install holds.
+A linear program finds the least value of a linear objective over variables that satisfy linear equalities and
+inequalities. Flux balance analysis sets the fluxes of a cell this way. The `objective` of a
+[`StaticLaw`](../core_components/laws.md#staticlaw) that is linear in its values `over`, with `constraint` relations on
+them, is solved as a linear program, and the values take an optimal solution at every time of a run. HiGHS solves the
+program through `highspy`, which the default install holds.
 
 ## A first program
 
-This section routes traffic over two roads and makes the total flow as large as it can be. The direct road carries at
-most its capacity of 3, and the detour at most 4. The [`Element`](../core_components/elements.md#element) holds both
-flows, and the interaction `Routing` gives the objective, minus the total flow, and one constraint per bound. A
-constraint names the value it bounds in `target`.
+Goods travel over two roads, and the total flow should be as large as it can be. The direct road carries at most its
+capacity of 3, and the detour at most 4. The element `flows` holds both flows, and the interaction `Routing` gives the
+objective and one constraint per bound. The objective is minimised, so a value to make as large as it can be, such as
+a flow or a growth, is minimised with its sign changed. Each constraint is a Sage relation, `==`, `<=`, or `>=`, and
+names the value it bounds in `over`.
 
 ```python
 import numpy as np
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ConstraintLaw, ObjectiveLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw, StaticLaw
+from skcomplex.systems import System
 
 
 class Routing(Interaction):
-    def __init__(self, label, *, routes: Role = 'flows', capacity=3.0):
+    def __init__(self, label, *, routes: str = 'flows', capacity=3.0):
         super().__init__(label)
         self.routes = routes
         self.capacity = capacity
 
     def _prepare(self, s):
         super()._prepare(s)
-        direct, detour = s.routes.direct, s.routes.detour
+        direct, detour = s.get_value(f'{self.routes}.direct'), s.get_value(f'{self.routes}.detour')
         self.laws_ = [
-            ObjectiveLaw(-(direct + detour), [direct, detour]),
-            ConstraintLaw(direct <= s.capacity, target=direct),
-            ConstraintLaw(detour <= 4, target=detour),
-            ConstraintLaw(direct >= 0, target=direct),
-            ConstraintLaw(detour >= 0, target=detour),
+            StaticLaw(objective=-(direct + detour), over=[direct, detour]),
+            StaticLaw(constraint=direct <= s.get_value('capacity'), over=direct),
+            StaticLaw(constraint=detour <= 4, over=detour),
+            StaticLaw(constraint=direct >= 0, over=direct),
+            StaticLaw(constraint=detour >= 0, over=detour),
         ]
 
 
-routes = Element('flows', values={'direct': 0.0, 'detour': 0.0})
-system = System(elements=[routes], interactions=[Routing('routing')]).prepare()
+routes = Element('flows', states={'direct': 0.0, 'detour': 0.0})
+system = System(components=[routes, Routing('routing')]).prepare()
 trajectory = system.simulate(horizon=0.0)
 trajectory.get_values('flows.objective_0')[0], trajectory.get_values('flows.direct')[0]
 ```
 
 The objective reaches -7.0, so the total flow is 7, three on the direct road at its capacity and four on the detour. A
-program follows these rules.
+run records the variables under their own names and the value of the `k`-th objective under `flows.objective_k`, after
+the element that holds the variables.
 
-- The constraints are Sage relations, `==`, `<=`, or `>=`, linear in the targets, each naming the value it bounds in
-  `target`. A coefficient of a target reads no state, and the other terms may read states, parameters, and the time. A
-  relation in one target is a bound of that target.
-- The objective is minimised, so a value to make as large as it can be, such as a flow or a growth, is minimised with
-  its sign changed. It is linear in the targets or a sum of their absolute values. A list of objectives solves in
-  order, and each optimum is kept within a relative 1e-9 while the next one solves, such as the smallest total flux at
-  the greatest growth.
-- `active` is a condition. Where it is false the solve is skipped and the targets are zero.
-- `infeasible` is `'raise'`, `'zero'`, or `'hold'`. `InfeasibleError` names the program, the time, and the constraints
-  and variables of an irreducible infeasible subset, a smallest set of constraints that cannot hold together.
-- A run records the targets under their paths, and the objective values under `<path>.objective_<k>`, the path being
-  that of the element that holds the targets. With `duals=True` it also records the duals of the constraints under
-  `<path>.dual_<k>`. The dual of a constraint is the change of the first objective with its right side, such as the
-  shadow price of a metabolite in flux balance analysis.
+The relations are linear in the variables. The coefficient of a variable reads no state, while the other terms may read
+states, constants, and the time. A relation in one variable is a bound of that variable. The objective is linear in the
+variables or a sum of their absolute values. A list of objectives solves in order, and each optimum is kept within a
+relative `1e-9` while the next one solves, such as the smallest total flux at the greatest growth.
+
+## When a program has no solution
+
+A program whose constraints cannot all hold raises an `InfeasibleError` by default. The error names the program, the
+time, and a smallest set of constraints that cannot hold together. The key `infeasible` of `objective_params` chooses
+what happens instead. `'zero'` sets the variables to zero, and `'hold'` keeps their last values. Here the direct road
+must carry a demand of 5, more than its capacity of 3.
+
+```python continuation
+class Demand(Interaction):
+    def __init__(self, label, *, routes: str = 'flows', demand=5.0):
+        super().__init__(label)
+        self.routes = routes
+        self.demand = demand
+
+    def _prepare(self, s):
+        super()._prepare(s)
+        direct, detour = s.get_value(f'{self.routes}.direct'), s.get_value(f'{self.routes}.detour')
+        self.laws_ = [
+            StaticLaw(objective=-(direct + detour), over=[direct, detour], objective_params={'infeasible': 'zero'}),
+            StaticLaw(constraint=direct <= 3, over=direct),
+            StaticLaw(constraint=detour <= 4, over=detour),
+            StaticLaw(constraint=direct >= s.get_value('demand'), over=direct),
+            StaticLaw(constraint=detour >= 0, over=detour),
+        ]
+
+
+stuck = System(components=[routes, Demand('demand')]).prepare().simulate(horizon=0.0)
+stuck.get_values('flows.direct')[0], stuck.get_values('flows.detour')[0]
+```
+
+Both flows are 0.0. The condition `active` of a `StaticLaw` switches a program on and off in the same way: where it is
+false, the solve is skipped and the variables are zero.
 
 ## Duals
 
-This section reads how much the optimum gains from a looser constraint. `ObjectiveLaw(..., duals=True)` records the dual
-of each constraint of its interaction, in the order of the constraints.
+The dual of a constraint is how much the first objective changes when the right side of the constraint grows by one,
+such as the shadow price of a metabolite in flux balance analysis. A `StaticLaw` with
+`objective_params={'duals': True}` records the dual of each constraint of its interaction under `flows.dual_k`, in the
+order of the constraints.
 
 ```python continuation
 class PricedRouting(Routing):
     def _prepare(self, s):
         super()._prepare(s)
-        direct, detour = s.routes.direct, s.routes.detour
-        self.laws_[0] = ObjectiveLaw(-(direct + detour), [direct, detour], duals=True)
+        direct, detour = s.get_value(f'{self.routes}.direct'), s.get_value(f'{self.routes}.detour')
+        self.laws_[0] = StaticLaw(objective=-(direct + detour), over=[direct, detour], objective_params={'duals': True})
 
 
-priced = System(elements=[routes], interactions=[PricedRouting('routing')]).prepare().simulate(horizon=0.0)
+priced = System(components=[routes, PricedRouting('routing')]).prepare().simulate(horizon=0.0)
 [float(priced.get_values(f'flows.dual_{k}')[0]) for k in range(4)]
 ```
 
@@ -87,25 +112,24 @@ total flow, while the lower bounds at zero hold no flow back.
 
 ## Merged programs
 
-This section adds a constraint to a program from another interaction of the system. The constraints whose targets are
-the targets of an objective, from any interaction, join its program. So an
+A constraint on the variables of an objective joins its program, whichever interaction gives it. So an
 [`Interaction`](../core_components/interactions.md#interaction) adds a bound to a program by returning a constraint on
 the value it bounds, and the tighter of two bounds holds. Here a road closure limits the detour to 1.
 
 ```python continuation
 class Closure(Interaction):
-    def __init__(self, label, *, routes: Role = 'flows', limit=1.0):
+    def __init__(self, label, *, routes: str = 'flows', limit=1.0):
         super().__init__(label)
         self.routes = routes
         self.limit = limit
 
     def _prepare(self, s):
         super()._prepare(s)
-        detour = s.routes.detour
-        self.laws_ = [ConstraintLaw(detour <= s.limit, target=detour)]
+        detour = s.get_value(f'{self.routes}.detour')
+        self.laws_ = [StaticLaw(constraint=detour <= s.get_value('limit'), over=detour)]
 
 
-closed = System(elements=[routes], interactions=[Routing('routing'), Closure('closure')]).prepare()
+closed = System(components=[routes, Routing('routing'), Closure('closure')]).prepare()
 closed.simulate(horizon=0.0).get_values('flows.objective_0')[0]
 ```
 
@@ -114,91 +138,100 @@ closure is tighter than the bound 4 of the routing, so it holds.
 
 ## Switches
 
-This section turns a part of a program on or off, such as a gene knock-out in a metabolic network. A switch is a
-parameter that a bound reads, such as `v <= 1000 * either(g1 > 0.5, g2 > 0.5)`. The capacity of the direct road acts as
-such a switch, and setting it to 0 between runs closes the road.
+A switch turns a reaction or a road on or off, such as a gene knock-out in a metabolic network. It is a constant that a
+bound reads. In `v <= 1000 * either(g1 > 0.5, g2 > 0.5)`, the constants `g1` and `g2` are the activities of two genes
+that can each make the enzyme of the flux `v`, and `either` of `skcomplex.components.laws.utils` holds when one of its
+conditions holds. The capacity of the direct road works as such a switch, and setting it to 0 between runs closes the
+road.
 
 ```python continuation
 system.set_params(routing__capacity=0.0).prepare().simulate(horizon=0.0).get_values('flows.objective_0')[0]
 ```
 
-The objective rises to -4.0, the flow of the detour alone. A knock-out sets the parameter to 0 in one of three ways.
+The objective rises to -4.0, the flow of the detour alone. A knock-out sets the constant to 0 in one of three ways.
 
 - At construction, such as `Routing('routing', capacity=0.0)`.
 - Between runs, with `set_params`, as above.
-- During a run, by an [`UpdateLaw`](../core_components/laws.md#updatelaw) of an interaction that reads a Boolean
-  node.
+- During a run, by the `update` of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) of an interaction that reads
+  a Boolean node.
 
 ## The forms of a program
 
-This section explains where the program solves in systems of each form. A linear objective does not decide the form of
-the system that holds it. The program solves wherever the form needs it. Here a store fills at the total flow of the
-roads, once with a rate and once with a step.
+A linear objective does not decide the form of the system that holds it, and the program solves wherever the form
+needs it. Here a store fills at the total flow of the roads, once with a rate and once with a step.
 
 ```python continuation
-from skcomplex.core.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 
-store = Element('store', values={'stock': 0.0})
+store = Element('store', states={'stock': 0.0})
 fill = Interaction(
     'fill',
-    roles={'store': 'store', 'routes': 'flows'},
-    laws=lambda s: [RateLaw(s.store.stock.diff(s.t), s.routes.direct + s.routes.detour)],
+    laws=lambda s: [
+        DynamicLaw(
+            target=s.get_value('store.stock').diff(s.get_value('time')),
+            rate=s.get_value('flows.direct') + s.get_value('flows.detour'),
+        )
+    ],
 )
 step = Interaction(
     'step',
-    roles={'store': 'store', 'routes': 'flows'},
-    laws=lambda s: [UpdateLaw(s.store.stock, s.store.stock + s.routes.direct + s.routes.detour)],
+    laws=lambda s: [
+        DynamicLaw(
+            target=s.get_value('store.stock'),
+            update=s.get_value('store.stock') + s.get_value('flows.direct') + s.get_value('flows.detour'),
+        )
+    ],
 )
-filled = System(elements=[routes, store], interactions=[Routing('routing'), fill]).prepare()
-stepped = System(elements=[routes, store], interactions=[Routing('routing'), step]).prepare()
+filled = System(components=[routes, store, Routing('routing'), fill]).prepare()
+stepped = System(components=[routes, store, Routing('routing'), step]).prepare()
 flowing = filled.simulate(horizon=np.arange(3.0)).get_values('store.stock')
 flowing.round(3).tolist(), stepped.simulate(horizon=2).get_values('store.stock').tolist()
 ```
 
 Both stores hold 7 after one unit of time and 14 after two, since the roads carry 7 at every time.
 
-- Beside rate laws, the system flows in continuous time, and the drift solves the program first at each evaluation.
-  This is the direct approach. Its right side is only piecewise smooth, so fixed steps, such as `RungeKuttaSolver`, suit it
-  better than an adaptive integrator.
+- Beside rate laws, the system runs in continuous time, and the program solves first at every evaluation of the rates.
+  This is the direct approach. Its rates are only piecewise smooth, so a solver with fixed steps, such as
+  `RungeKuttaSolver`, suits it better than an adaptive one.
 - Beside update laws, the system steps in discrete time, and each step solves the program first.
-- Alone, each frame solves the program from the current parameters.
+- Alone, the program solves at each frame from the current constants.
 - In a nested system that steps beside a sibling with rate laws, the program solves at every synchronisation point of
-  `CoSimulationSolver`, whatever the length of the interval, and the sibling reads its targets as held inputs. This is
+  `CoSimulationSolver`, whatever the length of the interval, and the sibling reads its variables as held inputs. This is
   the static optimisation approach.
 - In a group on the sites of a lattice, the program solves per member where `active` holds, each with its own warm
   start.
 
 ## Issues of linear programs
 
-This section lists the issues that stop a program before it runs. `prepare` checks a program first and raises a
-`ValidationError` that lists each issue. An inequality without its `target` is one of them, since a program adds the
-bounds of one target from every interaction.
+`prepare` checks a program first and raises a `ValidationError` that lists each issue. An inequality without its
+`over` is one of them, since a program gathers the bounds of each variable from every interaction.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 
 class OpenClosure(Closure):
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [ConstraintLaw(s.routes.detour <= s.limit)]
+        self.laws_ = [StaticLaw(constraint=s.get_value(f'{self.routes}.detour') <= s.get_value('limit'))]
 
 
 try:
-    System(elements=[routes], interactions=[Routing('routing'), OpenClosure('closure')]).prepare()
+    System(components=[routes, Routing('routing'), OpenClosure('closure')]).prepare()
 except ValidationError as error:
     message = str(error)
 message
 ```
 
-The message says that the inequality of `closure` holds in a linear program, so it names the value it bounds in
-`target`, such as `ConstraintLaw(flux >= -uptake, target=flux)`. The other issues are these, with their codes.
+The message says that the inequality of `closure` holds in a linear program, so it names the value it bounds, which a
+`StaticLaw` gives in `over`, such as `StaticLaw(constraint=flux >= -uptake, over=flux)`. The other issues are these,
+with their codes.
 
-- `linear-program-form`: a relation is not linear in the targets, or a coefficient of a target reads a state.
-- `linear-program-objectives`: two interactions give objectives to one program. One `ObjectiveLaw` with a list of
-  objectives holds them instead.
-- `linear-program-variable`: a target of the program is bounded by no constraint, so the program has no bounded
-  optimum. A `ConstraintLaw` that bounds it, such as `ConstraintLaw(v >= 0, target=v)`, fixes it.
+| Code | Cause | Fix |
+| --- | --- | --- |
+| `linear-program-form` | A relation is not linear in the variables, or a coefficient of a variable reads a state | Write the relation in linear form |
+| `linear-program-objectives` | Two interactions give objectives to one program | Give one `StaticLaw` with a list of objectives |
+| `linear-program-variable` | No constraint bounds a variable, so the optimum is unbounded | Bound it, such as `StaticLaw(constraint=v >= 0, over=v)` |
 
 ## Elementary modes
 
@@ -209,23 +242,60 @@ combinatorially, so the enumeration stops after `timeout` seconds with `Enumerat
 
 ## Metabolism
 
-The metabolic systems of the catalog, such as `FluxBalanceSystem`, `DynamicFBASystem`, `CommunityFBASystem`, and
-`CometsSystem`, are built from the components above. A metabolic network is an element whose data are its reactions. It
-has one algebraic state per reaction, one adaptive switch per gene, and one lower and one upper bound parameter per
-reaction.
+The metabolic systems of the gallery are built from the components above. A metabolic network is an element with one
+flux per reaction, which the program sets, one switch per gene, and a lower and an upper bound per reaction. In the
+smallest case, a cell takes up at most 10 units of a nutrient, grows on it, and
+may leak it, and the program finds the fluxes of the largest growth.
 
-`ElementaryFluxModesSystem` runs on the default install. The systems built on the E. coli core model, which COBRApy
-bundles, need the extra `biology-metabolism`: `FluxBalanceSystem`, `DynamicFBASystem`, `RegulatoryFBASystem`,
-`MetabolicPerturbationsSystem`, `CommunityFBASystem`, `DynamicMultispeciesFBASystem`, and `CometsSystem`. The command
-`pip install 'scikit-complexity[biology-metabolism]'` installs it. Without it they raise `MissingExtraError`.
+```python
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import StaticLaw
+from skcomplex.systems import System
 
-The extra holds COBRApy, StrainDesign, and MICOM. COBRApy brings GLPK into the environment, which is under the GPL-3.0.
-The package imports no module of GLPK, and it points COBRApy to the `hybrid` solver interface. The extra also holds
-pandas below version 3, since COBRApy caps it.
+
+def balance(s):
+    uptake, growth, leak = s.get_value('cell.uptake'), s.get_value('cell.growth'), s.get_value('cell.leak')
+    return [
+        StaticLaw(objective=-growth, over=[uptake, growth, leak]),
+        StaticLaw(constraint=uptake - growth - leak == 0, over=uptake),
+        StaticLaw(constraint=uptake <= s.get_value('supply'), over=uptake),
+        *(StaticLaw(constraint=flux >= 0, over=flux) for flux in (uptake, growth, leak)),
+    ]
+
+
+cell = Element('cell', states={'uptake': 0.0, 'growth': 0.0, 'leak': 0.0})
+metabolism = Interaction('metabolism', constants={'supply': 10.0}, laws=balance)
+fluxes = System(components=[cell, metabolism]).prepare().simulate(horizon=0.0)
+[float(fluxes.get_values(f'cell.{name}')[-1]) for name in ('uptake', 'growth', 'leak')]
+```
+
+The whole uptake of 10 goes into growth, and nothing leaks.
+
+These scripts of the gallery build larger networks.
+
+- One organism: [flux balance analysis][flux-balance], its [dynamic][dynamic-fba] and [regulatory][regulatory-fba]
+  forms, [metabolic perturbations][metabolic-perturbations], and the [elementary flux modes][elementary-flux-modes] of
+  a small network.
+- Communities: [flux balance of a community][community-fba], its [dynamic form for several
+  species][dynamic-multispecies-fba], and [colonies on a lattice][comets].
+
+The scripts on the E. coli core model need COBRApy, a library of the gallery, as
+[Install](../install.md#libraries-of-the-gallery) says.
 
 ## Isotope labelling
 
-Only `Carbon13MFASystem` uses isotope labelling. It takes the atom transitions of the reactions, the isotopomer
-fractions of a substrate, and the measured fragments. From these it simulates the mass isotopomer distributions by
-elementary metabolite units. It fits the fluxes to the measurements from seeded starts, with 95% intervals and a
-chi-square test. It is imported from `skcomplex.systems.biology.systems_biology`.
+The [carbon-13 metabolic flux analysis][carbon13-mfa] of the gallery uses isotope labelling. It takes the atom
+transitions of the reactions, the isotopomer fractions of a substrate, and the measured fragments. From these it
+simulates the mass isotopomer distributions by elementary metabolite units. It fits the fluxes to the measurements
+from seeded starts, with 95% intervals and a chi-square test.
+
+[carbon13-mfa]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/systems_biology/plot_carbon13_mfa.py
+[comets]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/ecology/plot_comets.py
+[community-fba]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/ecology/plot_community_fba.py
+[dynamic-fba]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/systems_biology/plot_dynamic_fba.py
+[dynamic-multispecies-fba]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/ecology/plot_dynamic_multispecies_fba.py
+[elementary-flux-modes]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/systems_biology/plot_elementary_flux_modes.py
+[flux-balance]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/systems_biology/plot_flux_balance.py
+[metabolic-perturbations]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/systems_biology/plot_metabolic_perturbations.py
+[regulatory-fba]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/systems_biology/plot_regulatory_fba.py

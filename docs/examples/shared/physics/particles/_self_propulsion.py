@@ -1,0 +1,67 @@
+"""Define self-propulsion.
+
+Self-propulsion is the drift of a position along a heading at a constant speed.
+"""
+
+# Author: Georgios Douzas <gdouzas@icloud.com>
+# License: MIT
+
+from types import SimpleNamespace
+from typing import Annotated
+
+from sage.all__sagemath_symbolics import SR, cos, oo, sin, vector
+from sage.sets.real_set import RealSet
+
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.systems import Interaction
+
+
+class SelfPropulsionInteraction(Interaction):
+    """Self-propulsion `x' += speed (cos theta, sin theta)` of a position in the plane.
+
+    The position drifts along a heading `theta`, which other laws turn and diffuse. It is a swimming bacterium, a
+    Janus colloid, or a walking robot.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the particle or the group whose positions move.
+
+        speed:
+            The self-propulsion speed.
+
+        state:
+            The name of the vector value that holds the position.
+
+        heading:
+            The name of the value that holds the heading.
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: str,
+        speed: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        state: str = 'x',
+        heading: str = 'theta',
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.speed = speed
+        self.state = state
+        self.heading = heading
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the drift of the position of the target along its heading.
+
+        Args:
+            context:
+                The namespace of the target, the time `t`, and the constants.
+        """
+        super()._prepare(context)
+        heading = context.get_value(f'{self.target}.{self.heading}')
+        velocity = context.get_value('speed') * vector(SR, [cos(heading), sin(heading)])
+        self.laws_ = [DynamicLaw(target=context.get_value(f'{self.target}.{self.state}'), rate=velocity)]

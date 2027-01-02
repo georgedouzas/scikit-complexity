@@ -1,0 +1,107 @@
+"""Record the frames of a simulation as a trajectory."""
+
+# Author: Georgios Douzas <gdouzas@icloud.com>
+# License: MIT
+
+from dataclasses import replace
+
+import numpy as np
+import numpy.typing as npt
+
+from ...errors import SimulationError, ValidationError
+from ..problems import BaseProblem, Frame
+from ._base import BaseObserver
+from ._trajectories import TrajectoryResult
+
+
+class RecorderObserver(BaseObserver):
+    """An observer that keeps every frame it receives.
+
+    It stores each frame in `frames_`, such as the frames of times 0, 1, and 2 of a run until 2, and gathers them into
+    `trajectory_`. It keeps the course of an epidemic, the prices of a market, and the moves of a flock for later
+    reading.
+
+    Read more in the user guide, under Observe.
+
+    Attributes:
+        problem_:
+            The compiled problem of the run.
+
+        frames_:
+            The frames received so far.
+
+        trajectory_:
+            The trajectory of the frames received so far.
+
+    See Also:
+        BaseObserver: The base of every observer.
+        TrajectoryResult: The record of a run that `simulate` returns.
+
+    Examples:
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
+        >>> from skcomplex.components.laws import DynamicLaw
+        >>> from skcomplex.systems import System
+        >>> growth = Interaction('growth', constants={'r': 1.0, 'K': 100.0}, laws=lambda s: [DynamicLaw(
+        ...     target=(x := s.get_value('population.x')), rate=s.get_value('r') * x * (1 - x / s.get_value('K')))])
+        >>> system = System(components=[Element('population', states={'x': 10.0}), growth])
+        >>> from skcomplex.engine.runtime import RecorderObserver
+        >>> recorder = RecorderObserver()
+        >>> _ = system.prepare().simulate([1.0, 2.0], observers=[recorder])
+        >>> [frame.time for frame in recorder.frames_]
+        [0.0, 1.0, 2.0]
+    """
+
+    def _prepare(self, context: BaseProblem | None) -> None:
+        """Keep the problem and forget earlier frames."""
+        if context is None:
+            error_msg = 'A recorder prepares on a compiled problem. Pass the problem to `prepare`.'
+            raise ValidationError(error_msg)
+        self.problem_ = context
+        self.frames_: list[Frame] = []
+
+    def _apply(self, frame: Frame | None = None) -> None:
+        """Keep a frame."""
+        if frame is not None:
+            self.frames_.append(frame)
+
+    def _get_relaid(self, frame: Frame) -> Frame:
+        """Return a frame laid out like the last frame."""
+        problem = self.frames_[-1].problem
+        if frame.problem is problem:
+            return frame
+        state = problem.states.get_relaid(frame.state, frame.problem.states, problem.initial_state)
+        constants = problem.constants.get_relaid(
+            frame.constants,
+            frame.problem.constants,
+            problem.initial_constants,
+        )
+        return replace(frame, state=state, constants=constants, problem=problem)
+
+    def _get_constants(self, frames: list[Frame], problem: BaseProblem) -> npt.NDArray[np.float64]:
+        """Return the constants of the frames."""
+        shape = (len(frames), problem.constants.size)
+        if frames and all(frame.constants is frames[0].constants for frame in frames):
+            return np.broadcast_to(np.asarray(frames[0].constants, dtype=float), shape)
+        return np.asarray([frame.constants for frame in frames], dtype=float).reshape(shape)
+
+    @property
+    def trajectory_(self) -> TrajectoryResult:
+        """Trajectory of the frames received so far."""
+        if not hasattr(self, 'problem_'):
+            error_msg = 'The recorder has not received a problem. Run a simulation that observes it first.'
+            raise SimulationError(error_msg)
+        frames = [self._get_relaid(frame) for frame in self.frames_]
+        problem = frames[-1].problem if frames else self.problem_
+        n_frames = len(frames)
+        return TrajectoryResult(
+            problem,
+            np.asarray([frame.time for frame in frames], dtype=float),
+            np.asarray([frame.state for frame in frames], dtype=float).reshape(n_frames, problem.states.size),
+            self._get_constants(frames, problem),
+            agents=[frame.agents for frame in frames],
+            reporters=[frame.reporters for frame in frames],
+            observables=[frame.observables for frame in frames],
+            events=[event for frame in frames for event in frame.events],
+            structures=[frame.structures for frame in frames],
+        )

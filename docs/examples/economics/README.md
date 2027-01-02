@@ -1,3 +1,3 @@
 # Economics
 
-Examples of the systems of `skcomplex.systems.economics`.
+Examples of economic systems: econophysics, finance, innovation, macroeconomics, markets, and resources.

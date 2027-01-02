@@ -1,0 +1,36 @@
+"""Test the `_rows` pass of `skcomplex.engine.compile`."""
+
+import numpy as np
+import pytest
+
+from skcomplex.components.laws import StaticLaw
+from skcomplex.systems import Element, Interaction, System
+
+
+def _get_program(s, scale):
+    """Return the largest `v` of every cell below its capacity times a scale."""
+    v = s.get_value('cells.v')
+    return [StaticLaw(objective=-v, over=[v]), StaticLaw(constraint=v <= s.get_value('cells.cap') * scale(s))]
+
+
+@pytest.mark.parametrize(
+    ('scale', 'expected'),
+    [
+        (lambda s: 1, [1.0, 2.0, 3.0]),
+        (lambda s: s.get_value('mass.x'), [2.0, 1.0, 6.0]),
+        (lambda s: s.get_value('mass.x') * s.get_value('weight.w'), [6.0, 3.0, 18.0]),
+    ],
+)
+def test_linear_program_of_an_interaction_bound_to_two_groups_runs_per_member(scale, expected):
+    """Test that a linear program bound to two groups sets every member, reading the other group row by row."""
+    cells = Element('cells', states={'v': np.zeros(3)}, constants={'cap': np.array([1.0, 2.0, 3.0]), 'n_members': 3})
+    mass = Element('mass', constants={'x': np.array([2.0, 0.5, 2.0]), 'n_members': 3})
+    weight = Element('weight', constants={'w': 3.0})
+    program = Interaction(
+        'program',
+        laws=lambda s: _get_program(s, scale),
+    )
+    system = System(components=[cells, mass, weight, program])
+    trajectory = system.prepare().simulate(horizon=0.0)
+    np.testing.assert_allclose(trajectory.get_values('cells.v')[0], expected)
+    assert np.shape(trajectory.get_values('cells.objective_0')[0]) == (3,)

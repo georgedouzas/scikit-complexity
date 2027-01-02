@@ -44,12 +44,12 @@ but no Granger test, no PCMCI, no convergent cross mapping, and no result that h
 - `surrogate_test` gains `method` and `method_params`: `'shuffle'`, the present independent shuffles and the default,
   `'shift'`, circular shifts of every variable by its own random lag, `'swap'`, a permutation of the variables at every
   time, and `'block'`, shuffles of blocks of the setting `length`.
-- New analysis `causal_network(source, *, method='pcmci', method_params=None, ...)` in `skcomplex.core.analysis`, which
+- New analysis `causal_network(source, *, method='pcmci', method_params=None, ...)` in `skcomplex.analysis`, which
   returns a frozen `CausalNetworkResult`, the lagged causal graph of the series of a source with the strength and
   p-value of every link, by `'pcmci'` (tigramite), `'ccm'`, convergent cross mapping (pyEDM), `'granger'`, tests of a
   vector autoregression (statsmodels), or `'transfer'`, the transfer entropy estimators of `information`. Its graph is a
   NetworkX directed graph that `network_measures` reads.
-- New ready-made system `SurvivingByServingSystem` in `biology/evolution`: agents that transform pairs of feature
+- New gallery system `SurvivingByServingSystem` in `biology/evolution`: agents that transform pairs of feature
   vectors from a shared, aging pool, gain credit when their outputs are used by agents or evaluators, and mutate after
   long uncredited spells by a Hill-type probability. It records the transfers between agents, the network whose core and
   periphery the gallery example detects.
@@ -67,22 +67,22 @@ None.
 - `complexity-measures`: the gain of causal emergence has a bootstrap interval and p-value, causal emergence is
   apportioned over a hierarchy of scales, group synergy and coalition gains are measured, and surrogate tests keep
   chosen structure.
-- `model-library`: adds the surviving-by-serving system.
+- `model-gallery`: adds the surviving-by-serving system.
 
 ## Impact
 
-- Code: a new module `src/skcomplex/core/analysis/_causal_network.py`, `src/skcomplex/core/analysis/_networks.py` (new
-  kind and `NetworkMeasuresResult` fields), `src/skcomplex/core/analysis/_emergence.py` (bootstrap of `'causal'`, the
+- Code: a new module `src/skcomplex/analysis/_causal_network.py`, `src/skcomplex/analysis/_networks.py` (new
+  kind and `NetworkMeasuresResult` fields), `src/skcomplex/analysis/_emergence.py` (bootstrap of `'causal'`, the
   kinds `'scales'`, `'synergy-capacity'`, and `'coalition'`, `EmergenceResult` fields, `random_state`), and
-  `src/skcomplex/core/analysis/_surrogates.py` (`method` and `method_params`). A new module
-  `src/skcomplex/systems/biology/evolution/_serving.py`.
+  `src/skcomplex/analysis/_surrogates.py` (`method` and `method_params`). A new module
+  `docs/examples/biology/evolution/plot_surviving_by_serving.py`.
 - New runtime dependencies for `causal_network`: `tigramite>=5.2.10.1` (5.2.10.1, released 2026-01-14, GPL-3.0, accepted
   by the user on 2026-11-10), `pyEDM>=2.5.7` (2.5.7, released 2026-08-29, UCSD licence for educational, research, and
   non-profit use, an open question below), and `statsmodels>=0.15.0` (0.15.0, released 2026-08-27, BSD-3-Clause, added
   here or by `add-learning-bridges`, whichever lands first). NetworkX gives `core_number`, SciPy gives
   `stats.bootstrap`, and dit, already a runtime dependency, gives the decomposition of the synergy. `cpnet`, the
   core-periphery package, is not used because its last release is 0.0.21 of 2022-07-11.
-- Docs: the network and emergence sections of the analysis guide, a gallery example, and an inventory entry.
+- Docs: the network and emergence sections of the analysis guide, and a gallery script.
 - `add-language-model-agents` adds the group guessing game of 2510.05174, whose gallery example reads the new synergy
   measures.
 - Depends on `add-learning-foundation` for observed runs, which the group measures pool. The core-periphery kind, the

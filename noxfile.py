@@ -17,6 +17,8 @@ PYTHON_VERSIONS: list[str] = ['3.12', '3.13', '3.14']
 DOCS_PYTHON: str = '3.13'
 FILES: list[str] = ['src', 'tests', 'docs', 'noxfile.py']
 CONVENTIONS: str = 'openspec/scripts/check_conventions.py'
+# The gallery tools import from here. PDM 2.30.1 drops `PYTHONPATH` in `pdm run`, so the sessions run Python directly.
+DOCS_PATH: str = str(Path('docs').resolve())
 # Every extra of the package but `all`, which gathers them.
 EXTRAS: list[str] = [
     extra
@@ -27,11 +29,16 @@ ALL_EXTRAS: list[str] = ['-G', 'all']
 FAST_GROUPS: list[str] = ['-dG', 'tests', '-dG', 'checks', '-dG', 'formatting']
 FAST_WORKERS: str = '2'
 MANIFESTS: list[str] = ['pdm.lock', 'pyproject.toml']
-TEST_GROUPS: list[list[str]] = [
-    ['--slow', 'tests/systems'],
-    ['--slow', 'tests', '--ignore=tests/systems'],
-    ['src/skcomplex', 'README.md', 'docs/overview/user_guide'],
-]
+TEST_GROUPS: dict[str, list[str]] = {
+    'core': ['--slow', 'tests'],
+    'documents': ['src/skcomplex', 'README.md', 'docs/overview/user_guide', 'docs/examples/shared/general/README.md'],
+}
+# The fields of the gallery, one folder of `docs/examples` each, beside the package `shared` they import.
+GALLERY_FIELDS: list[str] = sorted(
+    path.name
+    for path in Path('docs/examples').iterdir()
+    if path.is_dir() and path.name != 'shared' and path.name[0] not in '._'
+)
 CHANGELOG_ARGS: list[str] = [
     '--convention',
     'conventional',
@@ -107,7 +114,7 @@ def docs(session: nox.Session) -> None:
         session: The nox session.
     """
     arg = check_cli(session, ['serve', 'build'], default='serve')
-    session.run('pdm', 'install', '-dG', 'docs', *ALL_EXTRAS, external=True)
+    session.run('pdm', 'install', '-dG', 'docs', '-dG', 'gallery', *ALL_EXTRAS, external=True)
     # mkdocs-gallery imports MkDocs' deprecated `warning_filter` when the plugin loads, before any hook can filter it.
     env = {'PYTHONWARNINGS': "ignore:warning_filter doesn't do anything:DeprecationWarning", 'PYTHONPATH': 'docs'}
     session.run('properdocs', arg, env=env)
@@ -130,14 +137,29 @@ def gallery(session: nox.Session) -> None:
         session.run('pdm', 'run', 'python', '-m', 'playwright', 'install', 'chromium', external=True)
     selection = [] if arguments.sample else ['--all']
     env = {
-        'PYTHONPATH': 'docs',
+        'PYTHONPATH': DOCS_PATH,
         'SKCOMPLEX_GALLERY': '' if arguments.sample else 'all',
         'SKCOMPLEX_GALLERY_BACKEND': arguments.backend,
         'SKCOMPLEX_GALLERY_JOBS': str(arguments.jobs),
     }
-    run = ['pdm', 'run', 'python', '-m', 'gallery_tools', 'run', '--backend', arguments.backend]
-    session.run(*run, '--jobs', str(arguments.jobs), *selection, env=env, external=True)
-    session.run('pdm', 'run', 'properdocs', 'build', '--strict', env=env, external=True)
+    run = ['python', '-m', 'gallery_tools', 'run', '--backend', arguments.backend]
+    session.run(*run, '--jobs', str(arguments.jobs), *selection, env=env)
+    session.run('properdocs', 'build', '--strict', env=env)
+
+
+@nox.session(name='gallery-run', python=DOCS_PYTHON)
+@nox.parametrize('field', GALLERY_FIELDS)
+def gallery_run(session: nox.Session, field: str) -> None:
+    """Run the gallery scripts of one field and their checks, without screenshots or the site.
+
+    Arguments:
+        session: The nox session.
+        field: The field, a folder of `docs/examples`.
+    """
+    session.run('pdm', 'install', '-dG', 'docs', '-dG', 'gallery', *ALL_EXTRAS, external=True)
+    jobs = str(max(1, (os.cpu_count() or 2) // 2))
+    run = ['python', '-m', 'gallery_tools', 'run', '--all', '--no-capture', '--field', field]
+    session.run(*run, '--jobs', jobs, env={'PYTHONPATH': DOCS_PATH})
 
 
 @nox.session(python=PYTHON_VERSIONS[-1])
@@ -249,6 +271,26 @@ def fast(session: nox.Session) -> None:
     session.run('pytest', '-n', FAST_WORKERS, '-p', 'no:cacheprovider')
 
 
+def run_test_groups(session: nox.Session, groups: list[str]) -> None:
+    """Run groups of the tests in the core install with the reference libraries, and coverage.
+
+    Each group runs in workers of its own, since the compiled code of a worker stays in its memory until it exits, and
+    a run of every system test in the same workers starves a CI runner of memory.
+
+    Arguments:
+        session: The nox session.
+        groups: The names of the groups of `TEST_GROUPS` that run.
+    """
+    session.run('pdm', 'sync', '--clean', '-dG', 'tests', '-dG', 'references', external=True)
+    env = {'COVERAGE_FILE': f'.coverage.{session.python}'}
+    options = ['-n', 'auto', '--cov=src', '--cov=tests', '--cov-append']
+    if session.posargs:
+        session.run('pytest', *options, '--slow', '-k', *session.posargs, env=env)
+    else:
+        for group in groups:
+            session.run('pytest', *options, *TEST_GROUPS[group], env=env)
+
+
 @nox.session(python=PYTHON_VERSIONS)
 def tests(session: nox.Session) -> None:
     """Run the tests in the core install, with the tests of the extras skipped, and coverage.
@@ -256,20 +298,24 @@ def tests(session: nox.Session) -> None:
     Arguments:
         session: The nox session.
     """
-    # The reference libraries that some slow tests compare against join the core and the test tools.
-    session.run('pdm', 'sync', '--clean', '-dG', 'tests', '-dG', 'references', external=True)
-    env = {'COVERAGE_FILE': f'.coverage.{session.python}'}
-    options = ['-n', 'auto', '--cov=src', '--cov=tests', '--cov-append']
-    if session.posargs:
-        session.run('pytest', *options, '--slow', '-k', *session.posargs, env=env)
-    else:
-        # Each group runs in its own workers, since the compiled code of a worker stays in its memory until it exits.
-        for group in TEST_GROUPS:
-            session.run('pytest', *options, *group, env=env)
+    run_test_groups(session, list(TEST_GROUPS))
     session.run('coverage', 'combine')
     session.run('coverage', 'report')
     session.run('coverage', 'html')
     session.run('coverage', 'xml')
+
+
+@nox.session(python=PYTHON_VERSIONS)
+@nox.parametrize('group', list(TEST_GROUPS))
+def suite(session: nox.Session, group: str) -> None:
+    """Run one group of the tests of the `tests` session, as the nightly workflow does in a job per group.
+
+    Arguments:
+        session: The nox session.
+        group: The group of `TEST_GROUPS` that runs.
+    """
+    run_test_groups(session, [group])
+    session.run('coverage', 'report', env={'COVERAGE_FILE': f'.coverage.{session.python}'})
 
 
 @nox.session(python=PYTHON_VERSIONS[-1])

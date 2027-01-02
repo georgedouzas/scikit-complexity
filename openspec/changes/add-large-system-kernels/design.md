@@ -4,17 +4,18 @@
   rejects reductions over neighbourhoods. `add-device-execution` gives it loops on a device for maps, ODEs, SDEs, and
   jumps.
 - The Numba backend supports every space. `_numba_neighbours.py` bins members into cell grids, with periodic boxes,
-  cones, and nearest neighbours, and `_numba_stencils.py` writes lattice stencils. `LatticeSolver` applies every
-  `UpdateLaw` of a lattice once per step: local rules with `neighborhood=`, updates of whole arrays with `arrays=True`,
-  drives, and relaxations written with the core operator `relax`. `MetropolisSolver` samples an `ObjectiveLaw` and
-  sweeps the sites of a lattice through the private `_MemberMetropolisSolver`, a `LatticeSolver`, in the order of
-  its `schedule`, `'checkerboard'`, `'random-sequential'`, or `'colored'`.
-- Since `redesign-core-api`, laws are values of seven kinds. A transition of agents is an `UpdateLaw` whose value holds
-  a draw written with `draw`, which the engine reads as its private record `_Draw`, a Monte Carlo sampler is an
-  `ObjectiveLaw` run by `MetropolisSolver`, and an agent rule is an `UpdateLaw` on a group whose value is a Python
-  function `rule(agent, system)`. The engine lowers them onto its private records and kernels, such as `_SampleLaw`,
-  `_RuleLaw`, `_ArrayUpdateLaw`, and the `RuleKernel` of local rules.
-- The neighbourhoods of the core live in `core/components/spaces` as one class `Neighborhood` with the kinds
+cones, and nearest neighbours, and `_numba_stencils.py` writes lattice stencils. `LatticeSolver` applies every
+`DynamicLaw` update of a lattice once per step: local rules with `neighborhood=`, updates of whole arrays with
+`arrays=True`, drives, and relaxations written with the core operator `relax`. `MetropolisSolver` samples a `StaticLaw`
+objective and sweeps the sites of a lattice through the private `_MemberMetropolisSolver`, a `LatticeSolver`, in the
+order of its `schedule`, `'checkerboard'`, `'random-sequential'`, or `'colored'`.
+- Since `replace-laws-with-dynamic-and-static`, laws are a `DynamicLaw` or a `StaticLaw`. A transition of agents is a
+  `DynamicLaw` update whose value holds
+a draw written with `draw`, which the engine reads as its private record `_Draw`, a Monte Carlo sampler is an
+`StaticLaw` objective run by `MetropolisSolver`, and an agent rule is a `DynamicLaw` update on a group whose value is a
+Python function `rule(agent, system)`. The engine lowers them onto its private records and kernels, such as
+`_SampleLaw`, `_RuleLaw`, `_ArrayUpdateLaw`, and the `RuleKernel` of local rules.
+- The neighbourhoods of the core live in `components/spaces` as one class `Neighborhood` with the kinds
   `'radius'`, with its cone, `'nearest'`, `'delaunay'`, `'adjacency'`, `'coface'`, and `'lattice'`, and the settings of
   each kind in `kind_params`. The engine reads them through its private reduction and read records.
 - A mesh is a `CellComplexSpace(points=..., cells=...)`, whose fields assemble sparse matrices with scikit-fem on the
@@ -37,7 +38,7 @@
 - Relaxations and extremal updates on the device. Both are serial by nature: a relaxation by `relax` topples one site
   after another, and an extremal update, such as Bak-Sneppen, changes the site where `argmin` falls once per step.
 - Delaunay and coface neighbourhoods on the device, which need geometry libraries on the host, and the neighbourhoods
-  of `skcomplex.systems.computer_science.common.automata`, which bring their own engine support.
+  of `shared.computer_science.automata`, which bring their own engine support.
 - Splitting one system over devices. `add-multi-device-sharding` does it on these kernels.
 
 ## Decisions
@@ -46,11 +47,11 @@
 
 | Component | Placement step | Where | Domains that use it |
 | --- | --- | --- | --- |
-| JAX cell list and neighbour reads | 2, backend lowerings of the neighbourhoods of `core/components/spaces` | new private module `core/engine/backends/_jax_neighbours.py` | physics (particles, granular matter), active matter and collective behaviour (flocks, swarms), ecology (foraging agents), epidemiology (spatial contacts), chemistry (Brownian reactants) |
-| Lattice gathers and the `lattice` loop | 2, backend lowerings and a loop the solvers read | `core/engine/backends/_jax.py`, `_jax_loops.py`, and the private `_Accelerated` of `core/engine/problems/_problem.py` | statistical physics (Ising, Potts), epidemiology (contact process), ecology (forest fires), computer science (cellular automata), chemistry (pattern formation) |
-| Sparse sums over edges and mesh operators | 2, backend lowerings of network and mesh reductions | `core/engine/backends/_jax.py` | network science, epidemiology (contact networks), neuroscience (connectomes), power systems (grids), engineering (meshes) |
-| Lowering of update laws with draws and of lattice sampling | 2, backend lowerings of the law kinds `UpdateLaw` and `ObjectiveLaw` | `core/engine/backends/_jax.py` | social science (opinion and choice), economics (agents choosing), epidemiology (agent states), ecology (behaviour) |
-| `record_states` and observables on the device | 2, an option of `simulate` and a backend lowering of observables | `core/systems/_base.py`, `core/engine/runtime/_utils.py`, `_recorder.py`, and `core/engine/backends/_jax.py` | every field with large systems |
+| JAX cell list and neighbour reads | 2, backend lowerings of the neighbourhoods of `components/spaces` | new private module `engine/backends/_jax_neighbours.py` | physics (particles, granular matter), active matter and collective behaviour (flocks, swarms), ecology (foraging agents), epidemiology (spatial contacts), chemistry (Brownian reactants) |
+| Lattice gathers and the `lattice` loop | 2, backend lowerings and a loop the solvers read | `engine/backends/_jax.py`, `_jax_loops.py`, and the private `_Accelerated` of `engine/problems/_problem.py` | statistical physics (Ising, Potts), epidemiology (contact process), ecology (forest fires), computer science (cellular automata), chemistry (pattern formation) |
+| Sparse sums over edges and mesh operators | 2, backend lowerings of network and mesh reductions | `engine/backends/_jax.py` | network science, epidemiology (contact networks), neuroscience (connectomes), power systems (grids), engineering (meshes) |
+| Lowering of update laws with draws and of lattice sampling | 2, backend lowerings of the law kinds `update` and `objective` | `engine/backends/_jax.py` | social science (opinion and choice), economics (agents choosing), epidemiology (agent states), ecology (behaviour) |
+| `record_states` and observables on the device | 2, an option of `simulate` and a backend lowering of observables | `systems/_base.py`, `engine/runtime/_utils.py`, `_recorder.py`, and `engine/backends/_jax.py` | every field with large systems |
 
 No new package and no new concept. Each part lowers a concept the core already has to one more backend.
 
@@ -78,13 +79,13 @@ Sparse sums use `jax.ops.segment_sum`, a stable API, rather than `jax.experiment
   the sweeps of `MetropolisSolver` on a lattice. The schedules `'synchronous'`, `'checkerboard'`, and `'colored'` of
   local rules, and `'checkerboard'` and `'colored'` of `MetropolisSolver`, run in parallel, one colour after the other.
   `'random-sequential'` and `'random-site'` have no parallel form and raise `BackendError` that names
-  `schedule='checkerboard'` and `'colored'`.
-- Local rules given with `UpdateLaw(rule=...)` as `'table'`, `'totalistic'`, `'outer-totalistic'`, or `'linear'`, which
-  the engine reads through its private lookups of `RuleKernel`, or as a symbolic expression or a rule code such as
-  `Wolfram(30)`, lower to gathers and lookup tables. A Python function of a local rule, `f(*neighbours, **kwargs)`, or
-  of a whole array, `f(values, **kwargs)` with `arrays=True`, is called on JAX arrays inside the loop, so it runs on the
-  device when JAX can trace it. A function that JAX cannot trace raises `BackendError` that names the NumPy and Numba
-  backends. This choice is an open question below.
+  the schedules `'checkerboard'` and `'colored'` of the solver.
+- Local rules given with `DynamicLaw(update_params={'rule': ...})` as `'table'`, `'totalistic'`, `'outer-totalistic'`,
+  or `'linear'`, which the engine reads through its private lookups of `RuleKernel`, or as a symbolic expression or a
+  rule code such as `Wolfram(30)`, lower to gathers and lookup tables. A Python function of a local rule,
+  `f(*neighbours, **kwargs)`, or of a whole array, `f(values, **kwargs)` with `arrays=True`, is called on JAX arrays
+  inside the loop, so it runs on the device when JAX can trace it. A function that JAX cannot trace raises
+  `BackendError` that names the NumPy and Numba backends. This choice is an open question below.
 - Draws use one key per step, split per site, so a seeded lattice run repeats on one device. It agrees with the Numba
   run in distribution only.
 
@@ -111,13 +112,13 @@ Sparse sums use `jax.ops.segment_sum`, a stable API, rather than `jax.experiment
 
 ### Symbolic agent laws
 
-- An `UpdateLaw` on the members of a group whose value holds draws lowers to draws per member: a categorical draw of
-  the next discrete state from its row of probabilities with `jax.random.categorical`, and Bernoulli, uniform, and
+- A `DynamicLaw` update on the members of a group whose value holds draws lowers to draws per member: a categorical draw
+  of the next discrete state from its row of probabilities with `jax.random.categorical`, and Bernoulli, uniform, and
   normal draws with the matching functions of `jax.random`. The laws read neighbour reductions through the parts above.
   A recipe such as `ChoiceInteraction` without a `schedule` sets these laws, so it runs on the device.
-- An `UpdateLaw` whose value is a Python rule, `rule(agent, system)` on a group or `rule(system)` on the whole system,
-  needs sequential orders and Python calls. It raises `BackendError`, whose message names symbolic update laws and a
-  recipe without `schedule`. Pairs of agents matched with `pairs` inside a rule fall under the same error.
+- A `DynamicLaw` update whose value is a Python rule, `rule(agent, system)` on a group or `rule(system)` on the whole
+  system, needs sequential orders and Python calls. It raises `BackendError`, whose message names symbolic update laws
+  and a recipe without `schedule`. Pairs of agents matched with `pairs` inside a rule fall under the same error.
 
 ### Observables on the device
 

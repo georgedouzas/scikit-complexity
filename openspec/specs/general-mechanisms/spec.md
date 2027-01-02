@@ -8,36 +8,28 @@ states they bind, by functions, and by named variants, so a system defines only 
 
 ### Requirement: Core classes name operations
 The core SHALL provide one general element or interaction per mathematical operation that systems use. Each SHALL take
-the roles it binds, the names of the states it reads and changes, the functions that define it, and its variant as a
-named argument. No core class, argument, or variant SHALL name a quantity of a field, such as a force, a position, a
-velocity, a mass, a price, an infection, an energy, or a harvest.
+the labels of the components it acts on, the names of the states it reads and changes, the functions that define it, and
+its variant as a named argument. No core class, argument, or variant SHALL name a quantity of a field, such as a force,
+a position, a velocity, a mass, a price, an infection, an energy, or a harvest.
 
 #### Scenario: Field terms are rejected
-- **WHEN** the field-term test checks the public names of `skcomplex.core.components`
+- **WHEN** the field-term test checks the public names of `skcomplex.components`
 - **THEN** none of them contains a field term
 
 #### Scenario: A force is a rate
 - **WHEN** a system adds a constant force `F` to a particle whose position `x` is a state of order 2 with mass `m`
-- **THEN** it uses an `Interaction` with `RateLaw(s.target.x.diff(s.t, 2), F / m)`, and the second derivative of `x`
-  is `F / m`
-
-### Requirement: Field cases are subclasses
-A field case of a general class SHALL be a subclass of it, even a pure renaming, that lives with its one system, in the
-`common` package of its field when several of its packages use it, or in `skcomplex.systems.general` when several
-fields use it. No field SHALL define the same case twice.
-
-#### Scenario: Lennard-Jones from the core
-- **WHEN** a physics system uses Lennard-Jones particles
-- **THEN** `LennardJonesInteraction` of `physics/common/particles` is an `Interaction` bound `within` a
-  `Neighborhood('radius')` with its pair potential, and its minimum lies at `2 ** (1 / 6)` times its length
+- **THEN** it uses an `Interaction` with `DynamicLaw(target=s.get_value('particle.x', order=2), rate=F / m)`, and the
+  second derivative of `x` is `F / m`
 
 ### Requirement: Divisors, Hurst indices, and summed Lagrangians
-A divisor SHALL be the name of a state or parameter of the moving member or an expression of them, and a gradient SHALL
-take one divisor per moving state. The Hurst index of a fractional noise SHALL be a number or a parameter. The equations of one coordinate from several `EulerLagrangeInteraction`s SHALL add,
-so that their Lagrangians sum.
+A divisor SHALL be the name of a state or constant of the moving member or an expression of them, and a gradient SHALL
+take one divisor per moving state. The Hurst index of a fractional noise SHALL be a number or a constant. The equations
+of one coordinate from several `EulerLagrangeInteraction`s of `shared.general.mechanics` SHALL add, so that their
+Lagrangians sum.
 
 #### Scenario: Divisors per state
-- **WHEN** a `GradientInteraction` joins two coordinates of one element by a spring, each divided by its own mass
+- **WHEN** a `GradientInteraction` of `shared.general.gradients` joins two coordinates of one element by a spring, each
+  divided by its own mass
 - **THEN** the momentum of the two coordinates stays constant
 
 #### Scenario: Summed Lagrangians
@@ -46,38 +38,39 @@ so that their Lagrangians sum.
 - **THEN** the angles follow the equations of motion of the sum of the three Lagrangians
 
 ### Requirement: Conservation and diffusion on fields
-A conservation law SHALL be an `Interaction` whose `RateLaw` changes a conserved state of a field by minus the
-`divergence` of a flux and a source, by a finite-volume numerical flux, or by the field's own divergence operator on
-spectral and finite-difference fields. Advection SHALL be such a law with the flux of a drift field times the state.
-Diffusion SHALL be a `RateLaw` with the rate `D laplacian(u)`. The core SHALL have no advection or diffusion class.
+A conservation law SHALL be an `Interaction` whose `DynamicLaw` changes a conserved state of a field at the `rate` of
+minus the `divergence` of a flux and a source, by a finite-volume numerical flux, or by the field's own divergence
+operator on spectral and finite-difference fields. Advection SHALL be such a law with the flux of a drift field times
+the state. Diffusion SHALL be a `DynamicLaw` with the `rate` `D laplacian(u)`. The core SHALL have no advection or
+diffusion class.
 
 #### Scenario: Conserved total
-- **WHEN** a state diffuses on a periodic field by a `RateLaw` with the rate `D laplacian(u)`
+- **WHEN** a state diffuses on a periodic field by a `DynamicLaw` with the `rate` `D laplacian(u)`
 - **THEN** its total stays constant and its profile matches the heat kernel
 
 ### Requirement: Coupled conservation laws
 The conservation laws of several states of one field, from any interactions, SHALL form one system whose numerical flux
-reads the wave speeds of all of them, and a flux SHALL read parameters and states that vary across the cells.
+reads the wave speeds of all of them, and a flux SHALL read constants and states that vary across the cells.
 
 #### Scenario: Coupled conservation laws
-- **WHEN** the depth and the discharge of shallow water are conserved by two interactions whose `RateLaw`s are minus
-  the `divergence` of their fluxes
+- **WHEN** the depth and the discharge of shallow water are conserved by two interactions whose `DynamicLaw`s have the
+  `rate` of minus the `divergence` of their fluxes
 - **THEN** the trajectory equals that of the two flux laws of one element, and the total depth stays constant
 
 #### Scenario: Advection by a drift field
-- **WHEN** an `Interaction` with the `RateLaw` of minus the `divergence` of the flux `a u` carries a state on a periodic
-  field
+- **WHEN** an `Interaction` with a `DynamicLaw` whose `rate` is minus the `divergence` of the flux `a u` carries a state
+  on a periodic field
 - **THEN** it gives the trajectory of the conservation law of the flux `a u`, and the total stays constant
 
 ### Requirement: Transfer flows and pairings
-A labelled `RateLaw` flow, such as `RateLaw({s.a: -1, s.b: +1}, f, label='adoption')`, SHALL report every symbolic leg
-as a flow under its name, under the element when the transfer moves a quantity within one element and under the
-interaction otherwise. Its agent form SHALL pair agents into disjoint pairs of neighbours, and SHALL pair with a
-fallback group in a step in which no target member lives.
+A labelled `DynamicLaw` flow, such as `DynamicLaw(target={a: -1, b: +1}, rate=f, label='adoption')` with `a` and `b`
+read by `get_value`, SHALL report every symbolic leg as a flow under its name, under the element when the transfer moves
+a quantity within one element and under the interaction otherwise. Its agent form SHALL pair agents into disjoint pairs
+of neighbours, and SHALL pair with a fallback group in a step in which no target member lives.
 
 #### Scenario: Named flows keep their reporters
-- **WHEN** the Bass diffusion system moves adopters by a labelled `RateLaw` flow within the market with
-  `label='adoption'`
+- **WHEN** a Bass diffusion system built from a market element moves adopters by a labelled `DynamicLaw` flow within
+  the market with `label='adoption'`
 - **THEN** the trajectory records the flow as `market.adoption`, as when the market declared the transfer itself
 
 #### Scenario: Disjoint neighbour pairs
@@ -92,7 +85,7 @@ fallback group in a step in which no target member lives.
 A value annotated `Annotated[int, Member(group)]` SHALL hold the id of a member of another agent group, given
 initially as its position among the group's initial members, and agent rules SHALL read that member with
 `agent.get_referenced(state)`. A leg end `'<reference>.<state>'` of an agent transfer SHALL move the state of the
-referenced member, and a variadic role entry naming a whole group SHALL bind its agents.
+referenced member, and a variadic label argument naming a whole group SHALL read its agents.
 
 #### Scenario: Payment mirrored at the banks
 - **WHEN** a customer whose reference state `bank` names a bank pays another customer with the legs `bank.deposits`
@@ -100,18 +93,19 @@ referenced member, and a variadic role entry naming a whole group SHALL bind its
 - **THEN** the deposits and reserves move from the payer's bank to the payee's bank by the same amount
 
 ### Requirement: Source sets and sign steps
-An `UpdateLaw` with a random draw SHALL move a state from a set of source values or from the values a condition on the
-value accepts. A step of a state of discrete time by the sign of a signal, within bounds, SHALL be an `UpdateLaw` whose
-value is `clip(x (1 + step sign(signal)), lower, upper)` or `clip(x + step sign(signal), lower, upper)`, and the
-core SHALL have no sign-step class.
+A `DynamicLaw` whose `update` draws at random SHALL move a state from a set of source values or from the values a
+condition on the value accepts, given as the `source` of its `update_params`. A step of a state of discrete time by
+the sign of a signal, within bounds, SHALL be a `DynamicLaw` whose `update` is
+`clip(x (1 + step sign(signal)), lower, upper)` or `clip(x + step sign(signal), lower, upper)`, and the core SHALL have
+no sign-step class.
 
 #### Scenario: Separation from any employer
 - **WHEN** a transition moves the employer of a worker to `-1` from the source `lambda value: value >= 0`
 - **THEN** every employed worker loses its job at the probability, whichever firm employs it
 
 #### Scenario: Price search by trial and error
-- **WHEN** a shop's price steps by the economics `PriceAdjustmentInteraction(signal=direction, step=adjustment,
-  lower=unit_cost)`
+- **WHEN** a shop's price steps by a `DynamicLaw` whose `update` is `clip(x (1 + adjustment sign(direction)),
+  unit_cost, upper)`
 - **THEN** the price moves by the relative step in the direction, never below the unit cost
 
 ### Requirement: Agent and symbolic lowering
@@ -120,8 +114,8 @@ agent and the system view, and to symbolic laws in its symbolic form, chosen by 
 
 #### Scenario: Choice reading history
 - **WHEN** an agent system's logit choice reads the payoffs the system recorded in earlier rounds
-- **THEN** it uses `ChoiceInteraction` of `skcomplex.systems.general.agents` with a utility of the agent and the system
-  view, which lowers to a core `UpdateLaw` with a rule
+- **THEN** it uses `ChoiceInteraction` of `shared.general.agents` with a utility of the agent and the system
+  view, which lowers to a core `DynamicLaw` whose `update` is the rule the members of its target run
 
 ### Requirement: Neighbour interactions carry member laws, degrees, delays, and cascades
 An `Interaction` with `among` and `along` SHALL take laws of the members at either end of an edge that run once per
@@ -226,11 +220,12 @@ A transfer between two partners SHALL be able to credit and debit both ends from
 - **THEN** the eater gains those calories and the provider's sales rise by one in the same step
 
 ### Requirement: Core names carry no field vocabulary
-Core classes, arguments, specs, and law utilities SHALL use the vocabulary of the operation, and a field's vocabulary SHALL
-appear only in thin subclasses in `skcomplex.systems`.
+Core classes, arguments, specs, and law utilities SHALL use the vocabulary of the operation, and a field's vocabulary
+SHALL appear only in thin subclasses in the gallery.
 
 #### Scenario: Sampling an objective
-- **WHEN** a user samples a function that is not an energy with an `ObjectiveLaw` run by `MetropolisSolver`
+- **WHEN** a user samples a function that is not an energy with the `objective` of a `StaticLaw` run by
+  `MetropolisSolver`
 - **THEN** moves are accepted from the change of the objective, with no `temperature` or `energy` argument in the core
 
 #### Scenario: Physics keeps its words
@@ -271,15 +266,17 @@ a law without a second density SHALL redistribute the first linearly.
 - **THEN** the first class decays as `exp(-t)` within 1e-6, and the total stays constant within 1e-12
 
 ### Requirement: Operator dynamics are named for their mathematics
-The core and the engine SHALL name linear operator dynamics on tensor products by the operation, with no quantum vocabulary
-in their class names, and physics SHALL keep its quantum vocabulary in `skcomplex.systems.physics.common.quantum`.
+The core and the engine SHALL name linear operator dynamics on tensor products by the operation, with no quantum
+vocabulary in their class names, and physics SHALL keep its quantum vocabulary in `shared.physics.quantum` of the
+gallery.
 
 #### Scenario: Quantum system
-- **WHEN** a user runs a catalog quantum system
+- **WHEN** a user runs a quantum system of the gallery
 - **THEN** it compiles with the operator compiler and gives the trajectory it gave before
 
 #### Scenario: Core names
-- **WHEN** the class names of `skcomplex.core.components`, `skcomplex.core.engine`, and `skcomplex.core.analysis` are searched for `Quantum`
+- **WHEN** the class names of `skcomplex.components`, `skcomplex.engine`, and `skcomplex.analysis` are searched for
+  `Quantum`
 - **THEN** none is found
 
 ### Requirement: The law namespace holds only what laws are written with
@@ -304,47 +301,50 @@ namespace alone, and the module that defines them SHALL be a module of that name
 - **THEN** the import succeeds, and no other public package of the core re-exports `uniform`
 
 ### Requirement: Transfers, groupings, and topology
-Labelled `RateLaw` flows and `JumpLaw` change maps SHALL move amounts between members, cells, sources, and sinks.
-An `Interaction` with `along=RandomPartition(k)` SHALL draw groups every step. The core `pairs` SHALL pair the members
-of agent groups inside the rules of a step. An `UpdateLaw` of a network change SHALL add, remove, and rewire nodes
-and edges. Movement, birth and death, matching, and feedback SHALL be realizations in `skcomplex.systems`.
+Labelled `DynamicLaw` flows and the changes of its jumps SHALL move amounts between members, cells, sources, and sinks.
+An `Interaction` with the space `space.get_cells('partition', size=k)` SHALL draw groups every step. The core `pairs`
+SHALL pair the members of agent groups inside the rules of a step. Jumps on the counts of edges and through the position
+`created` SHALL add, remove, and rewire nodes and edges. Movement, birth and death, matching, and feedback SHALL be
+realizations in the gallery.
 
 #### Scenario: Growth from outside a network
-- **WHEN** an `UpdateLaw('add-node', p)` adds nodes without a target, with values drawn from the generator
+- **WHEN** a jump that reads the position `created` fires with the `probability` `p` per step, sets the values of the
+  new node from draws in its `reset`, and adds edges from the new node to `j` with a weight of
+  `s.get_value('nodes.degree', at='j') / reduction(s.get_value('nodes.degree', at='j'))`
 - **THEN** one node joins per step with its edges, as in Barabási-Albert growth, and every new node takes its own draw
 
 #### Scenario: Galam groups
-- **WHEN** the Galam discussion system draws groups of three every step
-- **THEN** it uses an `Interaction` with `along=RandomPartition(3)`, and the majority of every group wins as before the
-  change
+- **WHEN** a Galam discussion system built from a group and an update law draws groups of three every step
+- **THEN** it uses an `Interaction` with the space `space.get_cells('partition', size=3)`, and the majority of every
+  group wins as before the change
 
 #### Scenario: Agent recipes leave the core
 - **WHEN** a user imports `MovementInteraction`, `BirthDeathInteraction`, or `MatchingInteraction` from
-  `skcomplex.core.components.interactions`
+  `skcomplex.components.interactions`
 - **THEN** the import fails with `ImportError`, since the project ships no alias for a moved class
 
 ### Requirement: Bilinear encounters, crossings, impulses, and sampling
-`BilinearLaw` SHALL give the gain and loss of encounters of densities over activity classes. An `EventLaw`
-SHALL reset states or end the run when a guard crosses zero, and periodic impulses SHALL be events of
-`periodic_guard(t, period, start, count)`. An `ObjectiveLaw` run by a sampling solver SHALL run Monte Carlo sweeps by
-moves accepted from the change of a symbolic objective. Objectives over blocks of sites SHALL be field interactions.
+`BilinearLaw` SHALL give the gain and loss of encounters of densities over activity classes. An event of a `DynamicLaw`
+SHALL reset states or end the run when its `when` crosses zero, and periodic impulses SHALL be events at
+`periodic_guard(t, period, start, count)`. A `StaticLaw` objective run by a sampling solver SHALL run Monte Carlo sweeps
+of moves accepted from its change. Objectives over blocks of sites SHALL be field interactions.
 
 #### Scenario: Integrate and fire
 - **WHEN** a state integrates a constant input and a crossing resets it at a threshold
 - **THEN** it fires with the closed-form period
 
 #### Scenario: Ising magnetization
-- **WHEN** `MetropolisSolver` samples the `ObjectiveLaw` of a square-lattice Ising energy well below the critical
-  temperature
+- **WHEN** `MetropolisSolver` samples the `StaticLaw` objective of a square-lattice Ising energy well below the
+  critical temperature
 - **THEN** the absolute magnetization exceeds 0.9
 
 #### Scenario: Periodic impulses by a guard
-- **WHEN** an `EventLaw` with the guard `periodic_guard(t, 2.0, 1.0, 3)` adds 1 to a state over a run to 10
+- **WHEN** an event whose `when` is `periodic_guard(t, 2.0, 1.0, 3)` adds 1 to a state over a run to 10
 - **THEN** it fires at 1, 3, and 5 only, an impulse at the initial time does not fire, and without a count it fires
   at every period to the end
 
 #### Scenario: Impulses at given times
-- **WHEN** an `EventLaw` has the guard `t - 2.5`
+- **WHEN** an event has the `when` `t - 2.5`
 - **THEN** it fires once at 2.5
 
 #### Scenario: Sampling takes no special scores
@@ -355,26 +355,26 @@ moves accepted from the change of a symbolic objective. Objectives over blocks o
 ### Requirement: Structural elements
 The core SHALL provide the structural element `Element`, whose `size` makes a group, whose `space` makes a field, and
 whose `values` declare an element without a class, and no element that only fixes the values of `Element`. A
-compartment, a density, a species, or a population SHALL be `NonnegativeElement` of `skcomplex.systems.general.elements`
+compartment, a density, a species, or a population SHALL be `NonnegativeElement` of `shared.general.elements`
 or a field subclass that keeps the state `x`. The engine SHALL read the values of elements, never these classes.
 
 #### Scenario: Elements of one state leave the core
-- **WHEN** a user imports `NonnegativeElement` or `PointElement` from `skcomplex.core.components.elements`
-- **THEN** the import fails with `ImportError`, and both import from `skcomplex.systems.general.elements`
+- **WHEN** a user imports `NonnegativeElement` or `PointElement` from `skcomplex.components.elements`
+- **THEN** the import fails with `ImportError`, and both import from `shared.general.elements` of the gallery
 
 #### Scenario: Former elements are gone
-- **WHEN** a user imports an element of one compartment or one density from `skcomplex.core.components.elements`
+- **WHEN** a user imports an element of one compartment or one density from `skcomplex.components.elements`
 - **THEN** the import fails with `ImportError`, since the project ships no alias for a removed class
 
 ### Requirement: Jumps and transitions
-An `Interaction` with a `JumpLaw` SHALL change states by signed amounts at a rate, with a probability per step, or
-after drawn waiting times, and SHALL then reset scalar or vector states. A reaction SHALL be a jump whose changes are
-its stoichiometric vector, realized in `skcomplex.systems.general.reactions`. An `UpdateLaw` with a random draw SHALL
-move a discrete state by a rate, a probability, a condition, or a matrix, after an optional residence time.
+The jumps of a `DynamicLaw` SHALL change states by signed amounts at a `frequency`, with a `probability` per step, or
+after drawn `waiting` times, and SHALL then reset scalar or vector states. A reaction SHALL be a jump whose `change` is
+its stoichiometric vector, realized in `shared.general.reactions` of the gallery. A random `update` SHALL move a
+discrete state by a rate, a probability, a condition, or a matrix, after an optional residence time.
 
 #### Scenario: Stoichiometric jumps
-- **WHEN** a `JumpLaw` adds `{S: -1, I: +1}` at the rate `beta S I` and another adds `{I: -1, R: +1}` at the
-  rate `gamma I`, with 100,000 units
+- **WHEN** a jump adds `{S: -1, I: +1}` at the frequency `beta S I` and another adds `{I: -1, R: +1}` at the
+  frequency `gamma I`, with 100,000 units
 - **THEN** the jump means follow the solution of the rate equations within 2 percent, and `S + I + R` stays constant
 
 #### Scenario: Epidemic threshold
@@ -382,31 +382,32 @@ move a discrete state by a rate, a probability, a condition, or a matrix, after 
 - **THEN** the active fraction dies out below it and stays positive above it
 
 ### Requirement: Rates, relaxation, and Lagrangians
-An `Interaction` with a `RateLaw` SHALL add a rate to the highest derivative of a state of any order, with an optional
-`NoiseLaw`, and a relaxation SHALL be one with the rate `(goal - x) / time`.
-`EulerLagrangeInteraction` SHALL give the equations of motion of a Lagrangian with dissipation and forcing.
+An `Interaction` with a `DynamicLaw` SHALL add its `rate` to the highest derivative of a state of any order, with an
+optional `noise`, and a relaxation SHALL be one with the `rate` `(goal - x) / time`. `EulerLagrangeInteraction` of
+`shared.general.mechanics` SHALL give the equations of motion of a Lagrangian with dissipation and forcing.
 
 #### Scenario: Ornstein-Uhlenbeck variance
-- **WHEN** an `Interaction` with the `RateLaw` of rate `-theta x` and the `NoiseLaw` of `sigma` runs long
+- **WHEN** an `Interaction` with a `DynamicLaw` of `rate` `-theta x` and `noise` `sigma` runs long
 - **THEN** the variance of its state is `sigma**2 / (2 theta)` within 5 percent
 
 #### Scenario: No relaxation class
-- **WHEN** a user lists `skcomplex.core.components.interactions`
+- **WHEN** a user lists `skcomplex.components.interactions`
 - **THEN** it holds no relaxation, diffusion, advection, impulse, sign-step, or reinforcement class
 
 ### Requirement: Maps and local rules
-An `UpdateLaw` SHALL set the next value of a state to a function of the namespace, or add it, updated synchronously,
-sequentially, or in random order, and reinforcement of option scores SHALL be one. With a `neighborhood` it SHALL
-update cells from their ordered neighbourhoods by a table, a totalistic rule, or a function.
+A `DynamicLaw` SHALL set the next value of a state to a function of the namespace through `update`, or add it through
+`increment`, updated synchronously, sequentially, or in random order by the schedule its solver takes, and
+reinforcement of option scores SHALL be one. With a `neighborhood` in its `update_params` it SHALL update cells from
+their ordered neighbourhoods by a table, a totalistic rule, or a function.
 
 #### Scenario: Logistic map
-- **WHEN** an `Interaction` with an `UpdateLaw` iterates `r x (1 - x)` at `r = 3.2`
+- **WHEN** an `Interaction` with a `DynamicLaw` whose `update` is `r x (1 - x)` iterates at `r = 3.2`
 - **THEN** the state settles on the closed-form 2-cycle
 
 ### Requirement: Coupling along structures
 An `Interaction` with `among` and `along` SHALL give every member a reduction, by sum, mean, maximum, minimum,
 normalized mean, or circular mean, over its neighbours, its group, a separate group, or the next member, of a function
-of both members, the edge, the parameters, and the time, weighted, lagged, and delayed, added to a rate or combined
+of both members, the edge, the constants, and the time, weighted, lagged, and delayed, added to a rate or combined
 into the next value.
 
 #### Scenario: Kuramoto synchronization
@@ -427,51 +428,47 @@ into the next value.
 - **THEN** every next value equals the direct mean of the members within the distance
 
 #### Scenario: Map reading parameters and time
-- **WHEN** the map form combines the member's state, a parameter, and the time with the mean of its neighbours
+- **WHEN** the map form combines the member's state, a constant, and the time with the mean of its neighbours
 - **THEN** every next value equals the direct evaluation of the combination
 
 ### Requirement: Agent rules run member by member
-An agent rule of an interaction SHALL be able to name the role whose members run it, so every member runs it in its own
-activation after the rules of its element and the member rules of the interactions listed before it. Movement,
-transfer, life cycle, transition, and map SHALL take the schedule `'member'` for this.
+An agent rule of an interaction SHALL be able to name the group whose members run it, so every member runs it in its own
+activation after the rules of its element and the member rules of the interactions listed before it. The solver SHALL
+take the schedule `'member'` for this, keyed by the label of the law of a movement, a transfer, a life cycle, a
+transition, or a map.
 
 #### Scenario: Walker infects the cell it reaches
 - **WHEN** a walker's movement, a cell transition from sick to healthy walkers, and a death transition after a residence
-  run under the schedule `'member'`
+  run under the schedule `'member'` that the solver takes for their labels
 - **THEN** a walker infected earlier in a step walks on and infects the cell it reaches in the same step, as one rule of
   the walker did
 
-### Requirement: Gradient interactions descend a potential
-`GradientInteraction` SHALL move states down the gradient of a potential, as a gradient flow on states of order 1, as
-Newtonian motion on states of order 2, and variationally and conserved on fields.
-
-#### Scenario: Gradient flow and Newtonian motion
-- **WHEN** one `GradientInteraction` with a harmonic potential acts on a state of order 1 and on a state of order 2
-- **THEN** the first decays exponentially and the second oscillates with the harmonic period
-
 ### Requirement: Relaxation runs cascades until the lattice is stable
-An `UpdateLaw` of the operator `relax` SHALL run its drive laws once per step, then its relaxing laws until the lattice
-is stable, recording every cascade as an event. Threshold toppling SHALL be a realization of its field.
+A `DynamicLaw` whose `update` uses the operator `relax` SHALL run its drive laws once per step, then its relaxing laws
+until the lattice is stable, recording every cascade as an event. Threshold toppling SHALL be a realization of its
+field.
 
 #### Scenario: Sandpile avalanches
-- **WHEN** grains drop on a 50 by 50 lattice with redistribution to four neighbours, through the physics
-  `TopplingInteraction` on `relax`
+- **WHEN** grains drop on a 50 by 50 lattice with redistribution to four neighbours, through the
+  `TopplingInteraction` of `shared.physics.avalanches` on `relax`
 - **THEN** the avalanche sizes follow a power law over two decades
 
 ### Requirement: Pair coupling within a cutoff
-With `within`, an `Interaction` SHALL give the same reduction for every pair within a cutoff, or take minus the gradient
-of a pair energy `ObjectiveLaw`. The zones of an agent flock SHALL be a realization of the field that uses them.
+With a `Neighborhood` as its space, an `Interaction` SHALL give the same reduction for every pair within a cutoff, or
+take minus the gradient of the pair energy `objective` of a `StaticLaw`. The zones of an agent flock SHALL be a
+realization of the field that uses them.
 
 #### Scenario: Pair coupling is the pair interaction
-- **WHEN** a user builds `Interaction('lj', among='gas', within=Neighborhood('radius', {'radius': 2.5}), laws=lambda s:
-  [ObjectiveLaw(V)])` with a pair energy `V`
+- **WHEN** a user builds `Interaction('lj', space=Neighborhood('radius', {'radius': 2.5}), laws=lambda s:
+  [StaticLaw(objective=V)])`, where the pair energy `V` reads
+  `s.get_value('gas.x', at='first')` and `at='second'`
 - **THEN** it adds minus the gradient of the energy to every member of every pair within the cutoff, and the LAMMPS
   solver lowers it to a pair style as before
 
 ### Requirement: Agent rules act within a cell
-Transitions SHALL also take the sequential and random-sequential schedules in the agent form, and SHALL let a member act
-on the members of its cell. Transfers SHALL let an actor draw partners of its cell, remove the eaten member, and move
-amounts into the site of a field at its cell.
+Transitions SHALL also run under the sequential and random-sequential schedules that the solver takes for their laws in
+the agent form, and SHALL let a member act on the members of its cell. Transfers SHALL let an actor draw partners of its
+cell, remove the eaten member, and move amounts into the site of a field at its cell.
 
 #### Scenario: Wolf eats a sheep of its cell
 - **WHEN** a transfer from sheep to wolves pairs every wolf with one random sheep of its cell and removes it

@@ -92,9 +92,9 @@ functions of time, and SHALL otherwise raise the named error that suggests numer
 - **WHEN** a user solves the pendulum with `sin θ`
 - **THEN** a named error says that no closed form was found, instead of returning unevaluated transforms
 
-### Requirement: Parameter signs reach the solver
-Parameters SHALL give the symbolic solver their sign from their domain or, for real domains, from their current value.
-A sign question that remains SHALL raise a named error that names the parameters and suggests declaring their domain.
+### Requirement: Constant signs reach the solver
+Constants SHALL give the symbolic solver their sign from their domain or, for real domains, from their current value.
+A sign question that remains SHALL raise a named error that names the constants and suggests declaring their domain.
 
 #### Scenario: Plain positive numbers
 - **WHEN** a user solves the small-angle pendulum with `g` and `l` given as plain positive numbers
@@ -143,45 +143,33 @@ method decided.
   conserved with its rate of change
 
 #### Scenario: Jacobi integral of a Lagrangian system
-- **WHEN** a user checks the Jacobi integral of a restricted three-body problem written with `EulerLagrangeInteraction`
+- **WHEN** a user checks the Jacobi integral of a restricted three-body problem written with
+  `EulerLagrangeInteraction` of `shared.general.mechanics`
 - **THEN** it is reported conserved from the Lie derivative along the vector field
 
 #### Scenario: Brackets without canonical pairs
 - **WHEN** a user asks for the Poisson brackets of a system with no `HamiltonianInteraction`
 - **THEN** `AnalysisError` is raised that names `HamiltonianInteraction`
 
-### Requirement: Symmetries are checked by the analysis
-`noether` of `skcomplex.systems.physics.common.mechanics` SHALL take a symmetry as its `generator`, a function that
-maps coordinates to their infinitesimal variations, with a `label` that names it in errors, given to the analysis rather than declared on the system, SHALL check it against the Hamiltonian of the
-system's `HamiltonianInteraction`s or the summed Lagrangian of its `EulerLagrangeInteraction`s, and SHALL return the
-Noether charge of the symmetry.
-
-#### Scenario: Rotation invariance
-- **WHEN** a user checks the rotation of the plane against the Kepler problem
-- **THEN** the analysis confirms invariance, and the Noether charge equals the angular momentum
-
-#### Scenario: Broken symmetry
-- **WHEN** a user checks a translation of the first coordinate against Hénon-Heiles
-- **THEN** the analysis reports no invariance and returns the first-order change of the Hamiltonian as the remainder
-
-### Requirement: Fixed points keep per-member interaction parameters
-The fixed-point analysis SHALL give every member of a group its own value of each parameter that an interaction bound
+### Requirement: Fixed points keep per-member interaction constants
+The fixed-point analysis SHALL give every member of a group its own value of each constant that an interaction bound
 to the group declares with one value per member, in the equations, the Jacobian, the fixed points, and the
-eigenvalues, as it does for the parameters of the group's element. It MUST NOT replace the values of the members by
+eigenvalues, as it does for the constants of the group's element. It MUST NOT replace the values of the members by
 that of the first member.
 
 #### Scenario: One species of generalized Lotka-Volterra
-- **WHEN** a user analyses `GeneralizedLotkaVolterraSystem` with one species, `b = [1.0]` and `a = [[-0.5]]`
+- **WHEN** a user analyses a generalized Lotka-Volterra system, built from a group of species and a rate law with
+  per-member growth rates `b` and interactions `a`, with one species, `b = [1.0]` and `a = [[-0.5]]`
 - **THEN** the Jacobian is `b + 2 a x`, the fixed points are 0 and 2, and the point 2 has the eigenvalue -1 and is
   classified as a stable node
 
 #### Scenario: Species with different growth rates
-- **WHEN** a user analyses `GeneralizedLotkaVolterraSystem` with `b = [1.0, 2.0]` and `a = [[-1, 0], [0, -1]]`
+- **WHEN** a user analyses the same generalized Lotka-Volterra system with `b = [1.0, 2.0]` and `a = [[-1, 0], [0, -1]]`
 - **THEN** the fixed points are `(0, 0)`, `(0, 2)`, `(1, 0)`, and `(1, 2)`, and at `(1, 2)` the eigenvalues are -1
   and -2, those of `diag(b + A x) + diag(x) A`, classified as a stable node
 
 #### Scenario: Interacting species with different growth rates
-- **WHEN** a user analyses the stability of `GeneralizedLotkaVolterraSystem` with `b = [1.0, 2.0]` and
+- **WHEN** a user analyses the stability of the same generalized Lotka-Volterra system with `b = [1.0, 2.0]` and
   `a = [[-1, -0.5], [-0.5, -1]]` at the point `(0, 2)`
 - **THEN** the eigenvalues are 0 and -2, those of `diag(b + A x) + diag(x) A`
 
@@ -191,33 +179,35 @@ the fixed-point analysis SHALL return every fixed point in one period, each with
 points that differ by whole periods once.
 
 #### Scenario: Both branches of the Adler equation
-- **WHEN** a user analyses `AdlerEquationSystem(detuning=0.5, epsilon=1.0)` without `points`
+- **WHEN** a user analyses an Adler equation system, built from an angle element and the rate law
+  `detuning + epsilon sin(theta)`, with `detuning=0.5` and `epsilon=1.0` without `points`
 - **THEN** the fixed points are `-arcsin(Δω/ε)`, classified as an unstable node, and `π + arcsin(Δω/ε)`, equal to
   `7π/6` at these values, classified as a stable node
 
 #### Scenario: Substituted parameters
-- **WHEN** a user analyses the same system with its parameters substituted before solving
+- **WHEN** a user analyses the same system with its constants substituted before solving
 - **THEN** the fixed points are `-π/6` and `7π/6`, with the same classifications
 
 #### Scenario: Outside the locking range
-- **WHEN** a user analyses `AdlerEquationSystem(detuning=2.0, epsilon=1.0)` without `points`
+- **WHEN** a user analyses the same system with `detuning=2.0` and `epsilon=1.0` without `points`
 - **THEN** no fixed point is returned
 
 ### Requirement: Found fixed points are real
-The fixed points that the analysis finds SHALL be real at the parameter values: a root whose value has an imaginary
+The fixed points that the analysis finds SHALL be real at the constant values: a root whose value has an imaginary
 part above a relative tolerance of 1e-9 SHALL be dropped, and a real root written with complex numbers SHALL be kept.
 Points given by the user MUST be analysed as given.
 
 #### Scenario: Cusp outside the bistable region
-- **WHEN** a user analyses `CuspFormSystem(beta1=0.5)` without `points`
+- **WHEN** a user analyses a system of one element whose rate law is `beta1 + beta2 x - x^3`, with `beta1=0.5` and
+  `beta2=1.0`, without `points`
 - **THEN** one fixed point is returned, classified as a stable node
 
 #### Scenario: Purely imaginary roots
-- **WHEN** a user analyses `CuspFormSystem(beta1=0.0, beta2=-1.0)` without `points`
+- **WHEN** a user analyses the same system with `beta1=0.0` and `beta2=-1.0` without `points`
 - **THEN** the one fixed point 0 is returned, classified as a stable node
 
 #### Scenario: Three real roots in the irreducible case
-- **WHEN** a user analyses `CuspFormSystem(beta1=0.1, beta2=1.0)` without `points`
+- **WHEN** a user analyses the same system with `beta1=0.1` and `beta2=1.0` without `points`
 - **THEN** three fixed points are returned, classified as a stable node, an unstable node, and a stable node
 
 ### Requirement: Fixed points include neighbour sums
@@ -227,13 +217,14 @@ reduction without an explicit symbolic form, or over neighbours that move, SHALL
 the analysis MUST NOT treat an unexpanded reduction as a constant.
 
 #### Scenario: Tipping cascade near a fold
-- **WHEN** a user analyses `TippingCascadeNetworkSystem` on the path of four elements with `c = [1.2, 0, 0, 0]` and
+- **WHEN** a user analyses a tipping cascade network, built from a group on the path of four elements and a fold
+  rate law with the shifts `c` and the coupling `d` to the sum over the neighbours, with `c = [1.2, 0, 0, 0]` and
   `d = 0.17` at the point `x = [1.199, -0.633, -0.967, -0.997]`
 - **THEN** the Jacobian is `diag(1 - 3 x_i^2) + d A`, symmetric, its largest eigenvalue is about -0.175, and the point
   is classified as a stable node
 
 #### Scenario: Fixed points of a network without points
-- **WHEN** a user analyses `TippingCascadeNetworkSystem` without `points`
+- **WHEN** a user analyses the same tipping cascade network without `points`
 - **THEN** fixed points are returned, each with a zero rate in every node's equation, and no `TypeError` is raised
 
 #### Scenario: Neighbour maximum

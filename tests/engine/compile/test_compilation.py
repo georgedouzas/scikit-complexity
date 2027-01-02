@@ -1,0 +1,74 @@
+"""Test the `_compilation` module of `skcomplex.engine.compile`."""
+
+from skcomplex.components.laws import StaticLaw
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.systems import Element, Interaction, System
+
+from ...conftest import _horizon
+
+
+class BalanceInteraction(Interaction):
+    """Two conditions on two quantities, `x + y = 3` and `x - y = 1`."""
+
+    def __init__(self, label: str, *, target: str = 'pair') -> None:
+        super().__init__(label)
+        self.target = target
+
+    def _prepare(self, context=None):
+        """Set the two conditions as the laws."""
+        super()._prepare(context)
+        x, y = context.get_value(f'{self.target}.x'), context.get_value(f'{self.target}.y')
+        self.laws_ = [StaticLaw(constraint=x + y == 3, over=x), StaticLaw(constraint=x - y == 1, over=y)]
+
+
+def test_a_system_of_constraints_alone_is_static():
+    """Test that a system whose laws are all constraints is solved once, as a static system."""
+    system = System(
+        components=[Element('pair', states={'x': 0.0, 'y': 0.0}), BalanceInteraction('balance')],
+    ).prepare()
+    trajectory = system.simulate(horizon=1.0)
+    assert system.form_ == 'static solution'
+    assert trajectory.times.tolist() == [0.0]
+    assert [float(trajectory.get_values(name)[0]) for name in ('pair.x', 'pair.y')] == [2.0, 1.0]
+
+
+def test_points_placed_in_a_space_with_no_laws_record_one_frame():
+    """Test that a system with no laws is static, so it records its one frame for any `until` and `dt`."""
+    square = ContinuousSpace(extent=(10.0, 10.0))
+    disks = Element('disks', states={'x': [[1.0, 2.0], [3.0, 4.0]]}, constants={'n_members': 2}, space=square)
+    system = System(components=[disks], space=square).prepare()
+    trajectory = system.simulate(horizon=_horizon(1, 0.01))
+    assert system.form_ == 'static solution'
+    assert trajectory.times.tolist() == [0.0]
+    assert trajectory.get_values('disks.x').tolist() == [[[1.0, 2.0], [3.0, 4.0]]]
+
+
+class RoutingInteraction(Interaction):
+    """The largest total flow over two roads of capacities 3 and 4, as a linear program."""
+
+    def __init__(self, label: str, *, routes: str = 'flows') -> None:
+        super().__init__(label)
+        self.routes = routes
+
+    def _prepare(self, context=None):
+        """Set the objective and the bounds of both flows as the laws."""
+        super()._prepare(context)
+        direct, detour = context.get_value(f'{self.routes}.direct'), context.get_value(f'{self.routes}.detour')
+        self.laws_ = [
+            StaticLaw(objective=-(direct + detour), over=[direct, detour]),
+            StaticLaw(constraint=direct <= 3, over=direct),
+            StaticLaw(constraint=detour <= 4, over=detour),
+            StaticLaw(constraint=direct >= 0, over=direct),
+            StaticLaw(constraint=detour >= 0, over=detour),
+        ]
+
+
+def test_a_linear_program_alone_is_static():
+    """Test that a system whose laws form a linear program alone is solved once, as a static system."""
+    system = System(
+        components=[Element('flows', states={'direct': 0.0, 'detour': 0.0}), RoutingInteraction('routing')],
+    ).prepare()
+    trajectory = system.simulate(horizon=1.0)
+    assert system.form_ == 'static solution'
+    assert trajectory.times.tolist() == [0.0]
+    assert float(trajectory.get_values('flows.objective_0')[0]) == -7.0

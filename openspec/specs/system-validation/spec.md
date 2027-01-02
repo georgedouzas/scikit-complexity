@@ -13,7 +13,7 @@ declare what it supports. The declarations SHALL cover:
 - time kinds;
 - space kinds;
 - state domains;
-- role arities and bindings;
+- the label arguments of interactions and the kinds they accept;
 - law kinds;
 - fixed or variable groups.
 
@@ -36,7 +36,7 @@ A test SHALL fail when a registered primitive, solver, or backend has no declara
 - a severity.
 
 It SHALL check:
-- structure: labels, paths, bound roles, and arity;
+- structure: labels, paths, and the components that label arguments name;
 - components with the space;
 - laws with the time;
 - laws with state domains;
@@ -46,7 +46,7 @@ It SHALL check:
 - the availability of optional backends.
 
 #### Scenario: Several errors at once
-- **WHEN** a system has an unbound role, a rate law under discrete time, and a vector state without a space
+- **WHEN** a system has a path to an unknown element, a rate law under discrete time, and a vector state without a space
 - **THEN** the report holds three errors, each with its own path and code
 
 #### Scenario: Law with the wrong time
@@ -94,8 +94,9 @@ elements and interactions, generated from the declarations at build time and nev
 - **THEN** the next documentation build lists the solver as valid for that law kind
 
 #### Scenario: Interactions in the table
-- **WHEN** an interaction of the core declares what a role needs
-- **THEN** the next documentation build lists its roles, the element kinds and states each needs, and the laws it returns
+- **WHEN** an interaction of the core declares what a label argument needs
+- **THEN** the next documentation build lists its label arguments, the element kinds and states each needs, and the laws
+  it returns
 
 ### Requirement: Solvers and backends declare the noise structures they support
 The declarations SHALL include the noise structures diagonal, shared, and correlated, and every solver and backend that
@@ -142,37 +143,39 @@ never skip a space whose check fails.
 - **THEN** the report holds an error with the code `space-invalid` that names the boundary and lists the supported ones
 
 #### Scenario: Invalid space among other errors
-- **WHEN** a system has an invalid lattice and an unbound role
+- **WHEN** a system has an invalid lattice and a path to an unknown element
 - **THEN** the report holds both errors, and compiling the system raises the validation error instead of an error from
   inside the compiler
 
-### Requirement: Interactions declare what their roles need
-Every role of an interaction of the core SHALL declare the element kinds it accepts and the states it reads, and a state may
-be named by a constructor argument. Interactions SHALL expose this through `get_requirements()`, and elements SHALL expose the
-states they carry through `get_states()`.
+### Requirement: Interactions declare what their label arguments need
+Every label argument of an interaction of the core SHALL declare the element kinds it accepts and the states it reads,
+and a state may be named by a constructor argument. Interactions SHALL expose this through `get_requirements()`, and
+elements SHALL expose the states they carry through `get_states()`.
 
 #### Scenario: Reading requirements
 - **WHEN** a user calls `get_requirements()` on an interaction that reads a state named by its `state` argument
-- **THEN** the result names the role, the accepted element kinds, and that state
+- **THEN** the result names the label argument, the accepted element kinds, and that state
 
 #### Scenario: Every core interaction declares
-- **WHEN** the test suite reads the interactions of `skcomplex.core.components.interactions`
-- **THEN** every role of each declares its requirements
+- **WHEN** the test suite reads the interactions of `skcomplex.components.interactions`
+- **THEN** every label argument of each declares its requirements
 
-### Requirement: A role filled by an unsuitable element is reported
-Validation SHALL report a role whose element is of a kind the role does not accept, or lacks a state the role reads, as the
-issue `role-element`, with its path, the state or the kind, and a fix, among the other problems of the same report.
+### Requirement: A label argument that names an unsuitable element is reported
+Validation SHALL report a label argument whose element is of a kind the argument does not accept, or lacks a state the
+laws read through it, as the issue `role-element`, with its path, the state or the kind, and a fix, among the other
+problems of the same report.
 
 #### Scenario: Missing state
-- **WHEN** a system binds an interaction whose laws read `s.target.n` to an element without `n`, declared or not
-- **THEN** the report names the interaction, the role, and `n`, and no `AttributeError` reaches the user
+- **WHEN** an interaction whose laws read `s.get_value(f'{self.target}.n')` names an element without `n`, declared or
+  not
+- **THEN** the report names the interaction, the label argument, and `n`, and no `AttributeError` reaches the user
 
 #### Scenario: Other errors are kept
-- **WHEN** a law of an interaction raises an error that is not a missing attribute of a role
+- **WHEN** a law of an interaction raises an error that is not a missing value of an element it names
 - **THEN** that error reaches the user unchanged
 
 #### Scenario: Prebuilt systems stay valid
-- **WHEN** every system of the catalog is validated
+- **WHEN** every system that the gallery scripts define is validated
 - **THEN** none reports `role-element`
 
 ### Requirement: A value outside its domain is reported as outside it
@@ -204,17 +207,18 @@ message SHALL describe an accepted spec in words and SHALL NOT print the name of
 
 #### Scenario: An unknown mode of a map interaction
 
-- **WHEN** an `Interaction` whose `UpdateLaw` on a neighbourhood has `rule='add'` is prepared
-- **THEN** the `ValidationError` names `'add'` and the accepted names `'table'`, `'totalistic'`, `'outer-totalistic'`, and `'linear'`, and its text holds no `BaseSpec`
+- **WHEN** an `Interaction` whose `DynamicLaw` has a neighbourhood and `rule='add'` in its `update_params` is prepared
+- **THEN** the `ValidationError` names `'add'` and the accepted names `'table'`, `'totalistic'`, `'outer-totalistic'`,
+  and `'linear'`, and its text holds no `BaseSpec`
 
 ### Requirement: The order of a law is checked against its state in every system
 
-A rate law or a noise law that gives a derivative of an order other than the order of its state SHALL raise a
+A law whose `rate` or `noise` gives a derivative of an order other than the order of its state SHALL raise a
 `ValidationError` when the system is compiled, whatever the orders of the other states of the system.
 
 #### Scenario: A second-order law on a first-order state, alone
 
-- **WHEN** a system whose only state has order 1 holds `RateLaw(x, -x, order=2)` and is simulated
+- **WHEN** a system whose only state has order 1 holds `DynamicLaw(target=x.diff(t, 2), rate=-x)` and is simulated
 - **THEN** a `ValidationError` says that the law gives the derivative of order 2 but the state has order 1
 
 ### Requirement: The ends of a transfer print by their fields
@@ -266,3 +270,19 @@ Every public error class SHALL be raised somewhere in the library. A class that 
 
 - **WHEN** a user imports `ArgumentError` from `skcomplex.errors`
 - **THEN** the import fails, and the ridesharing system reports a value of the wrong kind with a `ValidationError`
+
+### Requirement: The fix of a role-element issue names the element and the value
+The fix of a `role-element` issue for a value that the element a path names lacks SHALL name that element and the
+missing value, with an example element that keeps the values of the element and adds the missing one. The fix of a
+`role-element` issue for a wrong kind of element SHALL name the kinds the label argument accepts and no example
+element.
+
+#### Scenario: Missing value
+- **WHEN** an interaction whose laws read `s.get_value(f'{self.target}.S')` takes `target='tank'`, and the system
+  holds `Element('tank', constants={'level': 1.0})`
+- **THEN** the fix of the issue names `tank` and `S`, and its example is
+  `Element('tank', states={'S': 0.0}, constants={'level': 1.0})`
+
+#### Scenario: Same fix from both reports
+- **WHEN** the missing value is found by the census of the laws and when it is found by the declared requirements
+- **THEN** both issues carry the same fix

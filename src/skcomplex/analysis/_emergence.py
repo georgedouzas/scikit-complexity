@@ -1,0 +1,549 @@
+"""Measure emergence across scales."""
+
+# Author: Georgios Douzas <gdouzas@icloud.com>
+# License: MIT
+
+import itertools
+import math
+import warnings
+from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import dataclass
+from functools import partial
+
+import numpy as np
+import numpy.typing as npt
+from scipy import stats
+
+from .._tags import AnalysisTags, Tags, carry_tags
+from ..engine.runtime import TrajectoryResult
+from ..errors import AnalysisError, UnobservedStatesWarning
+from ..types import AnyArray, Array, IntArray
+from ._base import _check_choice, _get_kind_params, _read_series, _validate_source
+from ._information import _knn_chain, _log_determinant, _row_codes
+from ._markov import _stationary_distribution
+from .types import DataSource, Partition
+
+MATRIX_DIMENSIONS = 2
+KINDS: dict[str, dict[str, object]] = {
+    'effective-information': {},
+    'causal': {'partition': None, 'weighting': 'uniform', 'method': 'greedy'},
+    'criteria': {'partition': None, 'lag': 1, 'method': 'plugin', 'n_neighbors': 3, 'base': 2.0},
+    'closure': {'partition': None, 'history': 1, 'base': 2.0},
+}
+MATRIX_KINDS = ('effective-information', 'causal')
+WEIGHTINGS = ('uniform', 'stationary')
+SEARCHES = ('greedy', 'exhaustive')
+ESTIMATORS = ('plugin', 'gaussian', 'knn')
+MAX_EXHAUSTIVE_STATES = 10
+TOLERANCE = 1e-12
+
+
+@dataclass(frozen=True)
+class EmergenceResult:
+    """A result of `emergence`, how much a coarse scale adds over a fine scale.
+
+    It holds what the kind measures: the effective information of a matrix of moves with its determinism and degeneracy,
+    the best grouping of states with its gain, the criteria of Rosas et al., or the gap of a closed coarse view. Four
+    states that each go to themselves carry 2 bits. It asks whether a flock, a brain region, or an economy acts as more
+    than its parts.
+
+    Read more in the user guide, under Analyse.
+
+    Args:
+        labels:
+            The label of every micro series, for `'criteria'` and `'closure'`.
+
+        information:
+            The effective information in bits of the micro matrix, for `'effective-information'` and `'causal'`.
+
+        determinism:
+            `log2 n` minus the mean entropy of the rows of the micro matrix, high when every state has one successor,
+            for `'effective-information'` and `'causal'`.
+
+        degeneracy:
+            `log2 n` minus the entropy of the mean row of the micro matrix, high when many states share a successor,
+            for `'effective-information'` and `'causal'`.
+
+        states:
+            The states with observed transitions, the rows the effective information uses, for
+            `'effective-information'` and `'causal'`.
+
+        partition:
+            The macro label of every micro state, for `'causal'`.
+
+        macro_matrix:
+            The macro transition matrix of the partition, every row summing to one, for `'causal'`.
+
+        macro_information:
+            The effective information of the macro matrix, for `'causal'`.
+
+        gain:
+            The macro minus the micro effective information in bits, for `'causal'`.
+
+        psi:
+            `I(V_t ; V_t') - Σ_j I(X_t^j ; V_t')`, positive when the macro feature predicts its own future beyond what
+            every micro variable does, a sufficient condition for causal emergence, for `'criteria'`.
+
+        delta:
+            `max_j [I(V_t ; X_t'^j) - Σ_i I(X_t^i ; X_t'^j)]`, positive when the macro feature predicts a micro
+            variable beyond the micro variables, a sufficient condition for downward causation, for `'criteria'`.
+
+        gamma:
+            `max_j I(V_t ; X_t'^j)`, zero for a causally decoupled feature when `psi` is positive, for `'criteria'`.
+
+        macro_uncertainty:
+            `H(V_t | V_past)`, the entropy of the macro future given the macro past, for `'closure'`.
+
+        micro_uncertainty:
+            `H(V_t | X_past)`, the entropy of the macro future given the micro past, for `'closure'`.
+
+        gap:
+            The information the micro past adds about the macro future, zero for a closed coarse-graining, for
+            `'closure'`.
+
+    See Also:
+        emergence: Returns this result.
+
+    Examples:
+        >>> import numpy as np
+        >>> from skcomplex.analysis import emergence
+        >>> emergence(np.eye(4), kind='effective-information').information
+        2.0
+    """
+
+    labels: list[str] | None = None
+    information: float | None = None
+    determinism: float | None = None
+    degeneracy: float | None = None
+    states: npt.NDArray[np.int64] | None = None
+    partition: IntArray | None = None
+    macro_matrix: Array | None = None
+    macro_information: float | None = None
+    gain: float | None = None
+    psi: float | None = None
+    delta: float | None = None
+    gamma: float | None = None
+    macro_uncertainty: float | None = None
+    micro_uncertainty: float | None = None
+    gap: float | None = None
+
+
+@carry_tags(
+    Tags(
+        'analysis',
+        analysis_tags=AnalysisTags('series', kinds={'effective-information': 'path', 'causal': 'path'}),
+        extras=frozenset({'analysis'}),
+    ),
+)
+def emergence(
+    source: DataSource,
+    *,
+    kind: str = 'causal',
+    kind_params: Mapping[str, object] | None = None,
+    variables: Sequence[str] | None = None,
+) -> EmergenceResult:
+    """Return how much a coarse scale adds over a fine scale, of one kind.
+
+    It reads a matrix of the chances of moving between fine states, or series of fine variables, and asks whether
+    grouping the states into coarse ones predicts better, such as the 2 bits of four states that each stay put. It asks
+    whether a flock, a brain region, or an economy acts as more than its parts.
+
+    Read more in the user guide, under Analyse.
+
+    Args:
+        source:
+            A transition matrix or transition counts for `'effective-information'` and `'causal'`, and the trajectory or
+            an array of micro series for `'criteria'` and `'closure'`.
+
+        kind:
+            `'effective-information'` gives `H(mean row) - mean H(row)` of a matrix of moves, split into determinism and
+            degeneracy, normalising a matrix of counts by row. `'causal'` gives the gain of the coarse matrix of a given
+            or searched grouping over the fine one, weighting the states of a group evenly (Hoel et al. 2013) or by how
+            often they are visited (Klein and Hoel 2020), with a greedy search or an exhaustive one up to 10 states.
+            `'criteria'` gives the criteria Psi, Delta, and Gamma of Rosas et al. (2020) for the coarse feature that
+            `partition` gives, `lag` steps ahead. `'closure'` gives how much better the fine past predicts the coarse
+            future than the coarse past does, 0 for a closed view.
+
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `partition` is
+            the macro label of every integer micro state, numbered 0, 1, and so on, or a function from an array of
+            micro states, or from the micro series with one column per variable, to their macro labels, and `None` for
+            `'causal'` searches a partition of the matrix. `weighting` is `'uniform'` or `'stationary'`, the weight of
+            the micro states within a block. `method` is the search, `'greedy'` or `'exhaustive'`, for `'causal'`, and
+            the estimate of the information for `'criteria'`: `'plugin'` for the frequencies of symbols, `'gaussian'`
+            for the closed form of a fitted Gaussian, or `'knn'` for nearest-neighbour conditional mutual informations
+            of `n_neighbors` neighbours. `lag` is the number of steps between the present and the future of the
+            criteria, `history` the number of past steps the closure conditions on, and `base` the base of the
+            logarithm, 2 for bits.
+
+        variables:
+            The micro variables of a trajectory to read, or `None` for every scalar series.
+
+    Returns:
+        result:
+            The measures of the kind.
+
+    Raises:
+        AnalysisError:
+            A choice is unknown, a setting the kind does not read is given, a setting is out of range, the macro
+            feature is missing, the matrix is not square or has no observed transition, the partition is not valid, or
+            the exhaustive search gets more than 10 states.
+
+    Warns:
+        UnobservedStatesWarning:
+            Some rows of the micro matrix hold no transition, and the warning names their states.
+
+    See Also:
+        information: Measures shared information between series.
+        markov: Fits a chain of moves between states.
+
+    Examples:
+        >>> import numpy as np
+        >>> from skcomplex.analysis import emergence
+        >>> emergence(np.eye(4), kind='effective-information').information
+        2.0
+    """
+    _validate_source(emergence, source)
+    params = _get_kind_params('emergence', kind, kind_params, KINDS)
+    if kind == 'causal':
+        _check_choice('emergence', 'weighting', params['weighting'], WEIGHTINGS)
+        _check_choice('emergence', 'method', params['method'], SEARCHES)
+    if kind == 'criteria':
+        _check_choice('emergence', 'method', params['method'], ESTIMATORS)
+    if kind in {'criteria', 'closure'} and params['partition'] is None:
+        error_msg = (
+            f'emergence of kind {kind!r} needs the macro feature. Pass the macro label of every micro state, or a '
+            "function of the micro series, as kind_params={'partition': ...}."
+        )
+        raise AnalysisError(error_msg)
+    counts = {name: params[name] for name in ('lag', 'history', 'n_neighbors') if name in params}
+    if any(value < 1 for value in counts.values()) or params.get('base', 2.0) <= 0:
+        error_msg = (
+            f'emergence has the settings {params!r}. Use a lag, a history, and neighbours of 1 or more and a positive '
+            'base.'
+        )
+        raise AnalysisError(error_msg)
+    if kind not in MATRIX_KINDS:
+        series = _read_series(source, variables)
+        macro = _macro_series(series.values, params['partition'])
+        if kind == 'criteria':
+            return _criteria(
+                series.values,
+                series.labels,
+                macro,
+                lag=params['lag'],
+                estimator=params['method'],
+                k=params['n_neighbors'],
+                base=params['base'],
+            )
+        return _closure(series.values, series.labels, macro, params['history'], params['base'])
+    if isinstance(source, TrajectoryResult):
+        error_msg = (
+            f'emergence of kind {kind!r} reads a transition matrix. Pass the matrix or the transition counts as an '
+            'array.'
+        )
+        raise AnalysisError(error_msg)
+    matrix = _square(np.asarray(source))
+    if kind == 'effective-information':
+        information, determinism, degeneracy, states = _effective_information(matrix)
+        return EmergenceResult(
+            information=information,
+            determinism=determinism,
+            degeneracy=degeneracy,
+            states=states,
+        )
+    return _causal(matrix, params['partition'], params['weighting'], params['method'])
+
+
+def _causal(micro: Array, partition: Partition | None, weighting: str, search: str) -> EmergenceResult:
+    """Find or take the partition, and compare micro and macro effective information."""
+    weights = _weights(micro, weighting)
+    if partition is not None:
+        labels = _blocks_of(partition, micro.shape[0])
+    else:
+        labels = _greedy(micro, weights) if search == 'greedy' else _exhaustive(micro, weights)
+    macro_matrix = _coarse_matrix(micro, labels, weights)
+    micro_information, determinism, degeneracy, states = _effective_information(micro)
+    with warnings.catch_warnings():
+        warnings.simplefilter('ignore', UnobservedStatesWarning)
+        macro_information = _effective_information(macro_matrix)[0]
+    return EmergenceResult(
+        information=micro_information,
+        determinism=determinism,
+        degeneracy=degeneracy,
+        states=states,
+        partition=labels,
+        macro_matrix=macro_matrix,
+        macro_information=macro_information,
+        gain=macro_information - micro_information,
+    )
+
+
+def _criteria(
+    x: AnyArray,
+    labels: list[str],
+    v: npt.NDArray[np.generic],
+    *,
+    lag: int,
+    estimator: str,
+    k: int,
+    base: float,
+) -> EmergenceResult:
+    """Compute the criteria Ψ, Δ, and Γ of the macro feature."""
+    present_x, future_x, present_v, future_v = x[:-lag], x[lag:], v[:-lag], v[lag:]
+    information = partial(_estimated_information, estimator=estimator, k=k)
+    variables = range(x.shape[1])
+    psi = information(present_v, future_v) - sum(information(present_x[:, [j]], future_v) for j in variables)
+    gains = [information(present_v, future_x[:, [j]]) for j in variables]
+    delta = max(gains[j] - sum(information(present_x[:, [i]], future_x[:, [j]]) for i in variables) for j in variables)
+    scale = math.log(base)
+    return EmergenceResult(
+        labels=labels,
+        psi=psi / scale,
+        delta=delta / scale,
+        gamma=max(gains) / scale,
+    )
+
+
+def _closure(
+    x: AnyArray,
+    labels: list[str],
+    v: npt.NDArray[np.generic],
+    history: int,
+    base: float,
+) -> EmergenceResult:
+    """Compute the entropies of the macro future given the macro and the micro past."""
+    future = v[history:]
+    scale = math.log(base)
+    macro_uncertainty = _conditional_entropy(future, _lagged(v, history)) / scale
+    micro_uncertainty = _conditional_entropy(future, _lagged(x, history)) / scale
+    return EmergenceResult(
+        labels=labels,
+        macro_uncertainty=macro_uncertainty,
+        micro_uncertainty=micro_uncertainty,
+        gap=macro_uncertainty - micro_uncertainty,
+    )
+
+
+def _read_columns(data: npt.ArrayLike) -> AnyArray:
+    """Return data as one row per sample and one column per variable.
+
+    A series is a single column.
+
+    Args:
+        data:
+            A series, or one row per sample with the variables along the remaining axes.
+
+    Returns:
+        columns:
+            The data as a two-dimensional array.
+    """
+    array = np.asarray(data)
+    return array.reshape(-1, 1) if array.ndim == 1 else array.reshape(array.shape[0], -1)
+
+
+def _labels_of(partition: Partition, states: npt.NDArray[np.int64]) -> IntArray:
+    """Return the macro label of every micro state.
+
+    It comes from a label array or a function of an array of states.
+    """
+    if callable(partition):
+        return np.asarray(partition(states), dtype=np.int64).reshape(states.shape)
+    labels = np.asarray(partition, dtype=np.int64)
+    if labels.ndim != 1:
+        error_msg = f'A partition holds one label per state, not an array of shape {labels.shape}.'
+        raise AnalysisError(error_msg)
+    if states.size and int(states.max()) >= labels.size:
+        error_msg = f'The partition has {labels.size} labels but the states reach {int(states.max())}.'
+        raise AnalysisError(error_msg)
+    return labels[states]
+
+
+def _blocks_of(partition: Partition, n_states: int) -> IntArray:
+    """Return the label of every state of a matrix.
+
+    The labels are checked to number the blocks from 0.
+    """
+    if not callable(partition) and np.size(partition) != n_states:
+        error_msg = f'A partition of {n_states} states holds one label per state, not {np.size(partition)}.'
+        raise AnalysisError(error_msg)
+    labels = _labels_of(partition, np.arange(n_states))
+    if labels.min() < 0:
+        error_msg = f'The labels of a partition are 0, 1, and so on, but got {int(labels.min())}.'
+        raise AnalysisError(error_msg)
+    n_blocks = int(labels.max()) + 1
+    empty = np.setdiff1d(np.arange(n_blocks), labels)
+    if empty.size:
+        error_msg = f'The partition uses no state for label {int(empty[0])}. Number the blocks 0, 1, and so on.'
+        raise AnalysisError(error_msg)
+    return labels
+
+
+def _square(matrix: npt.ArrayLike) -> Array:
+    """Return a square matrix of nonnegative floats."""
+    array = np.asarray(matrix, dtype=float)
+    if array.ndim != MATRIX_DIMENSIONS or array.shape[0] != array.shape[1]:
+        error_msg = f'A transition matrix is square, not of shape {array.shape}.'
+        raise AnalysisError(error_msg)
+    return array
+
+
+def _weights(matrix: Array, weighting: str) -> Array:
+    """Return the weight of every micro state within its block, uniform or stationary."""
+    if weighting == 'uniform':
+        return np.ones(matrix.shape[0])
+    totals = matrix.sum(axis=1, keepdims=True)
+    rows = np.divide(matrix, totals, out=np.eye(matrix.shape[0]), where=totals > 0)
+    return _stationary_distribution(rows)
+
+
+def _coarse_matrix(matrix: Array, labels: IntArray, weights: Array) -> Array:
+    """Return the macro transition matrix of a partition.
+
+    The weighted micro rows are summed within every block.
+    """
+    n_blocks = int(labels.max()) + 1
+    membership = np.eye(n_blocks)[labels]
+    flows = membership.T @ (weights[:, None] * matrix) @ membership
+    totals = flows.sum(axis=1, keepdims=True)
+    return np.divide(flows, totals, out=np.zeros_like(flows), where=totals > 0)
+
+
+def _canonical(labels: npt.ArrayLike) -> IntArray:
+    """Return labels renumbered 0, 1, and so on in the order of their first state."""
+    _, first, inverse = np.unique(np.asarray(labels), return_index=True, return_inverse=True)
+    return np.argsort(np.argsort(first))[inverse].astype(np.int64)
+
+
+def _effective_information(matrix: Array) -> tuple[float, float, float, npt.NDArray[np.int64]]:
+    """Return the effective information, determinism, degeneracy, and observed states.
+
+    They are those of a matrix.
+    """
+    totals = matrix.sum(axis=1)
+    observed = np.flatnonzero(totals > 0)
+    if observed.size == 0:
+        error_msg = 'The transition matrix has no observed transition, so it has no effective information.'
+        raise AnalysisError(error_msg)
+    if observed.size < matrix.shape[0]:
+        dropped = np.setdiff1d(np.arange(matrix.shape[0]), observed).tolist()
+        warnings.warn(
+            f'The states {dropped} have no observed transitions and are left out of the effective information.',
+            UnobservedStatesWarning,
+            stacklevel=2,
+        )
+    rows = matrix[observed] / totals[observed, None]
+    noise = float(np.mean(stats.entropy(rows, base=2, axis=1)))
+    spread = float(stats.entropy(rows.mean(axis=0), base=2))
+    size = float(np.log2(observed.size))
+    return spread - noise, size - noise, size - spread, observed
+
+
+def _macro_information(matrix: Array, labels: IntArray, weights: Array) -> float:
+    """Return the effective information of the macro matrix of a partition.
+
+    Unobserved blocks raise no warning.
+    """
+    macro = _coarse_matrix(matrix, labels, weights)
+    with warnings.catch_warnings():
+        warnings.simplefilter('ignore', UnobservedStatesWarning)
+        return _effective_information(macro)[0]
+
+
+def _greedy(matrix: Array, weights: Array) -> IntArray:
+    """Return the partition reached by greedy merges of blocks.
+
+    The pair of blocks with the largest gain is merged until no merge gains.
+    """
+    labels = np.arange(matrix.shape[0], dtype=np.int64)
+    best = _macro_information(matrix, labels, weights)
+    while int(labels.max()) > 0:
+        merges = [
+            _canonical(np.where(labels == second, first, labels))
+            for first, second in itertools.combinations(range(int(labels.max()) + 1), 2)
+        ]
+        scores = [_macro_information(matrix, merged, weights) for merged in merges]
+        index = int(np.argmax(scores))
+        if scores[index] <= best + TOLERANCE:
+            break
+        labels, best = merges[index], scores[index]
+    return labels
+
+
+def _set_partitions(n_states: int) -> Iterator[IntArray]:
+    """Yield every partition of the states as restricted growth labels."""
+    labels = np.zeros(n_states, dtype=np.int64)
+
+    def extend(position: int, blocks: int) -> Iterator[IntArray]:
+        if position == n_states:
+            yield labels.copy()
+            return
+        for label in range(blocks + 1):
+            labels[position] = label
+            yield from extend(position + 1, max(blocks, label + 1))
+
+    if n_states:
+        yield from extend(1, 1)
+
+
+def _exhaustive(matrix: Array, weights: Array) -> IntArray:
+    """Return the partition with the largest macro effective information.
+
+    Of equal ones, the finest is returned.
+    """
+    if matrix.shape[0] > MAX_EXHAUSTIVE_STATES:
+        error_msg = (
+            f'The exhaustive search covers at most {MAX_EXHAUSTIVE_STATES} states, not {matrix.shape[0]}. '
+            "Use search='greedy'."
+        )
+        raise AnalysisError(error_msg)
+    best, best_score = np.arange(matrix.shape[0], dtype=np.int64), -np.inf
+    for labels in _set_partitions(matrix.shape[0]):
+        score = _macro_information(matrix, labels, weights)
+        blocks = int(labels.max())
+        if score > best_score + TOLERANCE or (score > best_score - TOLERANCE and blocks > int(best.max())):
+            best, best_score = labels, max(score, best_score)
+    return best
+
+
+def _macro_series(micro: npt.NDArray[np.generic], partition: Partition) -> npt.NDArray[np.generic]:
+    """Return the macro series of a micro series under a partition.
+
+    The partition is given as labels or as a function.
+    """
+    if callable(partition):
+        return _read_columns(partition(micro))
+    return _read_columns(np.asarray(partition)[np.asarray(micro).ravel().astype(np.int64)])
+
+
+def _lagged(columns: npt.NDArray[np.generic], history: int) -> npt.NDArray[np.generic]:
+    """Return the `history` rows before every time from `history` on, side by side."""
+    size = columns.shape[0]
+    return np.column_stack([columns[history - step : size - step] for step in range(1, history + 1)])
+
+
+def _conditional_entropy(target: npt.NDArray[np.generic], given: npt.NDArray[np.generic]) -> float:
+    """Return the plug-in entropy of the target given other columns in nats."""
+    return _plugin_entropy(np.column_stack([target, given])) - _plugin_entropy(
+        given,
+    )
+
+
+def _plugin_entropy(columns: AnyArray) -> float:
+    """Return the plug-in entropy of the rows of discrete columns in nats."""
+    return float(stats.entropy(np.bincount(_row_codes(columns))))
+
+
+def _estimated_information(first: AnyArray, second: AnyArray, estimator: str, k: int) -> float:
+    """Return the mutual information of two groups of columns in nats.
+
+    It uses plug-in, Gaussian, or kNN estimates.
+    """
+    if estimator == 'plugin':
+        joint = np.column_stack([_row_codes(first), _row_codes(second)])
+        return _plugin_entropy(first) + _plugin_entropy(second) - _plugin_entropy(joint)
+    x, y = np.asarray(first, dtype=float), np.asarray(second, dtype=float)
+    if estimator == 'gaussian':
+        joint_value = _log_determinant(np.column_stack([x, y]))
+        return (_log_determinant(x) + _log_determinant(y) - joint_value) / 2
+    return sum(_knn_chain(x[:, index], y, k, x[:, :index], owner='emergence') for index in range(x.shape[1]))

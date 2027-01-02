@@ -11,11 +11,15 @@ can pull together, the coupling kills the oscillations instead of synchronizing 
 # keeps them uncoupled for 5 time units and then sets the coupling to `K = 3`. The default blueprint shows the real
 # parts `x_j` of all oscillators as time series.
 
+import math
+
 import matplotlib.pyplot as plt
 import numpy as np
 
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.physics.synchronization import OscillatorDeathSystem
+from shared.checks import check_system, expect_error
+from shared.physics.amplitude_death import OscillatorDeathSystem
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
 
 SYSTEM = 'oscillator_death'
 
@@ -60,3 +64,45 @@ ax.set_ylabel('mean amplitude')
 ax.set_title('Oscillator death above the critical width 1, K = 3')
 ax.legend()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, the oscillations die above the critical width of the
+# Lorentzian and quartic frequency densities and persist below it, and an unknown density is refused.
+
+
+def _horizon(until, dt):
+    """Return the frame times from 0 to `until` every `dt`, the last one `until` itself."""
+    return np.minimum(np.arange(math.ceil(until / dt - 1e-9) + 1) * float(dt), until)
+
+
+def _decay_rate(times, values, start):
+    """Return the slope of the logarithm of positive values after a start time."""
+    selected = times >= start
+    return np.polyfit(times[selected], np.log(values[selected]), 1)[0]
+
+
+check_system(OscillatorDeathSystem(n_oscillators=50, K=3.0, width=1.5, random_state=0))
+dying = OscillatorDeathSystem(n_oscillators=100, K=3.0, width=1.5, random_state=0).prepare().simulate(_horizon(20, 0.5))
+amplitude = np.asarray(dying.get_values('amplitude'))
+assert amplitude[-1] < 1e-3
+assert math.isclose(_decay_rate(np.asarray(dying.times), amplitude, start=8.0), 1 - 1.5, rel_tol=0.1)
+living = (
+    OscillatorDeathSystem(n_oscillators=100, K=3.0, width=0.5, random_state=0).prepare().simulate(_horizon(20, 0.5))
+)
+assert living.get_values('amplitude')[-1] > 0.3
+critical = (1 + math.sqrt(2 * 2.0 - 1)) / math.sqrt(2)
+for factor, dead in ((1.2, True), (0.8, False)):
+    quartic = OscillatorDeathSystem(
+        n_oscillators=100,
+        K=2.0,
+        width=factor * critical,
+        distribution='quartic',
+        random_state=0,
+    ).prepare()
+    final = quartic.simulate(horizon=_horizon(40, 0.5)).get_values('amplitude')[-1]
+    assert final < 1e-3 if dead else final > 0.3
+with expect_error(ValidationError, 'lorentzian'):
+    OscillatorDeathSystem(n_oscillators=10, distribution='gaussian').prepare()

@@ -1,0 +1,64 @@
+"""Test the `_metropolis` module of `skcomplex.engine.solvers`."""
+
+import numpy as np
+import pytest
+
+from skcomplex.components.laws import StaticLaw
+from skcomplex.components.laws.utils import neighbors, where
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.solvers import MetropolisSolver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import Element, Interaction, System
+
+from .test_solver import Well
+
+
+@pytest.mark.slow
+def test_metropolis_samples_the_boltzmann_weight_of_a_well():
+    """Test that the states of a well `(x - 2)^2` at temperature 0.5 have mean 2 and variance 0.25."""
+    solver = MetropolisSolver(temperature=0.5, step=0.5)
+    system = System(
+        components=[Element('ball', states={'x': 2.0}), Well('well')],
+        solver=solver,
+        random_state=0,
+    )
+    positions = system.prepare().simulate(horizon=np.arange(20001.0)).get_values('ball.x')
+    assert np.mean(positions) == pytest.approx(2.0, abs=0.05)
+    assert np.var(positions) == pytest.approx(0.25, abs=0.03)
+
+
+@pytest.mark.parametrize('setting', ['temperature', 'step'])
+def test_metropolis_rejects_a_setting_that_is_not_positive(setting):
+    """Test that a temperature or a step of zero raises an error naming it."""
+    solver = MetropolisSolver(**{setting: 0.0})
+    system = System(components=[Element('ball', constants={'x': 0.0}), Well('well')], solver=solver)
+    with pytest.raises(ValidationError, match=f'{setting} of MetropolisSolver must be positive'):
+        system.prepare().simulate(horizon=1.0)
+
+
+def _potts(s):
+    """Return the objective of a Potts color, minus its like neighbours over the temperature."""
+    color = s.get_value('sites.color')
+    return [
+        StaticLaw(
+            objective=-neighbors(where(s.get_value('sites.other').color == color, 1, 0)) / s.get_value('sites.T'),
+            over=color,
+        ),
+    ]
+
+
+def test_metropolis_moves_the_members_of_a_group_by_their_moves():
+    """Test that random values drawn from three colors by the heat bath order a cold lattice and keep the colors."""
+    colors = np.random.default_rng(1).integers(0, 3, 144).astype(float)
+    sites = Element('sites', states={'color': colors}, constants={'T': 0.1}, space=LatticeSpace((12, 12)))
+    solver = MetropolisSolver(
+        moves={'sites.color': 'random-value'},
+        rule='heat-bath',
+        values={'sites.color': (0, 1, 2)},
+    )
+    potts = Interaction('potts', laws=_potts)
+    system = System(components=[sites, potts], solver=solver, random_state=0).prepare()
+    values = system.simulate(horizon=50).get_values('sites.color')
+    assert type(system.solver_).__name__ == '_MemberMetropolisSolver'
+    assert set(np.unique(values)) <= {0.0, 1.0, 2.0}
+    assert np.bincount(values[-1].astype(int)).max() > 0.6 * values[-1].size

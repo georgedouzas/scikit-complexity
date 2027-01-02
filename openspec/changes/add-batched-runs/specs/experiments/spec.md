@@ -63,7 +63,7 @@ batches, one batch per task of the executor.
 - **THEN** it returns 50 runs and raises no role error
 
 #### Scenario: Scenarios with schedules batch
-- **WHEN** two scenarios, one of which halves a parameter at time 50, run 20 replicates each with `vectorized=True`
+- **WHEN** two scenarios, one of which halves a constant at time 50, run 20 replicates each with `vectorized=True`
 - **THEN** the result equals the result with `vectorized=False`
 
 ### Requirement: Batched experiments are benchmarked against runs one by one

@@ -66,7 +66,7 @@ SHALL never be passive agents.
 - **THEN** the stalls are agents that the shoppers' rules read and change
 
 ### Requirement: Agent names avoid the names Mesa reads
-The states and parameters of agents SHALL NOT take the names of the agent view or of the attributes Mesa reads from
+The states and constants of agents SHALL NOT take the names of the agent view or of the attributes Mesa reads from
 agents, and compiling a system SHALL report any that do.
 
 #### Scenario: Reserved names
@@ -89,35 +89,37 @@ length is the number of agents alive at that frame, with their agent ids.
 - **WHEN** a user asks the trajectory of a wealth system for the agent variable `wealth` at frame 5
 - **THEN** it returns one value per agent alive at frame 5 with the matching agent ids
 
-### Requirement: Rules read their owner's parameters and roles
+### Requirement: Rules read their owner's constants and groups
 A rule SHALL receive a system view scoped to the interaction or agent group that owns it, from which it reads the
-owner's parameters by name and the agents of a group by role or by relative path, so the rule works unchanged when its
-system is nested in another, and an agent view SHALL report its group's label as well as its path.
+owner's constants by name and the agents of a group by the label argument that names it or by relative path, so the rule
+works unchanged when its system is nested in another, and an agent view SHALL report its group's label as well as its
+path.
 
 #### Scenario: Parameter of a nested interaction
-- **WHEN** an interaction with the parameter `threshold` sits in the subsystem `farm` and its rule reads
-  `system.parameter('threshold')`
-- **THEN** the rule gets the value of `farm/herding.threshold`, also after a live update of that parameter
+- **WHEN** an interaction with the constant `threshold` sits in the subsystem `farm` and its rule reads
+  `system.get_constant('threshold')`
+- **THEN** the rule gets the value of `farm/herding.threshold`, also after a live update of that constant
 
-#### Scenario: Group by role
-- **WHEN** an interaction binds its role `pasture` to the group `farm/patches` and its rule reads
-  `system.agents('pasture')`
+#### Scenario: Group by label argument
+- **WHEN** an interaction takes the label argument `pasture` set to the group `farm/patches` and its rule reads
+  `system.get_agents('pasture')`
 - **THEN** the rule gets the agents of `farm/patches`
 
 #### Scenario: Unknown name
-- **WHEN** a rule reads `system.agents('meadow')` and no role, relative group, or absolute group has that name
-- **THEN** a named simulation error is raised that lists the owner's roles and the available groups
+- **WHEN** a rule reads `system.get_agents('meadow')` and no label argument, relative group, or absolute group has that
+  name
+- **THEN** a named simulation error is raised that lists the owner's label arguments and the available groups
 
 #### Scenario: Group label
 - **WHEN** a rule reads `group_label` of an agent of the group `farm/cows`
 - **THEN** it gets `cows`, and `group` still gives `farm/cows`
 
-### Requirement: Agent interactions bind several groups
-An interaction whose laws are agent rules SHALL bind roles to any number of agent groups, whatever their sizes.
+### Requirement: Agent interactions read several groups
+An interaction whose laws are agent rules SHALL read any number of agent groups, whatever their sizes.
 
 #### Scenario: Two agent groups
-- **WHEN** an interaction binds the roles `women` and `premises` to two agent groups of 42 and 43 agents
-- **THEN** the system compiles to the agent-based form and the rule reads both groups through their roles
+- **WHEN** an interaction takes the label arguments `women` and `premises` set to two agent groups of 42 and 43 agents
+- **THEN** the system compiles to the agent-based form and the rule reads both groups through those arguments
 
 ### Requirement: Rules read the space geometry
 The system view SHALL report the extent of the agent space per axis and whether it wraps, and an agent view SHALL return
@@ -176,8 +178,8 @@ keep it in snapshots, count it in compositions, and record it in observable hist
 - **WHEN** an analysis that needs numbers reads an object state
 - **THEN** it raises an error naming the state and saying it holds objects
 
-### Requirement: Rules set a parameter per member of one agent
-The system view SHALL set the value of one agent of a parameter per member during a run, given the agent, as it reads
+### Requirement: Rules set a constant per member of one agent
+The system view SHALL set the value of one agent of a constant per member during a run, given the agent, as it reads
 that value given the agent, and the trajectory SHALL record the changed value. Setting a value per member for an agent
 created during the run SHALL raise a named simulation error.
 
@@ -186,5 +188,5 @@ created during the run SHALL raise a named simulation error.
 - **THEN** the forager reads its vision as 4 from the next step, and the other foragers keep theirs
 
 #### Scenario: Agent created during the run
-- **WHEN** a rule sets a parameter per member of an agent created during the run
+- **WHEN** a rule sets a constant per member of an agent created during the run
 - **THEN** a `SimulationError` states that the agent has no entry among the starting members of its group

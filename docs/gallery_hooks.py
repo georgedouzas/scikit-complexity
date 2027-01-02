@@ -6,7 +6,6 @@ The check runs after the gallery is generated.
 import ast
 import contextlib
 import functools
-import inspect
 import io
 import logging
 import os
@@ -23,28 +22,26 @@ from types import ModuleType
 import numpy as np
 from gallery_tools import (
     build_from_environment,
-    check_coverage,
     find_examples,
     gallery_jobs,
     is_worker,
-    library_systems,
     run_stale,
+    shared_modules,
     stale_scripts,
-    system_references,
 )
 from mkdocs.config.defaults import MkDocsConfig
 from mkdocs.exceptions import PluginError
 from mkdocs.plugins import event_priority
-from mkdocs.structure.files import Files
 from mkdocs.structure.pages import Page
 from mkdocs_gallery import glr_path_static
 
-from skcomplex.core.base import BaseConfig
-from skcomplex.core.components.base import BaseComponent
+from skcomplex.base import BaseConfig
+from skcomplex.components.base import BaseComponent
 
 LOGGER = logging.getLogger('mkdocs.plugins.skcomplex_gallery')
+DOCS = Path(str(files('gallery_tools'))).parent
+EXAMPLES = DOCS / 'examples'
 GALLERY_PAGES = 'generated/gallery/'
-SYSTEMS_NAVIGATION = 'systems/SUMMARY.md'
 USER_GUIDE = 'overview/user_guide/'
 FAMILIES = 'components/'
 SHOW_EXPRESSION = '_show_expression'
@@ -80,10 +77,21 @@ def _without_empty_sections(nav: list[object]) -> list[object]:
 
 
 @functools.cache
-def _systems_of_examples() -> dict[str, str]:
-    """Return the system of every example, by the name of its script."""
-    docs = Path(str(files('gallery_tools'))).parent
-    return {example.path.stem: example.system for example in find_examples(docs / 'examples')}
+def _scripts_of_examples() -> dict[str, Path]:
+    """Return the script of every example, by its name."""
+    return {example.path.stem: example.path for example in find_examples(EXAMPLES)}
+
+
+def _write_shared_code(script: Path, repository: str) -> str:
+    """Return the section that links the source of every module of `shared` a script imports, or nothing."""
+    modules = shared_modules(script, EXAMPLES)
+    if not modules:
+        return ''
+    links = '\n'.join(
+        f'- [`{name}`]({repository}/blob/main/{source.relative_to(DOCS.parent).as_posix()})'
+        for name, source in modules.items()
+    )
+    return f'## Shared code\n\nThe script imports these modules of the gallery package `shared`:\n\n{links}\n\n'
 
 
 def _show_expression(value: object) -> None:
@@ -169,10 +177,10 @@ def _with_executed_code(markdown: str, page: str) -> str:
     return PYTHON_BLOCK.sub(executed, markdown)
 
 
-def on_page_markdown(markdown: str, page: Page, **kwargs: object) -> str:
+def on_page_markdown(markdown: str, page: Page, config: MkDocsConfig, **kwargs: object) -> str:
     """Run the blocks of a guide or a component page, or tidy a gallery page.
 
-    For an example page, it also describes the system.
+    For an example page, it also links the source of the modules of the gallery package `shared` the script imports.
 
     Args:
         markdown:
@@ -181,45 +189,23 @@ def on_page_markdown(markdown: str, page: Page, **kwargs: object) -> str:
         page:
             The page.
 
+        config:
+            The configuration of the site, with the URL of the repository.
+
         **kwargs:
             The other arguments of the event.
 
     Returns:
         markdown:
-            The Markdown without the empty subsections, with the description and references of the system of an example.
+            The Markdown without the empty subsections, with the links to the shared code of an example.
     """
     if page.file.src_uri.startswith((USER_GUIDE, FAMILIES)):
         return _with_executed_code(markdown, page.file.src_uri)
-    system = _systems_of_examples().get(Path(page.file.src_uri).stem)
-    if system is None or not page.file.src_uri.startswith(GALLERY_PAGES):
+    script = _scripts_of_examples().get(Path(page.file.src_uri).stem)
+    if script is None or not page.file.src_uri.startswith(GALLERY_PAGES):
         return EMPTY_SUBSECTION.sub('', markdown)
-    system_class = library_systems()[system]
-    description = (inspect.getdoc(system_class) or '').split('\n', maxsplit=1)[0]
-    references = '\n'.join(f'- {reference}' for reference in system_references(system_class))
     head, marker, tail = markdown.partition(RUNNING_TIME)
-    return f'{head}## About the system\n\n{description}\n\n## References\n\n{references}\n\n{marker}{tail}'
-
-
-@event_priority(-200)
-def on_files(files: Files, **kwargs: object) -> Files:
-    """Remove the navigation file of the systems.
-
-    The build thus does not publish it as a page. The low priority runs this after `literate-nav`, which reads the file
-    at priority -100.
-
-    Args:
-        files:
-            The files of the documentation.
-
-        **kwargs:
-            The other arguments of the event.
-
-    Returns:
-        files:
-            The files without the navigation file of the systems.
-    """
-    files.remove(files.src_uris[SYSTEMS_NAVIGATION])
-    return files
+    return f'{head}{_write_shared_code(script, str(config.repo_url).rstrip("/"))}{marker}{tail}'
 
 
 @event_priority(-100)
@@ -265,8 +251,8 @@ def on_pre_build(config: MkDocsConfig, **kwargs: object) -> None:
 
     Raises:
         PluginError:
-            A run example failed or has no screenshot, or an example is an orphan, or, in a strict build, a registered
-            system has no example or, when every example runs, an example has no screenshot.
+            A run example failed or has no screenshot, or, in a strict build that runs every example, an example has no
+            screenshot.
     """
     config['nav'] = _without_empty_sections(config['nav'])
     build = build_from_environment(Path(str(files('gallery_tools'))).parent)
@@ -282,12 +268,9 @@ def on_pre_build(config: MkDocsConfig, **kwargs: object) -> None:
         names = ', '.join(example.path.stem for example in failing)
         error_msg = f'These gallery examples ran but have no screenshot as their thumbnail: {names}.'
         raise PluginError(error_msg)
-    coverage = check_coverage(build.examples)
-    if coverage.orphans:
-        error_msg = f'These gallery examples name no registered system or are misplaced: {", ".join(coverage.orphans)}.'
-        raise PluginError(error_msg)
-    problems = coverage.problems([example.path.stem for example in waiting] if build.run_all else [])
-    if problems and config.get('strict'):
-        raise PluginError(' '.join(problems))
-    for problem in problems:
-        LOGGER.warning(problem)
+    if not build.run_all or not waiting:
+        return
+    problem = f'These gallery examples have no screenshot: {", ".join(example.path.stem for example in waiting)}.'
+    if config.get('strict'):
+        raise PluginError(problem)
+    LOGGER.warning(problem)

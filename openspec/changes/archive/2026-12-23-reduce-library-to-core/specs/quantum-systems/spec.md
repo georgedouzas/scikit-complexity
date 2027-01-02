@@ -1,0 +1,69 @@
+## REMOVED Requirements
+
+### Requirement: Quantum subsystems have Hilbert spaces
+**Reason**: The quantum subsystems, `QuantumCompiler`, and the measures are code of
+`skcomplex.systems.physics.common.quantum`, which moves to the gallery.
+
+**Migration**: Import them from the gallery module `shared.physics.quantum`, and install the `physics-quantum` extra.
+
+### Requirement: Operators are built from local operators with symbolic coefficients
+**Reason**: The quantum subsystems, `QuantumCompiler`, and the measures are code of
+`skcomplex.systems.physics.common.quantum`, which moves to the gallery.
+
+**Migration**: Import them from the gallery module `shared.physics.quantum`, and install the `physics-quantum` extra.
+
+### Requirement: Hamiltonians and dissipators are laws
+**Reason**: `GeneratorLaw` and `DissipatorLaw` move to `skcomplex.core.components.laws`, and `OperatorCompiler` compiles
+them. The requirement "The library holds the laws of the operator form" of `simulation` holds this one.
+
+**Migration**: Import the laws from `skcomplex.core.components.laws`.
+
+### Requirement: Quantum systems compile to a quantum form
+**Reason**: The quantum subsystems, `QuantumCompiler`, and the measures are code of
+`skcomplex.systems.physics.common.quantum`, which moves to the gallery.
+
+**Migration**: Import them from the gallery module `shared.physics.quantum`, and install the `physics-quantum` extra.
+
+### Requirement: Quantum runs use the simulation interface
+**Reason**: The quantum form and its solvers are code of `skcomplex.systems.physics.common.quantum`, which moves to the
+gallery, and `QuantumHeisenbergSystem` becomes a gallery script.
+
+**Migration**: Import the quantum components from `shared.physics.quantum`. The gallery script
+`docs/examples/physics/statistical_mechanics/plot_quantum_heisenberg.py` defines the Heisenberg chain and asserts its
+checks.
+
+### Requirement: Unitary evolution follows the Schrödinger equation
+**Reason**: The solver moves to `skcomplex.core.engine.solvers`. The requirement "The library solves the operator form"
+of `simulation` holds it.
+
+**Migration**: Import the solver from `skcomplex.core.engine.solvers`, and install the `physics-quantum` extra.
+
+### Requirement: Open systems follow the Lindblad master equation
+**Reason**: The solver moves to `skcomplex.core.engine.solvers`. The requirement "The library solves the operator form"
+of `simulation` holds it.
+
+**Migration**: Import the solver from `skcomplex.core.engine.solvers`, and install the `physics-quantum` extra.
+
+### Requirement: Quantum trajectories sample the master equation
+**Reason**: The solver moves to `skcomplex.core.engine.solvers`. The requirement "The library solves the operator form"
+of `simulation` holds it.
+
+**Migration**: Import the solver from `skcomplex.core.engine.solvers`, and install the `physics-quantum` extra.
+
+### Requirement: Expectation values are observables
+**Reason**: The quantum subsystems, `QuantumCompiler`, and the measures are code of
+`skcomplex.systems.physics.common.quantum`, which moves to the gallery.
+
+**Migration**: Import them from the gallery module `shared.physics.quantum`, and install the `physics-quantum` extra.
+
+### Requirement: Exact diagonalisation gives spectra and ground states
+**Reason**: The quantum subsystems, `QuantumCompiler`, and the measures are code of
+`skcomplex.systems.physics.common.quantum`, which moves to the gallery.
+
+**Migration**: Import them from the gallery module `shared.physics.quantum`, and install the `physics-quantum` extra.
+
+### Requirement: Quantum runs stream to Rerun
+**Reason**: The quantum subsystems, `QuantumCompiler`, and the measures are code of
+`skcomplex.systems.physics.common.quantum`, which moves to the gallery.
+
+**Migration**: Import them from the gallery module `shared.physics.quantum`, and install the `physics-quantum` extra.

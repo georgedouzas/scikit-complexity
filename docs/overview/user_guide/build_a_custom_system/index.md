@@ -1,18 +1,15 @@
 # Build a custom system
 
-This tutorial builds one model three ways: from the components of the core, as a subclass of a shared recipe, and as a
-system class with model parameters. The model is the predator and prey cycle of the snowshoe hare and the Canada lynx,
-and every later tutorial of the guide starts from it.
+The predator and prey cycle of the snowshoe hare and the Canada lynx is built below in three ways: from the components
+of the core, from a table of reactions, and as a system class with params. Every later tutorial of the guide starts
+from it.
 
 ## The data
 
 The Hudson's Bay Company bought the pelts of hares and lynx from trappers for two centuries, and the counts rise and
 fall in cycles of about ten years. Hewitt (1921, *The Conservation of the Wild Life of Canada*) analysed these records.
-The counts below are the pelts of 1900 to 1920, in thousands, as distributed with the case study of Carpenter (2018,
-*Predator-Prey Population Dynamics: the Lotka-Volterra model in Stan*) in the file
-`knitr/lotka-volterra/hudson-bay-lynx-hare.csv` of the Stan example models. That file cites the lecture notes of
-Howard (2009) at Texas A&M University, which trace the numbers through the notes of Mahaffy (Math 636,
-San Diego State University) to Purves, Sadava, Orians, and Heller, *Life: The Science of Biology*.
+The counts below are the pelts of 1900 to 1920, in thousands, from the case study of Carpenter (2018,
+*Predator-Prey Population Dynamics: the Lotka-Volterra model in Stan*).
 
 ```python
 import numpy as np
@@ -33,57 +30,58 @@ The hares peak in 1903 and the lynx a year later, in 1904. The predators follow 
 
 ## The model
 
-Lotka and Volterra wrote the cycle as two equations. Hares `H` are born at the rate `alpha H` and are hunted at the
-rate `beta H L`. Lynx `L` gain at the rate `delta H L` from the hares they eat and die at the rate `gamma L`:
+Lotka and Volterra wrote the cycle as two equations. Hares $H$ are born at the rate $\alpha H$ and are hunted at the
+rate $\beta H L$. Lynx $L$ gain at the rate $\delta H L$ from the hares they eat and die at the rate $\gamma L$.
 
-```text
-dH/dt = alpha H - beta H L
-dL/dt = delta H L - gamma L
-```
+$$\frac{dH}{dt} = \alpha H - \beta H L, \qquad \frac{dL}{dt} = \delta H L - \gamma L$$
 
-Carpenter estimated `alpha = 0.55`, `beta = 0.028`, `gamma = 0.80`, and `delta = 0.024` per year, the means of the
+Carpenter estimated $\alpha = 0.55$, $\beta = 0.028$, $\gamma = 0.80$, and $\delta = 0.024$ per year, the means of the
 posterior of a Bayesian fit. The sections below use these rates and start from the records of 1900, 30.0 thousand
 hares and 4.0 thousand lynx.
 
 ## From the components of the core
 
-Each population is an `Element` with one value `x`, such as `Element('hares', values={'x': 30.0})`. Each term of the
-equations is a one-off `Interaction` whose roles name the elements it reads and changes, whose `params` hold its rate,
-and whose `laws` give the rate of change as a function of the namespace `s`, which reads the rate as `s.alpha`. A
-value that a law changes is a state, so `x` is a state of both populations.
-[How the components fit](../core_components/index.md) explains each component in turn.
+Each population is an `Element` with one value `x`, the number of animals in thousands. Each term of the equations is
+an `Interaction` of its own, with its rate as a constant. Its laws are a function of the system, `s`, that reads each
+value by its path, such as `s.get_value('hares.x')` for the hares, `s.get_value('alpha')` for the rate of the
+interaction, and `s.get_value('time')` for the time. [How the components fit](../core_components/index.md) explains
+each component in turn.
 
 ```python continuation
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import System
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.systems import System
 
 
 def grow(s):
-    return [RateLaw(s.target.x, s.alpha * s.target.x)]
+    hares = s.get_value('hares.x')
+    return [DynamicLaw(target=hares.diff(s.get_value('time')), rate=s.get_value('alpha') * hares)]
 
 
 def hunt(s):
-    return [RateLaw(s.prey.x, -s.beta * s.prey.x * s.predator.x)]
+    hares, lynx = s.get_value('hares.x'), s.get_value('lynx.x')
+    return [DynamicLaw(target=hares.diff(s.get_value('time')), rate=-s.get_value('beta') * hares * lynx)]
 
 
 def feed(s):
-    return [RateLaw(s.predator.x, s.delta * s.prey.x * s.predator.x)]
+    hares, lynx = s.get_value('hares.x'), s.get_value('lynx.x')
+    return [DynamicLaw(target=lynx.diff(s.get_value('time')), rate=s.get_value('delta') * hares * lynx)]
 
 
 def die(s):
-    return [RateLaw(s.target.x, -s.gamma * s.target.x)]
+    lynx = s.get_value('lynx.x')
+    return [DynamicLaw(target=lynx.diff(s.get_value('time')), rate=-s.get_value('gamma') * lynx)]
 
 
-hare_population = Element('hares', values={'x': 30.0})
-lynx_population = Element('lynx', values={'x': 4.0})
-births = Interaction('births', roles={'target': 'hares'}, params={'alpha': 0.55}, laws=grow)
-hunting = Interaction('hunting', roles={'prey': 'hares', 'predator': 'lynx'}, params={'beta': 0.028}, laws=hunt)
-feeding = Interaction('feeding', roles={'prey': 'hares', 'predator': 'lynx'}, params={'delta': 0.024}, laws=feed)
-deaths = Interaction('deaths', roles={'target': 'lynx'}, params={'gamma': 0.80}, laws=die)
+hare_population = Element('hares', states={'x': 30.0})
+lynx_population = Element('lynx', states={'x': 4.0})
+births = Interaction('births', constants={'alpha': 0.55}, laws=grow)
+hunting = Interaction('hunting', constants={'beta': 0.028}, laws=hunt)
+feeding = Interaction('feeding', constants={'delta': 0.024}, laws=feed)
+deaths = Interaction('deaths', constants={'gamma': 0.80}, laws=die)
 pelts = System(
-    elements=[hare_population, lynx_population], interactions=[births, hunting, feeding, deaths])
+    components=[hare_population, lynx_population, births, hunting, feeding, deaths])
 trajectory = pelts.prepare().simulate(horizon=np.arange(21.0))
 trajectory.get_values('hares.x').round(1)[:6].tolist()
 ```
@@ -103,92 +101,72 @@ and sweeps reach it.
 pelts.get_params()['births__alpha'], pelts.get_params()['deaths__gamma']
 ```
 
-## As a subclass of a shared recipe
+## From a table of reactions
 
-The model is a set of reactions between two species. `ReactionNetworkSystem` of `skcomplex.systems.general.reactions`
-builds one element per species and one reaction per row of a table, with a propensity of mass action, the rate
-constant times the product of the reactant amounts. A subclass takes the parameters of the model under its own names
-and returns the species and the reactions. Each row holds the reactants, the products, and the rate constant.
+The model is a set of reactions between two species. A function builds one element per species and one interaction per
+row of a table. Each row holds the reactants, the products, and the rate constant `k`. Each reaction fires at the rate
+constant `k` times the product of the amounts of its reactants, as mass action says. The same function serves every
+model of this form.
 
 ```python continuation
-from skcomplex.systems.general.reactions import ReactionNetworkSystem
+from skcomplex.components.laws import DynamicLaw
 
 
-class HareLynxSystem(ReactionNetworkSystem):
-    def __init__(
-        self,
-        *,
-        hares=30.0,
-        lynx=4.0,
-        alpha=0.55,
-        beta=0.028,
-        gamma=0.80,
-        delta=0.024,
-        mode='rate',
-        label='system',
-        random_state=None,
-        observables=(),
-        invariants=None,
-        bindings=None,
-        learning=None,
-        learning_params=None,
-        solver='auto',
-        solver_params=None,
-        backend='auto',
-        backend_params=None,
-    ):
-        super().__init__(
-            mode=mode,
-            label=label,
-            random_state=random_state,
-            observables=observables,
-            invariants=invariants,
-            bindings=bindings,
-            learning=learning,
-            learning_params=learning_params,
-            solver=solver,
-            solver_params=solver_params,
-            backend=backend,
-            backend_params=backend_params,
-        )
-        self.hares = hares
-        self.lynx = lynx
-        self.alpha = alpha
-        self.beta = beta
-        self.gamma = gamma
-        self.delta = delta
+def get_reaction_laws(reactants, products, mode):
+    def laws(s):
+        amounts = {name: s.get_value(f'{name}.x') for name in {**reactants, **products}}
+        frequency = s.get_value('k')
+        for name, count in reactants.items():
+            frequency = frequency * amounts[name] ** count
+        changes = {amounts[name]: products.get(name, 0) - reactants.get(name, 0) for name in amounts}
+        changes = {amount: change for amount, change in changes.items() if change}
+        if mode == 'jump':
+            return [DynamicLaw(jumps={'jump': {'frequency': frequency, 'change': changes}})]
+        time = s.get_value('time')
+        return [DynamicLaw(target=amount.diff(time), rate=change * frequency) for amount, change in changes.items()]
 
-    def _get_species(self):
-        return {'hares': self.hares, 'lynx': self.lynx}
-
-    def _get_reactions(self):
-        return {
-            'births': ({'hares': 1}, {'hares': 2}, self.alpha),
-            'hunting': ({'hares': 1, 'lynx': 1}, {'lynx': 1}, self.beta),
-            'feeding': ({'hares': 1, 'lynx': 1}, {'hares': 1, 'lynx': 2}, self.delta),
-            'deaths': ({'lynx': 1}, {}, self.gamma),
-        }
+    return laws
 
 
-HareLynxSystem().prepare().simulate(horizon=np.arange(21.0)).get_values('hares.x').round(1)[:6].tolist()
+def build_reactions(species, reactions, mode='rate'):
+    interactions = []
+    for label, (reactants, products, k) in reactions.items():
+        laws = get_reaction_laws(reactants, products, mode)
+        interactions.append(Interaction(label, constants={'k': k}, laws=laws))
+    elements = [Element(name, states={'x': amount}) for name, amount in species.items()]
+    return System(components=[*elements, *interactions])
+
+
+reactions = {
+    'births': ({'hares': 1}, {'hares': 2}, 0.55),
+    'hunting': ({'hares': 1, 'lynx': 1}, {'lynx': 1}, 0.028),
+    'feeding': ({'hares': 1, 'lynx': 1}, {'hares': 1, 'lynx': 2}, 0.024),
+    'deaths': ({'lynx': 1}, {}, 0.80),
+}
+rates = build_reactions({'hares': 30.0, 'lynx': 4.0}, reactions)
+rates.prepare().simulate(horizon=np.arange(21.0)).get_values('hares.x').round(1)[:6].tolist()
 ```
 
-The values match the system above. The class keeps no horizon, so the caller passes the frame times to `simulate`,
-here one frame a year for twenty years. The recipe also runs the same reactions as random events, which suits a small
-population.
+The values match the system above. The same table also runs as random events of single animals, which suits a small
+population. Each row is then a jump of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) in place of the rates.
 
 ```python continuation
-jumps = HareLynxSystem(hares=30, lynx=4, mode='jump')
+jumps = build_reactions({'hares': 30, 'lynx': 4}, reactions, mode='jump').prepare()
 sorted(jumps.get_tags().system_tags.laws), jumps.get_tags().system_tags.randomness
 ```
 
-## As a system class with model parameters
+The laws are `['jump']` and the randomness is `'stochastic'`. The scripts of the gallery share a class for such
+tables, the [reaction network][reactionnetworksystem].
 
-A `BaseSystem` subclass returns its components from `_build_system`, built from its model parameters, and `prepare`
-keeps them as `system_`, so `set_params`, `clone`, and the experiments of the library change them by name.
+## As a system class
+
+A `BaseSystem` subclass takes its params as keyword arguments, here the start values `hares` and `lynx` and the four
+rates. It returns its components from `_build_system`, and `prepare` keeps them as `system_`, so `set_params`, `clone`,
+and the experiments of the library change them by name. The class
+keeps no horizon, so the caller passes the frame times to `simulate`, here one frame a year for twenty years.
 
 ```python continuation
-from skcomplex.core.systems import BaseSystem
+from skcomplex.systems import BaseSystem
 
 
 class PeltSystem(BaseSystem):
@@ -234,15 +212,14 @@ class PeltSystem(BaseSystem):
         self.delta = delta
 
     def _build_system(self):
-        predators = {'prey': 'hares', 'predator': 'lynx'}
         interactions = [
-            Interaction('births', roles={'target': 'hares'}, params={'alpha': self.alpha}, laws=grow),
-            Interaction('hunting', roles=predators, params={'beta': self.beta}, laws=hunt),
-            Interaction('feeding', roles=predators, params={'delta': self.delta}, laws=feed),
-            Interaction('deaths', roles={'target': 'lynx'}, params={'gamma': self.gamma}, laws=die),
+            Interaction('births', constants={'alpha': self.alpha}, laws=grow),
+            Interaction('hunting', constants={'beta': self.beta}, laws=hunt),
+            Interaction('feeding', constants={'delta': self.delta}, laws=feed),
+            Interaction('deaths', constants={'gamma': self.gamma}, laws=die),
         ]
-        elements = [Element('hares', values={'x': self.hares}), Element('lynx', values={'x': self.lynx})]
-        return System(self.label, elements=elements, interactions=interactions)
+        elements = [Element('hares', states={'x': self.hares}), Element('lynx', states={'x': self.lynx})]
+        return System(self.label, components=[*elements, *interactions])
 
 
 system = PeltSystem()
@@ -256,17 +233,46 @@ faster = system.set_params(alpha=0.65).prepare().simulate(horizon=np.arange(21.0
 round(float(faster.max()), 1)
 ```
 
-## The catalog class
+## The model in the gallery
 
-`LotkaVolterraSystem` of `skcomplex.systems.biology.ecology` is the same model, ready made, with the rates `r`, `a`,
-`b`, and `d`. The later tutorials start from it in one line.
+The [gallery][gallery] of the documentation holds many worked models, one script each. The script of the
+[Lotka-Volterra system][lotka-volterra] builds the same model as a system class, with rates of other names and other
+default values, draws its cycles, and checks its conserved quantity. You copy what you need from it. The later
+tutorials write the model with one interaction that holds all four rates.
 
 ```python continuation
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-catalog = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
-catalog.prepare().simulate(horizon=np.arange(21.0)).get_values('prey.x').round(1)[:6].tolist()
+
+class Predation(Interaction):
+    def __init__(self, label, *, prey: str, predators: str, r=0.55, a=0.028, b=0.024, d=0.80):
+        super().__init__(label)
+        self.prey = prey
+        self.predators = predators
+        self.r = r
+        self.a = a
+        self.b = b
+        self.d = d
+
+    def _prepare(self, s):
+        super()._prepare(s)
+        x, y = s.get_value(f'{self.prey}.x'), s.get_value(f'{self.predators}.x')
+        self.laws_ = [
+            DynamicLaw(target=x.diff(s.get_value('time')), rate=s.get_value('r') * x - s.get_value('a') * x * y),
+            DynamicLaw(target=y.diff(s.get_value('time')), rate=s.get_value('b') * x * y - s.get_value('d') * y),
+        ]
+
+
+cycle = System(
+    components=[
+        Element('prey', states={'x': 30.0}),
+        Element('predators', states={'x': 4.0}),
+        Predation('predation', prey='prey', predators='predators'),
+    ],
+)
+cycle.prepare().simulate(horizon=np.arange(21.0)).get_values('prey.x').round(1)[:6].tolist()
 ```
+
+The prey follow the hares above, 30.0, 46.4, 68.5, 81.2, 48.8, and 18.6 thousand in the first years.
 
 ## Recipes by kind of system
 
@@ -285,6 +291,7 @@ The pages below build other kinds of system from the same components.
 - [Fields](fields.md)
 - [Phase-space fields](phase_space_fields.md)
 - [Kinetic systems of active particles](kinetic_systems_of_active_particles.md)
+- [Cellular automata on groups](cellular_automata_on_groups.md)
 - [Agent-based systems](agent_based_systems.md)
 - [Cell complexes and link fields](cell_complexes_and_link_fields.md)
 - [Rewriting systems](rewriting_systems.md)
@@ -295,3 +302,7 @@ The pages below build other kinds of system from the same components.
 - [Constraints and search](constraints_and_search.md)
 - [Control](control.md)
 - [Learning by gradient steps](learning_by_gradient_steps.md)
+
+[gallery]: https://georgedouzas.github.io/scikit-complexity
+[lotka-volterra]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/ecology/plot_lotka_volterra.py
+[reactionnetworksystem]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#reactionnetworksystem

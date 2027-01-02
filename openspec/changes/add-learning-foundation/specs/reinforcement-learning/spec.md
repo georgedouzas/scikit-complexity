@@ -9,24 +9,24 @@ train it by an experiment, so control, intervention, harvesting, and learning ag
 
 ### Requirement: Systems are read as environments
 `PolicyInteraction` SHALL take as plain keywords what makes its system an environment: `observation`, the paths it
-reads, `actions`, a dict from a parameter path to bounds `(low, high)` or a list of choices, `reward` and `terminal`,
-observables, and `interval`, the time between decisions. Bounds SHALL default to the allowed values of the parameter.
+reads, `actions`, a dict from a constant path to bounds `(low, high)` or a list of choices, `reward` and `terminal`,
+observables, and `interval`, the time between decisions. Bounds SHALL default to the allowed values of the constant.
 Its `_check` SHALL refuse an unknown action, bounds outside the allowed values, and an interval that is not positive.
 
 #### Scenario: Unknown action
-- **WHEN** a policy names as action the path `push.forse` and the system has no such parameter
+- **WHEN** a policy names as action the path `push.forse` and the system has no such constant
 - **THEN** preparing the system raises `ValidationError` that names the policy, `actions`, the path, and lists the
-  parameters of the system
+  constants of the system
 
 #### Scenario: Bounds outside the allowed values
 - **WHEN** a policy gives the action `push.force` the bounds `(-20, 20)` and the value allows `[-10, 10]`
 - **THEN** preparing the system raises `ValidationError` that names the policy, the action, and both ranges
 
 ### Requirement: Policies are interactions of the system
-`PolicyInteraction` SHALL bind through its role `target` the part it observes and controls, and SHALL state one update
+`PolicyInteraction` SHALL take in its label argument `target` the label of the component it observes and controls, and SHALL state one update
 law per action whose value is a learned function of the observation: a named categorical draw for choices, a named
 normal draw clipped to the bounds for continuous actions, or the mean for a deterministic policy. Its weights SHALL be
-an array parameter.
+an array constant.
 
 #### Scenario: Shared weights over a group
 - **WHEN** a policy is bound to a group of 4 members with different observations

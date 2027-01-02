@@ -1,22 +1,22 @@
 ## Context
 
-Every configurable class derives from `_BaseEstimator` in `src/skcomplex/core/base.py`, a child of
+Every configurable class derives from `_BaseEstimator` in `src/skcomplex/base.py`, a child of
 `sklearn.base.BaseEstimator`, so `get_params(deep=False)` returns the constructor arguments, stored unmodified, and
 `__sklearn_clone__` rebuilds an unprepared object from them. `System` takes its `elements`, `interactions`, `systems`,
-and `space` as constructor arguments, and `BaseSystem` takes the model parameters and the settings `random_state`,
+and `space` as constructor arguments, and `BaseSystem` takes the model constants and the settings `random_state`,
 `observables`, `invariants`, `bindings`, `learning`, `learning_params`, `solver`, `solver_params`, `backend`, and
-`backend_params`. The parameters of the 726 ready-made systems of `all_systems()`, built with their defaults, hold
+`backend_params`. The constants of the systems of the gallery, built with their defaults, hold
 only `None`, numbers, complex numbers, strings, booleans, tuples, dicts, solver estimators, `Neighborhood` components,
 frozen `Observable` dataclasses whose callables are module-level functions or `functools.partial` objects of them, and
 one module-level function, `temperature` of `HeatLShapeSystem`. All of them pickle unprepared.
 
 A prepared system does not pickle: `pickle` fails on the local function `evaluate` of
 `BaseBackend._get_adding_function`, and `cloudpickle` on a `LazyImport` of Sage. A `TrajectoryResult` holds its compiled
-`problem` and fails the same way. `TrajectoryResult.to_dataset()` returns the recorded states, parameters, reporters,
+`problem` and fails the same way. `TrajectoryResult.to_dataset()` returns the recorded states, constants, reporters,
 and observables as an `xarray.Dataset` over `time`, with `member` or the space axes, and leaves out agent states whose
-members change and values that are no numbers. `as_dataset` of `core/systems/_data.py` turns a dict, a DataFrame, a
+members change and values that are no numbers. `as_dataset` of `systems/_data.py` turns a dict, a DataFrame, a
 Dataset, or a trajectory into a Dataset, and `prepare`, `simulate`, and the experiments read their data through it.
-`sweep`, `ensemble`, and `compare_scenarios` return the dict of `_run_rows` in `core/experiments/_runs.py`: `params`,
+`sweep`, `ensemble`, and `compare_scenarios` return the dict of `_run_rows` in `experiments/_runs.py`: `params`,
 `param_<name>`, `scenario`, `replicate`, `random_state` as `uint64`, and `score_<name>`, one entry per run.
 
 The installed `xarray` 2026.9.0 lists the engines `scipy`, `h5netcdf`, and `store`. `h5netcdf` arrives only through
@@ -29,7 +29,7 @@ booleans.
 **Goals:**
 - A system file that a later version of the library, another machine, or a reader of the JSON can load or read.
 - A run file that tools outside the library read, and that names the system that made it.
-- Loading that fails with a named error for an unknown class, an unknown parameter, or an unknown format.
+- Loading that fails with a named error for an unknown class, an unknown constant, or an unknown format.
 
 **Non-Goals:**
 - Saving prepared state, such as `system_`, `initial_state_`, compiled kernels, or the caches of Numba and JAX.
@@ -48,11 +48,11 @@ booleans.
 
 - **Functions, not methods.** The verbs of a family are fixed, `prepare` and `apply`, and a system adds only
   `simulate`. Saving is a function of a system, as `as_dataset` is a function of data, so `save_system`, `load_system`,
-  `save_data`, and `load_data` live in `skcomplex.core.systems`, and `save_experiment` and `load_experiment` in
-  `skcomplex.core.experiments`, which build on the systems. The verbs `save` and `load` name what the functions do,
+  `save_data`, and `load_data` live in `skcomplex.systems`, and `save_experiment` and `load_experiment` in
+  `skcomplex.experiments`, which build on the systems. The verbs `save` and `load` name what the functions do,
   `load` is already in the vocabulary of `check_conventions.py`, and `save` joins it with this change. The names avoid
   `load_dataset`, which is a function of `xarray`.
-- **A description of parameters, not a pickle.** The description is what `clone` reads, the class and
+- **A description of constants, not a pickle.** The description is what `clone` reads, the class and
   `get_params(deep=False)`, so it holds the settings that define a system and nothing it derives. It is JSON, which the
   standard library writes and any reader opens. A node is a JSON scalar, a JSON list for a list, or an object with the
   key `kind`: `tuple`, `dict` with a list of key and value pairs so keys keep their type, `complex`, `array` with
@@ -61,10 +61,12 @@ booleans.
   or class, and `partial` with `function`, `args`, and `keywords`. The file holds `format`, `format_version` 1,
   `library_version` from `importlib.metadata.version('scikit-complexity')`, and `system`.
 - **Import paths.** A class or a function is stored as `module:qualname`, with the shortest package that re-exports it
-  when there is one, such as `skcomplex.systems.biology.ecology:LotkaVolterraSystem`, so renaming a private module does
-  not break saved files. A path is accepted at saving only when importing it gives the same object back, which rejects
+  when there is one, such as `skcomplex.systems:System`, so renaming a private module does not break saved files. The
+  systems of the gallery are copied, not imported, so a class of a script is stored under `__main__`, which loads only
+  where that script or notebook defines it. The error at loading then asks for a class of an importable module, and the
+  user guide says so. A path is accepted at saving only when importing it gives the same object back, which rejects
   lambdas, local functions, and classes defined inside functions.
-- **Values that cannot be described raise at saving.** The error names the path of the parameter in the system, such as
+- **Values that cannot be described raise at saving.** The error names the path of the constant in the system, such as
   `interactions[0].laws` or `observables[1].expression`, and its type, and tells the user to pass a module-level
   function, an integer seed, or plain numbers, or to pickle the unprepared system. A Sage expression is no exception to
   this rule: its text form does not parse back for derivatives, as `diff(f(t), t, t)` showed, and a pickle inside the
@@ -75,7 +77,7 @@ booleans.
   dataclass, or an `enum` path that is no `Enum`. It compares the names of `params` with `_get_param_names()` of the
   class and raises for a name the class does not take. It builds the system and calls its `_check`, so a bad value
   raises the `ValidationError` that `prepare` would. The library version is kept for the reader and is not compared,
-  since a file of an older version loads whenever its classes and parameters still exist. Loading imports the modules
+  since a file of an older version loads whenever its classes and constants still exist. Loading imports the modules
   that the file names and calls the constructors of estimators and dataclasses, which only store their arguments, so the
   user guide says once that a file runs the imports it names and should come from a trusted source.
 - **NetCDF 3 through the `scipy` engine.** SciPy is a runtime dependency, so the default install writes and reads the
@@ -105,18 +107,18 @@ booleans.
   would bring two dependencies for a few dozen lines. `xarray` already writes NetCDF, so the core holds only the
   description of systems and the encoding of the missing types.
 
-- **Placement.** The functions are step 2, numerics that every system needs, in `skcomplex.core.systems` and
-  `skcomplex.core.experiments`. They read systems through the estimator contract alone and never name a class of
+- **Placement.** The functions are step 2, numerics that every system needs, in `skcomplex.systems` and
+  `skcomplex.experiments`. They read systems through the estimator contract alone and never name a class of
   `skcomplex.systems`.
 
 ## Risks / Trade-offs
 
-- [A default changes between versions] → The description stores every parameter, defaults included, so a loaded system
+- [A default changes between versions] → The description stores every constant, defaults included, so a loaded system
   keeps the values it was saved with.
-- [A parameter is renamed or removed] → Loading raises `SerializationError` with the class and the parameter, and the
+- [A constant is renamed or removed] → Loading raises `SerializationError` with the class and the constant, and the
   user edits the JSON, which is readable.
 - [Large arrays in JSON] → Arrays such as adjacency matrices are written as nested lists, which is slow above a few
-  million entries. Systems of the catalog draw such arrays from `random_state` in `_prepare`, so their parameters stay
+  million entries. Systems of the gallery draw such arrays from `random_state` in `_prepare`, so their constants stay
   small.
 - [NetCDF 3 has no compression] → Files of long runs of large groups are large. The user converts the loaded Dataset
   with `to_netcdf` of `xarray` and a NetCDF 4 engine when it is installed.

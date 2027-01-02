@@ -13,14 +13,22 @@ over a periodic square, each following its own persistent, wandering path.
 # observer saves every frame of 0.1. The blueprint shows the square with the swimmers drawn larger than the system's
 # visual does, so they read in the gallery thumbnail.
 
+import math
+from types import SimpleNamespace
+
 import matplotlib.pyplot as plt
 import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
 
-from skcomplex.core.engine.solvers import SDESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.physics.active_matter import ActiveBrownianParticlesSystem
+from shared.checks import check_system
+from shared.physics.active_matter_particles import ActiveBrownianParticlesSystem
+from shared.physics.particles import ActiveDiffusionInteraction, ActiveParticleElement, SelfPropulsionInteraction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.engine.solvers import SDESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import Interaction, System
 
 SYSTEM = 'active_brownian_particles'
 
@@ -66,3 +74,67 @@ ax.set_title('Ballistic below 1 / D_r, diffusive above')
 ax.legend()
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and 4000 particles spread with the active diffusion
+# coefficient `4 D_t + 2 v^2 / D_r` within 5 percent. The shared particle realizations behind it hold too: active
+# diffusion spreads the position and the heading at their rates, and self-propulsion along a turning heading traces a
+# circle.
+
+
+def _long_time_slope(times, displacements, start):
+    """Return the slope of the mean squared displacement against time after a start index."""
+    squared = ((displacements - displacements[0]) ** 2).sum(axis=-1).mean(axis=-1)
+    return np.polyfit(times[start:], squared[start:], 1)[0]
+
+
+def _horizon(until, dt):
+    """Return the frame times from 0 to `until` every `dt`, the last one `until` itself."""
+    return np.minimum(np.arange(math.ceil(until / dt - 1e-9) + 1) * dt, until)
+
+
+check_system(ActiveBrownianParticlesSystem(random_state=0).set_params(solver=SDESolver(dt=0.01)))
+speed, D_r, D_t = 3.0, 1.0, 0.1
+run = ActiveBrownianParticlesSystem(n_particles=4000, speed=speed, D_r=D_r, D_t=D_t, random_state=0)
+run = run.prepare().simulate(horizon=np.arange(51.0))
+slope = _long_time_slope(run.times, run.get_values('swimmers.x'), 10)
+assert math.isclose(slope, 4 * D_t + 2 * speed**2 / D_r, rel_tol=0.05)
+
+swimmers = ActiveParticleElement('swimmers', x=np.zeros((4000, 2)), n_members=4000, space=ContinuousSpace(n_dim=2))
+diffusion = ActiveDiffusionInteraction('diffusion', target='swimmers', D_t=0.5, D_r=0.25, omega=1.0)
+diffusing = System(components=[swimmers, diffusion], solver=SDESolver(dt=0.1), random_state=0).prepare()
+run = diffusing.simulate(horizon=_horizon(2, 2))
+positions, angles = run.get_values('swimmers.x')[-1], run.get_values('swimmers.theta')[-1]
+assert math.isclose((positions**2).sum(axis=1).mean(), 4 * 0.5 * 2.0, rel_tol=0.05)
+assert abs(angles.mean() - 2.0) <= 0.05
+assert math.isclose(angles.var(), 2 * 0.25 * 2.0, rel_tol=0.05)
+
+
+class TurningInteraction(Interaction):
+    """Turning of a heading at the angular velocity `omega`."""
+
+    def __init__(self, label: str, *, target: str, omega: float = 1.0) -> None:
+        super().__init__(label)
+        self.target = target
+        self.omega = omega
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the turning of the heading of the target."""
+        super()._prepare(context)
+        self.laws_ = [
+            DynamicLaw(
+                target=context.get_value(f'{self.target}.theta').diff(context.get_value('time')),
+                rate=context.get_value('omega'),
+            ),
+        ]
+
+
+swimmer = ActiveParticleElement('swimmer', x=[0.0, 0.0], theta=0.0)
+propulsion = SelfPropulsionInteraction('propulsion', target='swimmer', speed=2.0)
+turning = TurningInteraction('turning', target='swimmer', omega=1.0)
+circling = System(components=[swimmer, propulsion, turning], space=ContinuousSpace(n_dim=2)).prepare()
+run = circling.simulate(horizon=np.append(np.arange(0.0, math.pi, 0.1), math.pi))
+np.testing.assert_allclose(run.get_values('swimmer.x')[-1], [0.0, 4.0], atol=1e-5)

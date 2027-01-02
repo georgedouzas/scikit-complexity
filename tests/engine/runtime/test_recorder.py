@@ -1,0 +1,45 @@
+"""Test the `_recorder` module of `skcomplex.engine.runtime`."""
+
+import numpy as np
+import pytest
+
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.engine.runtime import RecorderObserver
+from skcomplex.errors import SimulationError
+from skcomplex.systems import Element, Interaction, System
+
+from ...conftest import _sir
+
+
+def _held(x: float = 1.0) -> System:
+    """Return a population `a` whose rate is zero, so it holds its value at every frame."""
+    hold = Interaction(
+        'hold',
+        laws=lambda s: [DynamicLaw(target=s.get_value('a.x').diff(s.get_value('time')), rate=0)],
+    )
+    return System(components=[Element('a', states={'x': x}), hold])
+
+
+def test_recorder_builds_the_trajectory_of_its_frames():
+    """Test that a recorder keeps every frame of a run and reads them as a trajectory."""
+    recorder = RecorderObserver()
+    _held(2.0).prepare().simulate(observers=[recorder], horizon=np.arange(3.0))
+    assert len(recorder.frames_) == 3
+    assert recorder.trajectory_.times.tolist() == [0.0, 1.0, 2.0]
+    assert recorder.trajectory_.get_values('a.x').tolist() == [2.0, 2.0, 2.0]
+
+
+def test_recorder_keeps_one_row_of_constants_that_stay_the_same():
+    """Test that frames share unchanged constants, so large constant constants take no memory per frame."""
+    recorder = RecorderObserver()
+    _sir(random_state=0).prepare().simulate(observers=[recorder], horizon=np.arange(3.0))
+    constants = recorder.trajectory_.constants
+    assert constants.shape[0] == 3
+    assert constants.shape[1] > 0
+    assert np.shares_memory(constants[0], constants[2])
+
+
+def test_recorder_without_a_problem_raises():
+    """Test that reading the trajectory of a recorder that never ran raises an error."""
+    with pytest.raises(SimulationError, match='has not received a problem'):
+        _ = RecorderObserver().trajectory_

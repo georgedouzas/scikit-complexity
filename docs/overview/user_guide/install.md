@@ -1,11 +1,10 @@
 # Install
 
-This page says how to install the library, and which optional extra each feature needs.
-
 ## The core install
 
-The core install runs every core component, the NumPy, Numba, and SciPy backends and solvers, Mesa agents, Rerun
-visualization, and most ready-made systems of every field.
+The core install runs every core component. It includes Sage through the
+[passagemath](https://github.com/passagemath/passagemath) distributions, the NumPy, Numba, and SciPy backends and
+solvers, Mesa agents, and Rerun visualization.
 
 ```bash
 pip install scikit-complexity
@@ -30,54 +29,38 @@ feature, the extra, and the install command, as [Troubleshooting](troubleshootin
 `has_extra` says whether an extra is installed.
 
 ```python
-from skcomplex.core.extras import has_extra
+from skcomplex.extras import has_extra
 
 has_extra('physics-quantum')
-```
-
-`all_systems` lists the ready-made systems that need no extra with `extras=()`, those of given extras, or those of the
-installed extras with `extras='installed'`.
-
-```python
-from skcomplex.systems import all_systems
-
-core = all_systems(extras=())
-runnable = all_systems(extras='installed')
-assert len(core) <= len(runnable) <= len(all_systems())
 ```
 
 | Extra | Libraries | Features |
 | --- | --- | --- |
 | `physics-particles` | LAMMPS, MPICH | The solver `LammpsSolver`. |
-| `physics-quantum` | QuTiP | The solvers of operator dynamics, and the systems `QuantumHeisenbergSystem` and `SchrodingerSystem(formulation='operators')`. |
-| `physics-relativity` | EinsteinPy | The systems of curved spacetime, such as `SchwarzschildPrecessionSystem`, `LightBendingSystem`, and `FLRWCosmologySystem`. |
-| `biology-metabolism` | COBRApy, StrainDesign, MICOM | The systems of flux balance, such as `DynamicFBASystem`, `CommunityFBASystem`, and `CometsSystem`, and the reading and writing of COBRA models. |
-| `biology-structures` | Biopython, MDTraj | The systems `FuzzyOilDropSystem` and `EarlyStageFoldingIntermediateSystem`, and reading molecular dynamics trajectories for the systems of systems biology. |
-| `biology-rna` | ViennaRNA | The system `RNANeutralNetworksSystem`. |
-| `finite-elements` | scikit-fem | Cell complexes on unstructured meshes, and the system `HeatLShapeSystem`. |
-| `algebra` | passagemath GAP, groups, and polyhedra, PySAT | The analyses `automaton` and `elementary_modes`, group spaces `CayleySpace`, and the automata on groups, such as `GrigorchukAutomatonSystem` and `LamplighterAutomatonSystem`, and `PerceptronSatisfiabilitySystem`. |
-| `analysis` | antropy, ordpy, nolds, powerlaw, ennemi, mrestimator, pydtmc, dit, kEDM, igraph | The analyses `complexity`, `embedding`, `emergence`, `entropy`, `events`, `fit_law`, `information`, `lyapunov`, `markov`, `motifs`, `network_measures`, `partial_information`, `passage`, `renormalization`, and `scaling`, and the system `NetworkStructureAnalysisSystem`. |
-| `learning` | JAX, Optax, Diffrax, PySINDy, PyDMD, ReservoirPy | The backend `JaxBackend`, the solver `GradientDescentSolver`, systems with learned laws, the experiment `identify`, and the systems `ElmanNetworkSystem`, `EchoStateNetworkSystem`, `NextGenerationReservoirSystem`, and `KoopmanModelPredictiveControlSystem`. |
+| `physics-quantum` | QuTiP | The solvers of operator dynamics. |
+| `finite-elements` | scikit-fem | Cell complexes on unstructured meshes. |
+| `algebra` | passagemath GAP, groups, and polyhedra, PySAT | The analyses `automaton` and `elementary_modes`. |
+| `analysis` | antropy, ordpy, nolds, powerlaw, ennemi, mrestimator, pydtmc, dit, kEDM, igraph | The analyses `complexity`, `embedding`, `emergence`, `entropy`, `events`, `fit_law`, `information`, `lyapunov`, `markov`, `motifs`, `network_measures`, `partial_information`, `passage`, `renormalization`, and `scaling`. |
+| `learning` | JAX, Optax, Diffrax, PySINDy, PyDMD, ReservoirPy | The backend `JaxBackend`, the solver `GradientDescentSolver`, systems with learned laws, and the experiment `identify`. |
 | `inference` | SALib, Optuna, pyABC, NumPyro, pyPESTO, and the extra `learning` | The experiments `sensitivity`, `identifiability`, and `posterior_coverage`, and `calibrate` with every method but `'local'`. |
-| `optimization` | pymoo | The system `EvolutionaryOptimisersSystem`. |
 | `exchange` | PySD | The translator `SystemDynamicsTranslator` of Vensim and XMILE files. |
 | `all` | Every library above | Every feature. |
 
-Some libraries have install notes:
+kEDM, of the extra `analysis`, has no wheel for Linux on aarch64, such as a container on Apple silicon. There the extra
+leaves it out, and the kinds `'prediction'` and `'cross-mapping'` of `embedding` raise an error.
 
-- kEDM, of the extra `analysis`, has no wheel for Linux on aarch64, such as a container on Apple silicon. There the
-  extra leaves it out, and the kinds `'prediction'` and `'cross-mapping'` of `embedding` raise an error.
-- Biopython 1.88, of the extra `biology-structures`, publishes no wheel for macOS on Intel, so the extra builds it from
-  source there with a C compiler.
-- The licence of ViennaRNA, of the extra `biology-rna`, allows research and commercial use, forbids redistribution for a
-  fee, and is not OSI approved.
-- MDTraj, of the extra `biology-structures`, is under the LGPL.
+## Libraries of the gallery
+
+Some scripts of the gallery use a library of one field, such as COBRApy for metabolic networks, ViennaRNA for the
+folding of RNA, or EinsteinPy for curved spacetime. The package needs none of them and has no extra for them. The
+development install below adds them through the dependency group `gallery`, and a script copied into your own project
+needs the libraries it imports.
 
 ## Development
 
 For development, clone the repository and install the project with [PDM](https://github.com/pdm-project/pdm), which
-installs through [uv](https://github.com/astral-sh/uv), so both must be installed. `pdm install` installs the core
-and the development tools, and `-G all` adds every extra.
+installs through [uv](https://github.com/astral-sh/uv), so you need both. `pdm install` installs the core and
+ the development tools, and `-G all` adds every extra.
 
 ```bash
 git clone https://github.com/georgedouzas/scikit-complexity.git

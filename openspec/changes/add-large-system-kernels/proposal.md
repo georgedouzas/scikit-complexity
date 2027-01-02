@@ -15,17 +15,17 @@ a space. Every large system of the library has one:
   rules `rule(agent, system)` and Mesa step agents one by one in Python.
 
 A large run also copies its whole state to the host at every recorded frame, even when the user needs only an order
-parameter. This change lowers spaces, neighbourhoods, networks, and the symbolic laws of agent groups to JAX kernels,
+constant. This change lowers spaces, neighbourhoods, networks, and the symbolic laws of agent groups to JAX kernels,
 and keeps observables on the device.
 
 ## What Changes
 
 - **Lattices on the device.** Reads of a `Neighborhood` on a `LatticeSpace` lower to gathers from a table of neighbour
-  indices, and a new loop `lattice` of the private record `_Accelerated` runs on the device, with one key per step, the
-  local rules and updates of whole arrays that `UpdateLaw` states with `neighborhood=` or `arrays=True`, which
-  `LatticeSolver` steps, and the checkerboard sweeps of an `ObjectiveLaw` that `MetropolisSolver` samples through its
-  private `_MemberMetropolisSolver`. A local rule is any option of `UpdateLaw(rule=...)`, `'table'`, `'totalistic'`,
-  `'outer-totalistic'`, or `'linear'`, a symbolic expression, or a function.
+indices, and a new loop `lattice` of the private record `_Accelerated` runs on the device, with one key per step, the
+local rules and updates of whole arrays that a `DynamicLaw` states with `neighborhood` or `arrays` in `update_params`,
+which `LatticeSolver` steps, and the checkerboard sweeps of a `StaticLaw` objective that `MetropolisSolver` samples
+through its private `_MemberMetropolisSolver`. A local rule is any option of `DynamicLaw(update_params={'rule': ...})`,
+`'table'`, `'totalistic'`, `'outer-totalistic'`, or `'linear'`, a symbolic expression, or a function.
 - **Neighbour search on the device.** `Neighborhood('radius', ...)`, with its cone, and `Neighborhood('nearest', ...)`
   lower to a JAX cell list: members sorted by cell, a fixed number of slots per cell, and candidate pairs from the cells
   around each member, rebuilt every step inside the loop. A cell that overflows its slots raises `BackendError` after
@@ -58,10 +58,10 @@ and keeps observables on the device.
 
 ## Impact
 
-- Core: new private module `core/engine/backends/_jax_neighbours.py`, the JAX counterpart of `_numba_neighbours.py`.
-  `core/engine/backends/_jax.py` and `_jax_loops.py` gain the lowerings and the `lattice` loop. The private
-  `_Accelerated` in `core/engine/problems/_problem.py` gains `lattice`. `BaseSystem.simulate` in
-  `core/systems/_base.py`, `run_problem` in `core/engine/runtime/_utils.py`, and the recorder gain `record_states`.
+- Core: new private module `engine/backends/_jax_neighbours.py`, the JAX counterpart of `_numba_neighbours.py`.
+  `engine/backends/_jax.py` and `_jax_loops.py` gain the lowerings and the `lattice` loop. The private
+  `_Accelerated` in `engine/problems/_problem.py` gains `lattice`. `BaseSystem.simulate` in
+  `systems/_base.py`, `run_problem` in `engine/runtime/_utils.py`, and the recorder gain `record_states`.
   `LatticeSolver` and the `_MemberMetropolisSolver` of `MetropolisSolver` read the `lattice` loop when a backend fills
   it.
 - Dependencies: none. The cell list is written on `jax.numpy`, after the survey in the design.

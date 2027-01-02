@@ -3,35 +3,35 @@
 ## Purpose
 
 Lets a user put a learned model inside any law an interaction states, an Equinox module whose weights are one array
-parameter of the interaction or a scikit-learn regressor or pipeline, so hybrid laws, learned interactions, and learned
+constant of the interaction or a scikit-learn regressor or pipeline, so hybrid laws, learned interactions, and learned
 controllers are ordinary interactions that every backend that lowers them runs and that the fits of the library train.
 
 ## ADDED Requirements
 
 ### Requirement: Laws call learned models
 `learned_function(model, *inputs, weights=...)` SHALL return one expression per output of the model, usable in any law.
-For an Equinox module, the weights SHALL be the expression of one array parameter of the interaction that states the
+For an Equinox module, the weights SHALL be the expression of one array constant of the interaction that states the
 law, read at every evaluation, so `set_params` and drive data change the outputs. `learned_weights`
-SHALL return the flat vector of the arrays of a module, the initial value of that parameter.
+SHALL return the flat vector of the arrays of a module, the initial value of that constant.
 
 #### Scenario: Network in a rate law
 - **WHEN** an interaction states a rate law that reads the output of an Equinox network with two inputs, one hidden
-  layer of 8 units, and one output, with `weights=learned_weights(model)` as its parameter
+  layer of 8 units, and one output, with `weights=learned_weights(model)` as its constant
 - **THEN** the compiled rate equals the network evaluated on the same inputs and weights within 1e-12 on the NumPy and
   JAX backends
 
 #### Scenario: Weights changed
-- **WHEN** the weights parameter is set to new values through `set_params` with its nested name and the system is
+- **WHEN** the weights constant is set to new values through `set_params` with its nested name and the system is
   prepared again
 - **THEN** the rate equals the network evaluated with the new weights within 1e-12
 
 #### Scenario: Weights recorded with their shape
 - **WHEN** a system whose interaction holds the 97 weights of a network is simulated
-- **THEN** `parameters_` lists the weights parameter, and the trajectory records it with shape `(97,)` at every frame
+- **THEN** `constants_` lists the weights constant, and the trajectory records it with shape `(97,)` at every frame
 
 #### Scenario: Weights of the wrong length
-- **WHEN** the weights parameter holds fewer values than the network has weights
-- **THEN** the compiler's report holds an issue with the code `learned-weights` that names the parameter, the expected
+- **WHEN** the weights constant holds fewer values than the network has weights
+- **THEN** the compiler's report holds an issue with the code `learned-weights` that names the constant, the expected
   length, and the given length
 
 #### Scenario: Wrong number of inputs
@@ -77,8 +77,8 @@ A system whose learned models are all Equinox modules SHALL have the tag `differ
 - **THEN** it agrees with central finite differences of step 1e-6 within 1e-6 relative error
 
 ### Requirement: Hybrid laws and learned interactions are ordinary interactions
-An interaction SHALL add a learned term to known terms of a law, and SHALL call a learned model on the states of its
-roles, with no other parameter than the weights, so it prepares, runs, and is analysed like other interactions.
+An interaction SHALL add a learned term to known terms of a law, and SHALL call a learned model on the states it reads
+by path, with no other constant than the weights, so it prepares, runs, and is analysed like other interactions.
 
 #### Scenario: Hybrid rate
 - **WHEN** an interaction states the rate law `r * x - learned_function(model, x, y, weights=s.weights)[0]` and the last
@@ -87,6 +87,6 @@ roles, with no other parameter than the weights, so it prepares, runs, and is an
 
 #### Scenario: Learned pair energy
 - **WHEN** an interaction bound with `among` and `within=RadiusNeighborhood(2.5)` over a group of 50 particles gives its
-  pair energy as `ObjectiveLaw` of a network of the distance
+  pair energy as a `StaticLaw` objective of a network of the distance
 - **THEN** the compiled second derivative of the position of every particle equals minus the sum of the derivatives of
   the network over its pairs, divided by the mass, within 1e-10 on the NumPy and JAX backends

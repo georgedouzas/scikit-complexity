@@ -1,0 +1,310 @@
+"""Define the element that holds many members of one element class as arrays."""
+
+# Author: Georgios Douzas <gdouzas@icloud.com>
+# License: MIT
+
+from collections.abc import Mapping
+from dataclasses import replace
+
+import numpy as np
+from sage.all__sagemath_symbolics import ZZ
+
+from ..._tags import Tags
+from ...components.elements import BaseElement
+from ...components.laws.terms import BaseTerm
+from ...components.spaces import BaseSpace, NetworkSpace
+from ...errors import SpaceError, ValidationError
+from ...types import Declaration
+from ._declared_element import DeclaredElement
+
+PARTS = ('sites', 'edges', 'hyperedges')
+MIN_RANK = 2
+SHARED_OPTIONS = ('states', 'low', 'high')
+
+
+class GroupElement(BaseElement):
+    """A group element, which holds many members of one element class as arrays.
+
+    Each state and constant of the group is an array with one row per member, or one value that every member shares,
+    and a variable without a value takes the default of the element class. The laws of the class are written for one
+    member and run for every member at once. A group may sit on the sites, the edges, or the hyperedges of a space, and
+    with `variable=True` laws add and remove members during a run. The herds of a grazing ecosystem, the assets of a
+    portfolio, and the cells of a tissue are groups.
+
+    Read more in the user guide, under Extend the library.
+
+    Args:
+        label:
+            The name of the group, unique among the components of its system, such as `'herds'`.
+
+        element:
+            The element class of every member, such as a class with one state `x` for the size of a herd.
+
+        n_members:
+            The number of members, such as `100`, or `None` for one member per part of the space that `on` names.
+
+        values:
+            The value of each state or constant by name, with one row per member or one value for all, such as
+            `{'x': [40.0, 25.0, 60.0]}`. On sites, a value may also be an array of the lattice shape, or a mapping from
+            each node of a network to its value.
+
+        space:
+            The space whose parts the members occupy, such as a lattice with one member per site or a network with one
+            member per node in the order of `graph.nodes`, or `None` for the space of the enclosing system.
+
+        variable:
+            Whether laws add and remove members during a run, such as the births and deaths of agents.
+
+        on:
+            The part of the space that holds one member each, or `None` for members tied to no part. Without a size, the
+            size is the number of these parts.
+
+            - `'sites'`: the sites of a lattice or the nodes of a network.
+            - `'edges'`: the edges of a network, such as the lines of a power grid.
+            - `'hyperedges'`: the hyperedges of a network, such as the groups of a social network.
+
+        location:
+            The starting place of each agent, one per member or one for all, or `None` for random places. A place is a
+            cell of a lattice, a node of a network, a position, or a polygon that holds the member at a random point
+            inside it. Only the agent stepper reads it.
+
+        layer:
+            The layer of the network whose edges a group on edges sits on, such as `'work'`, or `None` for the main
+            graph.
+
+        capacity:
+            The largest number of members of a variable group on the sites or edges of a network, which compiled
+            backends reserve rows for, or `None` for a group that grows as a Python list does, doubling its rows when
+            it fills.
+
+        rank:
+            The largest number of members of one hyperedge of a variable group on hyperedges, such as `3` for triangles,
+            or `None` for the size of the initial hyperedges. Compiled backends reserve one column per member up to it.
+
+    Attributes:
+        default_visual_:
+            How the group is drawn by default, the `_visual` of its member class. When that class sets none, it is the
+            default visual of the space of a group on sites, and the plain visual otherwise.
+
+        n_members_:
+            The number of members, which is `n_members` when it is given and otherwise the number of parts of the space.
+
+        values_:
+            The values with one row per member, or one value shared by every member.
+
+    See Also:
+        FieldElement: A group with one member at every site of a space.
+
+    Examples:
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.engine.problems import GroupElement
+        >>> GroupElement('herds', element=Element, n_members=3).prepare().n_members_
+        3
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        element: type[BaseElement],
+        n_members: int | None = None,
+        values: Mapping[str, object] | None = None,
+        space: BaseSpace | None = None,
+        variable: bool = False,
+        on: str | None = None,
+        location: object = None,
+        layer: str | None = None,
+        capacity: int | None = None,
+        rank: int | None = None,
+    ) -> None:
+        super().__init__(label)
+        self.element = element
+        self.n_members = n_members
+        self.values = values
+        self.space = space
+        self.variable = variable
+        self.on = on
+        self.location = location
+        self.layer = layer
+        self.capacity = capacity
+        self.rank = rank
+
+    def _get_size_of(self, space: BaseSpace | None = None) -> int:
+        """Return the size of the group."""
+        if self.n_members is not None:
+            return int(self.n_members)
+        place = self.space if self.space is not None else space
+        if place is None:
+            error_msg = f'Group {self.label!r} lives on {self.on} but has neither a number of members nor a space.'
+            raise SpaceError(error_msg)
+        return place.prepare()._count_parts(self.on or 'sites', self.layer)
+
+    def _get_member(self) -> BaseElement:
+        """Return a member of the group, with the values the group gives."""
+        member = self.element(self.label)
+        values = self.values or {}
+        if isinstance(member, DeclaredElement):
+            settings = member.get_params(deep=False)
+            values = {name: value for name, value in values.items() if name in settings}
+        return member.set_params(**values)
+
+    def _get_compiler(self) -> object:
+        """Return the compiler a member names, or `None` for the general one."""
+        if not (isinstance(self.element, type) and issubclass(self.element, BaseElement)):
+            return None
+        return self._get_member()._get_compiler()
+
+    def _get_member_declarations(self) -> dict[str, Declaration]:
+        """Return the declarations of a member."""
+        if issubclass(self.element, DeclaredElement):
+            member = self._get_member()
+            return member.get_declarations()
+        return self.element._get_class_declarations()
+
+    def get_declaring_element(self) -> type[BaseElement] | BaseElement:
+        """Return what declares the states and constants of a member.
+
+        It is the element class, or a member with the values of the group when the class takes its variables as data.
+
+        Returns:
+            element:
+                The element class, or a member with the values of the group.
+        """
+        return self._get_member() if issubclass(self.element, DeclaredElement) else self.element
+
+    def get_states(self) -> dict[str, Declaration]:
+        """Return the states of a member of the group with their declarations.
+
+        Returns:
+            states:
+                The declaration of every state, by name.
+        """
+        return {name: fields for name, fields in self._get_member_declarations().items() if fields['kind'] == 'state'}
+
+    def _get_tags(self) -> Tags:
+        """Return the tags of the group.
+
+        They are those of its members, on its own space, with a variable membership or not.
+        """
+        held = replace(BaseTerm._get_tags_of_laws(self.element._get_declared_laws()), domains=self._get_domain_tags())
+        space = None if self.space is None else self.space.get_tags().system_tags
+        structure = frozenset({'variable membership'}) if self.variable else frozenset()
+        held = replace(held, space=frozenset() if space is None else space.space, structure=structure)
+        return Tags('element', system_tags=held)
+
+    def _get_draws(self) -> bool:
+        """Return whether the group draws."""
+        return self._draws or self.element._draws
+
+    def _get_member_location(self, index: int, size: int) -> object:
+        """Return the initial location of one of `size` members."""
+        location = self.location
+        array = np.asarray(location, dtype=object if isinstance(location, list | tuple) else None)
+        return array[index] if array.ndim >= 1 and array.shape[0] == size else location
+
+    def _get_site_space(self, context: BaseSpace | None) -> BaseSpace | None:
+        """Return the space with one member of the group per site, or `None`."""
+        if self.on != 'sites' or self.n_members is not None:
+            return None
+        return self.space if self.space is not None else context
+
+    def _flatten_values(self, space: BaseSpace | None) -> dict[str, object]:
+        """Return the values with one row per member."""
+        values = dict(self.values or {})
+        if space is None:
+            return values
+        if isinstance(space, NetworkSpace):
+            nodes = list(space.graph.nodes)
+            declared = issubclass(self.element, DeclaredElement)
+            values = {
+                name: (
+                    np.asarray([value[node] for node in nodes])
+                    if isinstance(value, Mapping) and not (declared and name == 'variables')
+                    else value
+                )
+                for name, value in values.items()
+            }
+        return {
+            name: np.asarray(value).ravel() if np.asarray(value).shape == space.shape_ else value
+            for name, value in values.items()
+        }
+
+    def _check_value_rows(self) -> None:
+        """Raise an error for a per-member value without one row per member."""
+        declarations = self._get_member_declarations()
+        for name, value in self.values_.items():
+            declaration = declarations.get(name)
+            if declaration is None or declaration['kind'] == 'role':
+                continue
+            try:
+                shape = np.asarray(value).shape
+            except ValueError:
+                continue
+            shared = 1 if declaration['vector'] or declaration['tensor'] else 0
+            if len(shape) <= shared or shape[0] == self.n_members_:
+                continue
+            error_msg = (
+                f'Group {self.label!r} has {shape[0]} values of {name} for {self.n_members_} members. Give one '
+                'value per member, or one value shared by every member.'
+            )
+            raise ValidationError(error_msg)
+
+    def _check_on(self) -> None:
+        """Raise an error for an `on` that names no part of a space."""
+        if self.on is not None and self.on not in PARTS:
+            error_msg = f'Group {self.label!r} lives on {self.on!r}. Use one of {", ".join(PARTS)}.'
+            raise SpaceError(error_msg)
+
+    def _check_element(self) -> None:
+        """Raise an error for an element type that is not an element class."""
+        if not isinstance(self.element, type) or not issubclass(self.element, BaseElement):
+            error_msg = f'Group {self.label!r} has element {self.element!r}, which is not an element class.'
+            raise ValidationError(error_msg)
+
+    def _check_size(self) -> None:
+        """Raise an error for a size that is not a positive integer."""
+        if self.n_members is None and self.on is not None:
+            return
+        empty = self.variable and self.on in PARTS and self.n_members == 0
+        positive_integer = self.n_members is not None and self.n_members in ZZ and self.n_members > 0
+        if not empty and not positive_integer:
+            error_msg = f'Group {self.label!r} has n_members = {self.n_members!r}, which is not a positive integer.'
+            raise ValidationError(error_msg)
+
+    def _check_rank(self) -> None:
+        """Raise an error for an invalid rank of a group."""
+        if self.rank is None:
+            return
+        if not self.variable or self.on != 'hyperedges':
+            error_msg = f'Group {self.label!r} has a rank, which only a variable group on hyperedges takes.'
+            raise ValidationError(error_msg)
+        if self.rank not in ZZ or self.rank < MIN_RANK:
+            error_msg = f'Group {self.label!r} has rank {self.rank!r}. A hyperedge holds a whole number of at least 2.'
+            raise ValidationError(error_msg)
+
+    def _prepare(self, context: BaseSpace | None = None) -> None:
+        """Set `default_visual_`, `n_members_`, and `values_`."""
+        super()._prepare(context)
+        self._check_on()
+        self._check_element()
+        self._check_size()
+        self._check_rank()
+        self.default_visual_ = self._get_member()._get_visual()
+        self.n_members_ = self._get_size_of(context)
+        space = self._get_site_space(context)
+        self.values_ = self._flatten_values(space)
+        self._check_value_rows()
+        drawn = space if space is not None else self._get_filled_space(context)
+        if drawn is not None and (
+            self.default_visual_ == ('scalars', {}) or self.default_visual_[0] in drawn._get_lacks()
+        ):
+            options = {name: value for name, value in self.default_visual_[1].items() if name in SHARED_OPTIONS}
+            self.default_visual_ = (drawn.default_visual_ or 'sites', options)
+
+    def _get_filled_space(self, context: BaseSpace | None) -> BaseSpace | None:
+        """Return the space whose sites the members fill one each, or `None`."""
+        space = self.space if self.space is not None else context
+        if self.on != 'sites' or space is None or not space._has_sites():
+            return None
+        prepared = space if 'size_' in vars(space) else space.prepare()
+        return prepared if prepared._count_parts('sites') == self.n_members else None

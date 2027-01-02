@@ -33,15 +33,15 @@ None.
 
 ### Modified Capabilities
 
-- `model-library`: the dynamic network dilemma, the gossip group norms, and the graph punishment game.
+- `model-gallery`: the dynamic network dilemma, the gossip group norms, and the graph punishment game.
 
 ## Impact
 
-- Systems: a new module per system in `skcomplex.systems.social.cooperation`. A component that two of them share stays
-  in each module unless the maintainer approves a new family `social/common/games`.
+- Systems: a new module per system in `docs/examples/social/cooperation`. A component that two of them share stays
+  in each module unless the maintainer approves a new family `shared/social/games`.
 - No new dependency. NetworkX generates the random regular graphs, and SciPy solves the linear systems of the critical
   ratio.
-- Docs: a gallery example and an inventory entry per system. They exercise the existing primitives `networks`,
+- Docs: a gallery script per system. They exercise the existing primitives `networks`,
   `transitions`, `switches`, `discrete-states`, `network-generators`, `numeric-functions`, `neighbour-hyperedges`,
   `draws`, `reductions`, and `phases`.
 - Left out of this change, since they add no combination: the explosive cooperation of 2303.11475, which is a sweep of

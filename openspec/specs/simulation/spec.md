@@ -22,7 +22,8 @@ SHALL choose a method whose storage fits the size of the state.
 - **THEN** running it raises a named error that names the form and the solver
 
 #### Scenario: Stiff system built directly
-- **WHEN** `NanoparticleCoronaSystem().prepare().simulate(horizon=10800)` runs with the solver left to its default
+- **WHEN** the nanoparticle corona system of `docs/examples/chemistry/kinetics/plot_nanoparticle_corona.py` runs to
+  `horizon=10800` with the solver left to its default
 - **THEN** it finishes within 5 seconds, and its final state matches the run of its registered solver within a
   relative tolerance of 1e-4
 
@@ -47,7 +48,7 @@ SHALL choose a method whose storage fits the size of the state.
 
 ### Requirement: Simulations advance frame by frame
 A simulation SHALL advance from frame to frame through the times its horizon gives, handing each frame, with its time,
-state, and parameters, to every observer. An array horizon SHALL give the frame times after the start frame. A number
+state, and constants, to every observer. An array horizon SHALL give the frame times after the start frame. A number
 SHALL give the end time, with frames 1 apart for discrete forms and, for continuous forms, 0.01 apart, raised to the
 smallest 1, 2, or 5 times a power of ten that keeps a bounded run at most 1000 frames.
 
@@ -160,7 +161,7 @@ alongside the states.
 
 ### Requirement: SciPy integrators persist across frames
 The SciPy ODE solver SHALL keep one integrator across the frames of a run, and SHALL restart it only when the
-parameters change, when the state handed to it is not the state it returned, or at a breakpoint, event, or boundary.
+constants change, when the state handed to it is not the state it returned, or at a breakpoint, event, or boundary.
 
 #### Scenario: Many frames
 - **WHEN** exponential decay runs with `ScipyODESolver` until time 10 with 1000 frames
@@ -189,7 +190,7 @@ change.
 ### Requirement: Simulations take initial states
 A system SHALL take initial values that replace those of the components, by dotted state name, as start data of
 `prepare`. The whole state of a quantum system SHALL be named `<system label>.state` and take a vector, a density
-matrix, or `'ground'`. A ready-made system SHALL be able to tune its initial values in `initial_state_`. Limits of a
+matrix, or `'ground'`. A system class SHALL be able to tune its initial values in `initial_state_`. Limits of a
 solver, such as the largest dimension of a Hilbert space, SHALL be arguments of the solver.
 
 #### Scenario: Ground state of a chain
@@ -233,9 +234,10 @@ without the engine importing the package. The compilers of the library's own for
 SHALL choose them from the form the system holds.
 
 #### Scenario: Rewriting from the systems library
-- **WHEN** `KochCurveSystem().prepare().simulate(horizon=3)` runs without a compiler
+- **WHEN** the Koch curve system of `docs/examples/mathematics/fractals/plot_koch_curve.py`, built on
+  `shared.general.rewriting`, runs `prepare().simulate(horizon=3)` without a compiler
 - **THEN** the compiler of the rewriting form is chosen automatically, the run rewrites the word once per frame, and
-  `skcomplex.core.engine` imports nothing from `skcomplex.systems`
+  `skcomplex.engine` imports nothing from the gallery
 
 #### Scenario: Quantum system without its compiler
 - **WHEN** a quantum system runs through `simulate` without a compiler
@@ -248,7 +250,8 @@ position and velocity and states of order 1 by the sparsity of the Jacobian of t
 SHALL raise `SolverError` naming the state that prevents it and a solver that needs no split.
 
 #### Scenario: Fourth order
-- **WHEN** a harmonic oscillator written with `HamiltonianInteraction` runs to time 10 with steps of 0.1 and of 0.05
+- **WHEN** a harmonic oscillator whose states `q` and `p` take the rate laws of Hamilton's equations runs to time 10
+  with steps of 0.1 and of 0.05
 - **THEN** the error at the end shrinks by a factor between 14 and 18
 
 #### Scenario: Non-separable Hamiltonian
@@ -267,8 +270,8 @@ real time with `RealTimeClock()`, to watch a run in Rerun as it goes.
 ### Requirement: Simulating checks states and scheduled values
 With `checked=True`, `simulate` SHALL raise a `ValidationError` naming the state and the time when a state leaves its
 domain, and `checked` SHALL default to `False`. A value that drive data sets SHALL be checked against the domain of its
-parameter, as an initial value is, and against the transition and emission matrices it enters, and a failure SHALL
-raise a `ValidationError`, or a `ParameterError`, which derives from it, naming the parameter and the time.
+constant, as an initial value is, and against the transition and emission matrices it enters, and a failure SHALL
+raise a `ValidationError`, or a `ParamError`, which derives from it, naming the constant and the time.
 
 #### Scenario: Checked run
 - **WHEN** a law moves a state of an alphabet of labels outside the alphabet in a run with `checked=True`
@@ -276,7 +279,7 @@ raise a `ValidationError`, or a `ParameterError`, which derives from it, naming 
 
 #### Scenario: Scheduled probability above one
 - **WHEN** drive data sets the probability of staying in a two-state chain to 1.5 at time 3
-- **THEN** a `ParameterError`, caught by `except ValidationError`, names the parameter, the time 3, and the negative
+- **THEN** a `ParamError`, caught by `except ValidationError`, names the constant, the time 3, and the negative
   entry of the transition matrix
 
 ### Requirement: Runs record their draws on request
@@ -299,11 +302,11 @@ Draws of laws and draws that agent rules make through the named draw of the syst
 
 ### Requirement: Runs replay recorded draws with their log-probability
 `simulate` SHALL take `replay`, a trajectory recorded with its draws, and SHALL force every named draw and every jump
-firing to its recorded value while it computes the arguments of each distribution from the current parameters and
+firing to its recorded value while it computes the arguments of each distribution from the current constants and
 states. The replayed trajectory SHALL hold the total log-probability of the forced draws as `log_probability`.
 
 #### Scenario: Replay at the recording parameters
-- **WHEN** a recorded run of the stochastic Deffuant system is replayed with the same parameters
+- **WHEN** a recorded run of the stochastic Deffuant system is replayed with the same constants
 - **THEN** the replayed states equal the recorded states, and `log_probability` equals the sum of the log-probabilities
   of the recorded draws
 
@@ -350,10 +353,11 @@ frame, in the order of the members at that frame.
   `get_agents` gives
 
 ### Requirement: Stiff reaction diffusion runs fast
-Ready-made reaction diffusion systems SHALL run 40 by 40 sites to the end times of Turing pattern studies in seconds.
+Reaction diffusion systems SHALL run 40 by 40 sites to the end times of Turing pattern studies in seconds.
 
 #### Scenario: Schnakenberg
-- **WHEN** `SchnakenbergSystem(shape=(40, 40), Dv=40)` simulates until 40
+- **WHEN** the Schnakenberg system of `docs/examples/chemistry/pattern_formation/plot_schnakenberg.py` with
+  `shape=(40, 40)` and `Dv=40` simulates until 40
 - **THEN** it finishes in under 30 seconds and forms the same pattern as before
 
 ### Requirement: Agent simulations take initial states
@@ -363,11 +367,13 @@ name that is no state of the group SHALL raise a `ValidationError` that names it
 raise one that names the group size.
 
 #### Scenario: Opinions of voters
-- **WHEN** a `VoterSystem` on `nx.star_graph(10)` is prepared with the data `{'voters.opinion': x0}` and simulated
+- **WHEN** a voter system built from a group `voters` on `nx.star_graph(10)` and an update law is prepared with the data
+  `{'voters.opinion': x0}` and simulated
 - **THEN** the opinions of the first frame equal `x0`
 
 #### Scenario: Node of walkers
-- **WHEN** a `RandomWalkSystem(walk='network')` of 5 walkers is prepared with the data `{'walkers.node': [0, 0, 1, 1, 2]}` and simulated
+- **WHEN** a random walk of 5 walkers on a network, built from a group `walkers` and an update law, is prepared with the
+  data `{'walkers.node': [0, 0, 1, 1, 2]}` and simulated
 - **THEN** the walkers sit at those nodes in the first frame
 
 #### Scenario: Wrong length
@@ -401,7 +407,8 @@ solver when the drift is not affine in the state, when a coefficient depends on 
 on the state, and validation SHALL reject events, jumps, boundaries, delays, and renewals under it.
 
 #### Scenario: Nonlinear drift
-- **WHEN** `WeakeningOrnsteinUhlenbeckSystem` is simulated with the exact solver
+- **WHEN** a group `particles` whose state `x` has a drift that is not affine in `x` is simulated with the exact
+  solver
 - **THEN** it raises a `SolverError` that names `particles.x` and suggests `SDESolver`
 
 #### Scenario: Multiplicative noise
@@ -418,7 +425,7 @@ without one SHALL raise a `ValidationError` that shows how to pass one.
 - **THEN** the run ends at time 5
 
 #### Scenario: No end time
-- **WHEN** a user calls `SIRSystem().prepare().simulate()` with no horizon
+- **WHEN** a user calls `prepare().simulate()` with no horizon on an SIR system built from three elements and jump laws
 - **THEN** it raises a `ValidationError` that shows `simulate(horizon=10)` and an array of frame times
 
 #### Scenario: Static system
@@ -426,11 +433,11 @@ without one SHALL raise a `ValidationError` that shows how to pass one.
 - **THEN** it returns the one frame at the start time
 
 #### Scenario: No default on the class
-- **WHEN** a reviewer reads `BaseSystem` and the ready-made systems
+- **WHEN** a reviewer reads `BaseSystem` and the system classes of the gallery
 - **THEN** no class sets `_horizon`, and no docstring states a default run
 
 #### Scenario: No run settings on the constructor
-- **WHEN** a user builds `System(until=5.0)` or `LotkaVolterraSystem(dt=0.1)`
+- **WHEN** a user builds `System(until=5.0)` or `System(dt=0.1)`
 - **THEN** Python raises a `TypeError` for the unexpected keyword
 
 ### Requirement: Simulating runs a prepared system
@@ -440,14 +447,59 @@ solver and the backend SHALL be settings of the system, chosen by `prepare` when
 as a Rerun recording, SHALL take the role of callbacks.
 
 #### Scenario: Simulating a ready-made system
-- **WHEN** a user calls `SIRSystem().prepare().simulate(horizon=10)`
+- **WHEN** a user calls `prepare().simulate(horizon=10)` on an SIR system built from three elements and jump laws
 - **THEN** it returns a trajectory of the system up to time 10, with the solver `prepare` chose
 
 #### Scenario: Settings of a system class
-- **WHEN** a user calls `SIRSystem().prepare().simulate(horizon=10)` with no other arguments
+- **WHEN** a user calls `prepare().simulate(horizon=10)` with no other arguments on an instance of an SIR system
+  class
 - **THEN** the run uses the solver, observables, and initial state the class sets
 
 #### Scenario: No removed arguments
 - **WHEN** a user calls `simulate(until=10)`, `simulate(dt=0.1)`, `simulate(initial_state={...})` or
   `simulate(schedule={...})`
 - **THEN** Python raises a `TypeError` for the unexpected keyword
+
+### Requirement: The library holds the laws of the operator form
+A `DynamicLaw` whose `target` lies in a Hilbert space SHALL state the operator form. Its `rate` SHALL add a Hermitian
+operator to the generator, and each of its `jumps` SHALL add the collapse operator of its `change` at the non-negative
+`frequency` of the jump. The law SHALL lower them into the private terms of the generator and of the
+dissipators, and `OperatorCompiler` SHALL compile them, checking at compile time that the generator is Hermitian.
+
+#### Scenario: Interaction over a lattice
+- **WHEN** a nearest-neighbour exchange interaction acts on a group of 8 spins on a periodic lattice
+- **THEN** the compiled generator holds 8 exchange terms, one per bond, and equals the matrix of their sum
+
+#### Scenario: Non-Hermitian generator
+- **WHEN** a user declares the generator `q.plus` for a qubit `q`
+- **THEN** compiling raises a named error that names the law and says to add its adjoint
+
+#### Scenario: A law of another form
+- **WHEN** an element of a Hilbert space returns a `DynamicLaw` with `noise`, `update`, or `events`
+- **THEN** compiling raises the issue `operator-term`, which names the law and `OperatorCompiler`
+
+### Requirement: The library solves the operator form
+The library SHALL hold the solvers of the operator form in `skcomplex.engine.solvers`: `UnitarySolver` for the
+Schrödinger equation, `LindbladSolver` for the master equation, and `JumpTrajectoriesSolver` for quantum trajectories
+drawn from the run's random stream, on QuTiP from the `physics-quantum` extra. `OperatorCompiler` SHALL name
+`LindbladSolver` as its default, so an operator problem runs without the gallery.
+
+#### Scenario: Rabi oscillation
+- **WHEN** a two-level operator problem with Hamiltonian `omega / 2 * sigma_x` starts in the up state and runs with
+  `UnitarySolver` to time `pi / omega`
+- **THEN** the expectation of `sigma_z` goes from 1 to -1 as `cos(omega t)` within 1e-6 and the norm stays 1 within
+  1e-8
+
+#### Scenario: Spontaneous decay
+- **WHEN** a two-level operator problem starts excited with the dissipator `sigma_minus` of rate `gamma` and runs with
+  the default solver
+- **THEN** the run uses `LindbladSolver`, the excited population decays as `exp(-gamma t)` within 1e-6, and the trace
+  stays 1 within 1e-10
+
+#### Scenario: Reproducible jumps
+- **WHEN** the decaying two-level problem runs twice with `JumpTrajectoriesSolver` and the same seed
+- **THEN** the two trajectories are identical, including the jump times
+
+#### Scenario: Solvers without the gallery
+- **WHEN** `skcomplex.engine.solvers` is imported and an operator problem built from core names runs
+- **THEN** nothing is imported from `docs/examples/shared` or `skcomplex.systems`

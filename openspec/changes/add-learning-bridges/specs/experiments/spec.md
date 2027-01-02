@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Identification and calibration select their settings by cross-validation
-`identify` and `calibrate` SHALL accept a splitter or a number of folds as `cv`, `groups`, a parameter grid as
+`identify` and `calibrate` SHALL accept a splitter or a number of folds as `cv`, `groups`, a param grid as
 `param_grid`, and `refit`, the metric of `scoring` that ranks settings. They SHALL fit every setting on the training
 runs of every fold, score it on the test runs, fit again with the best setting, and report `cv_results`,
 `best_params`, and `best_score`. `cv` of `identify` SHALL split only the times its `validation` leaves.
@@ -70,7 +70,7 @@ fitted value, learned weights, initial states, and noise scales included, and th
 
 ### Requirement: Bayesian fits report predictive scores
 `calibrate(method='mcmc')` SHALL report `loo`, the Pareto smoothed importance sampling leave-one-out score, and `waic`,
-each with its expected log pointwise predictive density, standard error, and effective number of parameters, from the
+each with its expected log pointwise predictive density, standard error, and effective number of constants, from the
 pointwise log-likelihoods of the posterior draws. Other methods SHALL report `None`.
 
 #### Scenario: Missing term

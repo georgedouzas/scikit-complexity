@@ -1,0 +1,210 @@
+"""Sample encounter laws with finite particles by direct simulation Monte Carlo."""
+
+# Author: Georgios Douzas <gdouzas@icloud.com>
+# License: MIT
+
+import math
+
+import numpy as np
+from sage.all__sagemath_symbolics import SR
+
+from ..._tags import SolverTags, Tags
+from ...errors import SolverError
+from ...types import Array, Indices, IntArray
+from ..problems import Problem
+from ..problems._encounter_kernel import EncounterKernel
+from ._solver import Solver
+
+
+class KineticSolver(Solver):
+    """A solver that runs encounter laws with a finite number of particles.
+
+    Every density is held as counts of particles of one mass, chosen so that the largest starting density has `n`
+    particles. In each step a particle meets the field with a chance that grows with the density it meets, and picks an
+    outcome in proportion to its rate, so the run carries the noise of a finite population and approaches the gain and
+    loss equations as `n` grows, such as 1000 traders that swap money. It runs kinetic models of wealth, of opinions,
+    and of thin gases.
+
+    Read more in the user guide, under Solvers.
+
+    Args:
+        n:
+            The number of particles of the largest initial density.
+
+        dt:
+            The largest time step.
+
+    See Also:
+        GillespieSolver: Runs jumps of counted units exactly.
+
+    Examples:
+        >>> from skcomplex.engine.solvers import KineticSolver
+        >>> solver = KineticSolver(n=1000, dt=0.1)
+        >>> solver.n, solver.dt
+        (1000, 0.1)
+    """
+
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'ordinary differential equations',
+                time=frozenset({'continuous'}),
+                space=frozenset({'lattice', 'phase space'}),
+                law_forms=frozenset({'bilinear'}),
+                orders=frozenset({'integer'}),
+                draws=True,
+            ),
+        )
+
+    def __init__(
+        self,
+        n: int = 10_000,
+        dt: float = 0.01,
+    ) -> None:
+        self.n = n
+        self.dt = dt
+
+    def _check_problem(self, problem: Problem) -> Problem:
+        """Return a problem of encounter laws."""
+        if not problem.encounters:
+            error_msg = 'KineticSolver samples encounter laws, but the problem has none. Use an ODE solver.'
+            raise SolverError(error_msg)
+        if any(encounter.positions > 1 or not encounter.field.size for encounter in problem.encounters):
+            error_msg = (
+                'KineticSolver samples encounters of two densities over a lattice of classes, but the problem has '
+                'encounters at every position of a phase space or without a field. Use ScipyODESolver '
+                'or RungeKuttaSolver.'
+            )
+            raise SolverError(error_msg)
+        rates = any(not SR(value).is_zero() for value in problem.equations.values())
+        if rates or problem.events or problem.delays or problem.renewals:
+            error_msg = (
+                'KineticSolver samples encounter laws alone, but the problem also has rate laws, events, delays, '
+                'or renewals. Use ScipyODESolver or RungeKuttaSolver, which run them together.'
+            )
+            raise SolverError(error_msg)
+        if not (isinstance(self.n, int) and self.n > 0 and self.dt > 0):
+            error_msg = (
+                f'KineticSolver needs a positive integer n and a positive dt, not n = {self.n!r} and dt = {self.dt!r}.'
+            )
+            raise SolverError(error_msg)
+        return problem
+
+    def _prepare(self, context: Problem | None) -> None:
+        """Prepare the stepper for a problem and draw the particles of the initial state."""
+        super()._prepare(context)
+        problem = self.problem_
+        self._encounters = self._check_problem(problem).encounters
+        self.densities_ = self._get_densities(self._encounters)
+        self.mass_ = 0.0
+        self._counts: dict[tuple[int, ...], IntArray] = {}
+        self._sample(self.initial_state_)
+        self.initial_state_ = self._get_state(self.initial_state_)
+
+    def _sample(self, x: Array) -> None:
+        """Draw the particle counts of every density from a state."""
+        totals = [float(np.sum(x[indices])) for indices in self.densities_]
+        if min((float(np.min(x[indices])) for indices in self.densities_), default=0.0) < 0:
+            error_msg = 'KineticSolver samples nonnegative densities, but a density of the state is negative.'
+            raise SolverError(error_msg)
+        self.mass_ = max(totals, default=0.0) / self.n or 1.0
+        for indices, total in zip(self.densities_, totals, strict=True):
+            count = round(total / self.mass_)
+            weights = x[indices] / total if total > 0 else np.full(indices.size, 1 / indices.size)
+            self._counts[tuple(indices.tolist())] = self.random_state_.multinomial(count, weights).astype(np.int64)
+
+    def _get_state(self, x: Array) -> Array:
+        """Return a state with every density replaced by its empirical density."""
+        state = x.copy()
+        for indices in self.densities_:
+            state[indices] = self._counts[tuple(indices.tolist())] * self.mass_
+        return state
+
+    def _move(self, encounter: EncounterKernel, p: Array, step: float) -> None:
+        """Move the candidates that encounter in one step to their outcome activities."""
+        counts = self._counts[tuple(encounter.candidate.tolist())]
+        field = self._counts[tuple(encounter.field.tolist())] * self.mass_
+        test = self._counts[tuple(encounter.test.tolist())]
+        candidates, fields, outcomes = encounter.entries
+        rates = encounter.get_weights(p) * field[fields]
+        totals = np.bincount(candidates, rates, minlength=counts.size)
+        movers = self.random_state_.binomial(counts, -np.expm1(-totals * step))
+        bounds = np.searchsorted(candidates, np.arange(counts.size + 1))
+        for activity in np.flatnonzero(movers):
+            selected = slice(bounds[activity], bounds[activity + 1])
+            shares = self.random_state_.multinomial(movers[activity], rates[selected] / totals[activity])
+            counts[activity] -= movers[activity]
+            np.add.at(test, outcomes[selected], shares)
+
+    def _apply_bilinear(self, encounter: EncounterKernel, p: Array, step: float) -> None:
+        """Add the particles of a positive rate, or remove those of a negative rate."""
+        rates = encounter.get_rate_matrix(p)
+        counts = self._counts[tuple(encounter.candidate.tolist())]
+        field = self._counts[tuple(encounter.field.tolist())] * self.mass_
+        if not np.any(rates < 0):
+            test = self._counts[tuple(encounter.test.tolist())]
+            candidates, fields, outcomes = encounter.entries
+            births = self.random_state_.poisson(counts[candidates] * encounter.get_weights(p) * field[fields] * step)
+            np.add.at(test, outcomes, births)
+            return
+        if np.any(rates > 0) or not np.array_equal(encounter.test, encounter.candidate):
+            error_msg = (
+                f'KineticSolver samples a bilinear law of one sign, with a loss from its first density, but '
+                f'{encounter.owner} has other rates or another target. Split the law.'
+            )
+            raise SolverError(error_msg)
+        counts -= self.random_state_.binomial(counts, -np.expm1(rates @ field * step))
+
+    def _step(self, p: Array, step: float) -> None:
+        """Apply every encounter law in turn for one step."""
+        actions = {'transition': self._move, 'bilinear': self._apply_bilinear}
+        for encounter in self._encounters:
+            actions[encounter.kind](encounter, p, step)
+
+    def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
+        """Sample the encounters of the particles from time `t` to time `until`.
+
+        Sampling takes equal steps no longer than `dt`. A state that differs from the empirical densities of the
+        particles, such as one an observer changed, is sampled into particles anew.
+
+        Args:
+            t:
+                The current time.
+
+            x:
+                The current state vector.
+
+            p:
+                The constant vector.
+
+            until:
+                The time to advance to.
+
+        Returns:
+            state:
+                The state vector at time `until`.
+
+        Raises:
+            SolverError:
+                A density of the state is negative.
+        """
+        if until <= t:
+            return x
+        if not self._counts or not np.allclose(self._get_state(x), x, rtol=1e-12, atol=0.0):
+            self._sample(x)
+        n_steps = max(1, math.ceil((until - t) / self.dt - 1e-12))
+        step = (until - t) / n_steps
+        for _ in range(n_steps):
+            self._step(p, step)
+        return self._get_state(x)
+
+    @staticmethod
+    def _get_densities(encounters: tuple[EncounterKernel, ...]) -> list[Indices]:
+        """Return the state indices of every density the encounters read or change."""
+        found: dict[tuple[int, ...], Indices] = {}
+        for encounter in encounters:
+            for indices in (encounter.candidate, encounter.field, encounter.test):
+                found.setdefault(tuple(indices.tolist()), indices)
+        return list(found.values())

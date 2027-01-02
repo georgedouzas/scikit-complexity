@@ -58,8 +58,8 @@ changes for massive simulations, and the batched, sharded, and large-system chan
 
 ## Impact
 
-- Core: `core/engine/backends/_jax.py` gains `device` and `precision`, and a new private module
-  `core/engine/backends/_jax_loops.py` holds the JAX loops, in the way `_numba_loops.py` holds the Numba loops. The
+- Core: `engine/backends/_jax.py` gains `device` and `precision`, and a new private module
+  `engine/backends/_jax_loops.py` holds the JAX loops, in the way `_numba_loops.py` holds the Numba loops. The
   solvers that read `accelerated` keep the state the loop returns without converting it.
 - Dependencies: none new. `jax` stays a runtime dependency. The GPU plugins `jax-cuda12-plugin`,
   `jax-cuda13-plugin`, and `jax-rocm7-plugin` are installed by the user through the extras of `jax`, as the README

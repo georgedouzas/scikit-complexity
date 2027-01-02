@@ -1,3 +1,3 @@
 # Engineering
 
-Examples of the systems of `skcomplex.systems.engineering`.
+Examples of engineering systems, each defined in its own script.

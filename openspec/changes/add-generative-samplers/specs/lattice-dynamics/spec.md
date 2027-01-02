@@ -37,9 +37,9 @@ settings are at fault.
 - **THEN** preparing the system raises `ValidationError` naming the rule
 
 ### Requirement: Total energies are given per member
-`ObjectiveLaw` SHALL take `total`, an expression of the namespace of a member whose sum over the members is the total
-objective, and a run SHALL record the total energy as `<interaction label>.energy` when it is given. The local
-objective SHALL keep scoring local moves.
+A `StaticLaw` SHALL take `total` in its `objective_params`, an expression of the namespace of a member whose sum over
+the members is the total objective, and a run SHALL record the total energy as `<interaction label>.energy` when it is
+given. The local objective SHALL keep scoring local moves.
 
 #### Scenario: Energy of the free field
 - **WHEN** the free field is run at temperature 1 with a given `total` for 1,000 units of time

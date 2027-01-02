@@ -1,0 +1,1118 @@
+"""Infer the states and constants of plain elements from the laws of their system."""
+
+# Author: Georgios Douzas <gdouzas@icloud.com>
+# License: MIT
+
+from __future__ import annotations
+
+import copy
+import inspect
+import re
+from collections.abc import Callable, Collection, Iterable, Mapping
+from dataclasses import is_dataclass
+from typing import Annotated, get_args, get_origin
+
+import numpy as np
+from sage.all__sagemath_symbolics import RR, SR, Expression
+from sage.sets.real_set import RealSet
+from shapely import Polygon
+
+from ...components.base import BaseComponent
+from ...components.elements import BaseElement
+from ...components.elements._element import GenericElement
+from ...components.laws.terms import (
+    BaseTerm,
+    ConstraintTerm,
+    NoiseTerm,
+    ObjectiveTerm,
+    RateTerm,
+    TopologyKind,
+    UpdateTerm,
+)
+from ...components.laws.utils._history import delayed, derivative, lag
+from ...components.spaces import BaseSpace, CellComplexSpace, ContinuousSpace, LatticeSpace, NetworkSpace
+from ...enums import VariableKind
+from ...errors import ParamError, SkcomplexError, SpaceError, ValidationError
+from ...types import Declaration, MatrixGroup, Member, Period, Quantity, Tensor
+from .._utils import binding_of, bound_labels, declarations_of
+from ..compile._laws import _BilinearLaw
+from ..problems import Entry, Problem
+from ..problems._composite_system import CompositeSystem
+from ..problems._declared_element import DeclaredElement
+from ..problems._field_element import FieldElement
+from ..problems._group_element import GroupElement
+from ..problems._topology_kernel import _TopologyRequest
+from ._compilation import Compilation, _Node
+from ._laws import LocalRuleLaw, _LinearProgramLaw, _RuleLaw
+
+RESERVED = ('label', 'n_members', 'space', 'values', 'on')
+REGION = 'region'
+LINKS = ('edges', 'hyperedges')
+MIN_RANK = 2
+OTHER = '__other'
+MEMBERSHIP = frozenset(
+    {
+        TopologyKind.ADD_NODE,
+        TopologyKind.REMOVE_NODE,
+        TopologyKind.REPLACE_NODE,
+        TopologyKind.CONTRACT_EDGE,
+        TopologyKind.DUPLICATE_NODE,
+    },
+)
+STARTING = re.compile(r"(?P<name>[A-Za-z_]\w*)(?:(?P<primes>'+)|\[-(?P<lag>[1-9]\d*)\])")
+
+type _Declared = tuple[object, Declaration]
+
+
+class _StateInference:
+    """Inference of the states and constants of elements that declare neither.
+
+    A value of such an element that some law changes is a state, of the order of the highest derivative its laws give,
+    and any other value is a constant. The kind of a value comes from its Python type hint or its value, and a
+    constraint from the allowed values in `Annotated`. A value named after an axis of a continuous space, such as `x`,
+    is the position of its member, and a value of a group whose members the laws add or remove is a state, even when no
+    law changes it. An element with `n_members` or `space` is a group of members, and a value given as an array holds
+    one value per member, such as the heights of `1000` molecules, while a single value is shared. On a lattice, a
+    network, or a mesh, the members are the sites of a field, so laws can read `laplacian(u)` or a sum over neighbours.
+    With `on='edges'` or `on='hyperedges'` the members sit on the links of a network instead, such as the signed links
+    of triadic percolation.
+    """
+
+    def __init__(self, census: Callable[[CompositeSystem, Mapping[str, list[BaseElement]]], Compilation]) -> None:
+        self.census = census
+
+    @staticmethod
+    def _get_values(element: GenericElement) -> dict[str, object]:
+        """Return the values of a plain element by name, from its arguments and mappings."""
+        given = {name: value for name, value in element._get_given_values().items() if not STARTING.fullmatch(name)}
+        for name in given:
+            if name in RESERVED or not name.isidentifier():
+                error_msg = (
+                    f'Element {element.label!r} cannot take a value named {name!r}. Values need Python names that are '
+                    f'not one of {", ".join(RESERVED)}, such as states={{"x": 10.0}}, or the name of a value with '
+                    "primes or a past index, such as states={\"x'\": 1.0} or states={'y[-1]': 0.5}."
+                )
+                raise ValidationError(error_msg)
+        params = element.get_params(deep=False)
+        arguments = {
+            name: params[name]
+            for name in element._get_hints()
+            if name in params and name not in RESERVED and not is_dataclass(params[name])
+        }
+        return arguments | given
+
+    @staticmethod
+    def _get_starting(
+        element: GenericElement,
+        values: Mapping[str, object],
+        skipped: Collection[str] = (),
+    ) -> dict[str, dict[int, object]]:
+        """Return the starting values of derivatives and past values, by value and index."""
+        starting: dict[str, dict[int, object]] = {}
+        for name, value in (element.values or {}).items():
+            found = STARTING.fullmatch(name)
+            if found is None or name in skipped:
+                continue
+            base = found.group('name')
+            if base not in values:
+                error_msg = (
+                    f'Element {element.label!r} takes the starting value {name!r}, but it has no value named '
+                    f'{base!r}. Give it with the value, such as states={{{base!r}: 0.0, {name!r}: 1.0}}.'
+                )
+                raise ValidationError(error_msg)
+            index = len(found.group('primes')) if found.group('primes') else int(found.group('lag'))
+            starting.setdefault(base, {})[index] = value
+        return starting
+
+    @staticmethod
+    def _get_histories(element: GenericElement, delays: Collection[str]) -> dict[str, tuple[str, object]]:
+        """Return the history of every value the laws read with a delay."""
+        histories = {}
+        for name, value in (element.values or {}).items():
+            found = STARTING.fullmatch(name)
+            if found is not None and found.group('lag') == '1' and found.group('name') in delays:
+                histories[found.group('name')] = (name, value)
+        return histories
+
+    @staticmethod
+    def _get_rule_derivatives(element: GenericElement) -> dict[str, tuple[str, str, object]]:
+        """Return the starting derivatives of the values of agents, by engine name."""
+        derivatives = {}
+        for name, value in (element.values or {}).items():
+            found = STARTING.fullmatch(name)
+            if found is not None and found.group('primes'):
+                base = found.group('name')
+                derivatives[f'{base}_d{len(found.group("primes"))}'] = (name, base, value)
+        return derivatives
+
+    @staticmethod
+    def _get_free_order(element: GenericElement, name: str) -> int | None:
+        """Return the order of a value that moves freely, or `None`."""
+        primes = [
+            len(found.group('primes'))
+            for given in (element.values or {})
+            if (found := STARTING.fullmatch(given)) is not None
+            and found.group('name') == name
+            and found.group('primes')
+        ]
+        return max(primes) + 1 if primes else None
+
+    @staticmethod
+    def _get_memory(element: GenericElement, name: str, delays: Collection[str]) -> int:
+        """Return the number of past values an agent remembers of a value."""
+        indices = [
+            int(found.group('lag'))
+            for given in (element.values or {})
+            if (found := STARTING.fullmatch(given)) is not None
+            and found.group('name') == name
+            and found.group('lag')
+            and name not in delays
+        ]
+        return max(indices, default=0)
+
+    @staticmethod
+    def _get_link(element: GenericElement) -> tuple[str, str | None] | None:
+        """Return the part of a network an element sits on and its layer."""
+        if element.on in LINKS:
+            return str(element.on), None
+        if isinstance(element.space, NetworkSpace) and isinstance(element.on, str):
+            return 'edges', element.on
+        return None
+
+    @staticmethod
+    def _get_count(element: GenericElement) -> int | None:
+        """Return the number of members of an element, or `None` for one element."""
+        if element.n_members is not None:
+            return int(element.n_members)
+        if isinstance(element.space, NetworkSpace) and element.on == 'hyperedges':
+            return len(element.space.prepare().hyperedges_)
+        link = _StateInference._get_link(element)
+        if element.space is not None and link is not None:
+            return element.space.prepare()._count_parts(*link)
+        if element.space is not None and not element.space._has_sites():
+            return 1
+        if element.space is not None:
+            return element.space.prepare()._count_parts('sites', None)
+        return None
+
+    @staticmethod
+    def _get_axes(element: GenericElement, agents: bool = False, space: BaseSpace | None = None) -> tuple[str, ...]:
+        """Return the axes of the continuous space of an element, or none."""
+        space = element.space or (space if isinstance(space, ContinuousSpace) else None)
+        if isinstance(space, ContinuousSpace) or (agents and isinstance(space, LatticeSpace | NetworkSpace)):
+            return space.prepare().axes_
+        return ()
+
+    @staticmethod
+    def _is_single(element: GenericElement) -> bool:
+        """Return whether an element is one member whose values, even arrays, are its own."""
+        space = element.space
+        no_sites = space is None or not space._has_sites()
+        return element.n_members is None and no_sites and _StateInference._get_link(element) is None
+
+    @staticmethod
+    def _get_rows(element: GenericElement, value: object) -> object:
+        """Return the values of the members of an element, one row for a single element."""
+        return [value] if _StateInference._is_single(element) else value
+
+    @staticmethod
+    def _holds_objects(value: object) -> bool:
+        """Return whether a value holds one object per member that is not a number."""
+        if not isinstance(value, np.ndarray) or value.dtype != object:
+            return False
+        return not all(isinstance(item, int | float | complex) for item in value.ravel())
+
+    @staticmethod
+    def _get_member_value(element: GenericElement, name: str, value: object, count: int | None) -> object:
+        """Return the value of one member, checking an array holds one per member."""
+        array = np.asarray(value, dtype=object)
+        if count is None or array.ndim == 0 or _StateInference._is_single(element):
+            return value
+        space = element.space
+        if isinstance(space, LatticeSpace) and element.n_members is None and len(space.prepare().shape_) > 1:
+            shape = tuple(space.shape_)
+            if array.shape[: len(shape)] == shape:
+                array = array.reshape(count, *array.shape[len(shape) :])
+        if array.shape[0] != count and count == 1 and element.n_members is None:
+            return value
+        if array.shape[0] != count:
+            error_msg = (
+                f'Element {element.label!r} has {count} members but its value {name!r} has {array.shape[0]} entries. '
+                f'Give one entry per member, or a single value that every member shares.'
+            )
+            raise ValidationError(error_msg)
+        return array[0]
+
+    @staticmethod
+    def _get_new_member_default(
+        element: GenericElement,
+        name: str,
+        declared: _Declared,
+        member: object,
+    ) -> _Declared:
+        """Return the declaration of a value per member, defaulting to the class default."""
+        parameter = inspect.signature(type(element)).parameters.get(name)
+        if parameter is None or parameter.default is inspect.Parameter.empty:
+            return declared
+        default = parameter.default
+        if np.ndim(np.asarray(default, dtype=object)) != np.ndim(np.asarray(member, dtype=object)):
+            return declared
+        return default, declared[1]
+
+    @staticmethod
+    def _get_class_defaults(element: GenericElement, names: Collection[str]) -> dict[str, object]:
+        """Return the default of every value the element class gives a default."""
+        parameters = inspect.signature(type(element)).parameters
+        return {
+            name: parameters[name].default
+            for name in names
+            if name in parameters and parameters[name].default is not inspect.Parameter.empty
+        }
+
+    @staticmethod
+    def _is_plain(component: BaseComponent) -> bool:
+        """Return whether an element has values or members but declares no states."""
+        if not isinstance(component, GenericElement) or isinstance(component, DeclaredElement):
+            return False
+        if component._get_compiler() is not None:
+            return False
+        valueless = not _StateInference._get_values(component) and component.n_members is None
+        if valueless and not isinstance(component.space, NetworkSpace):
+            return False
+        declarations = component.get_declarations()
+        return not any(fields['kind'] in ('state', 'constant') for fields in declarations.values())
+
+    @staticmethod
+    def _get_quantity(annotation: object) -> str | None:
+        """Return the name of the quantity in the `Annotated` of a value, or `None`."""
+        for item in get_args(annotation)[1:] if get_origin(annotation) is Annotated else ():
+            if isinstance(item, Quantity):
+                item._check()
+                return item.name
+        return None
+
+    @staticmethod
+    def _get_group(annotation: object) -> MatrixGroup | None:
+        """Return the matrix group in the `Annotated` of a value, or `None`."""
+        for item in get_args(annotation)[1:] if get_origin(annotation) is Annotated else ():
+            if isinstance(item, MatrixGroup):
+                return item
+        return None
+
+    @staticmethod
+    def _get_period(annotation: object) -> float | None:
+        """Return the period in the `Annotated` of a value, or `None`."""
+        for item in get_args(annotation)[1:] if get_origin(annotation) is Annotated else ():
+            if isinstance(item, Period):
+                item._check()
+                return float(item.length)
+        return None
+
+    @staticmethod
+    def _get_symmetry(annotation: object) -> str | None:
+        """Return the symmetry of the tensor in the `Annotated` of a value, or `None`."""
+        for item in get_args(annotation)[1:] if get_origin(annotation) is Annotated else ():
+            if isinstance(item, Tensor):
+                item._check()
+                return item.symmetry
+        return None
+
+    @staticmethod
+    def _get_member(annotation: object) -> str | None:
+        """Return the label of the group in the `Annotated` of a value, or `None`."""
+        for item in get_args(annotation)[1:] if get_origin(annotation) is Annotated else ():
+            if isinstance(item, Member):
+                item._check()
+                return item.group
+        return None
+
+    def _get_declared_value(
+        self,
+        element: GenericElement,
+        name: str,
+        value: object,
+        order: float | None,
+        *,
+        lags: int = 0,
+        starting: Mapping[int, object] | None = None,
+        role: str | None = None,
+        moving: bool = False,
+        history: object = None,
+        control: bool = False,
+        objects: bool = False,
+        probing: bool = False,
+    ) -> _Declared:
+        """Return the value and the declaration of a value as a state or a constant."""
+        annotation = element._get_hints().get(name, inspect.Parameter.empty)
+        domain = GenericElement._get_domain_of(annotation, value)
+        if probing and isinstance(domain, RealSet) and not Entry._contains(domain, value):
+            domain = RR
+        quantity = self._get_quantity(annotation)
+        period = self._get_period(annotation)
+        member = self._get_member(annotation)
+        group = self._get_group(annotation)
+        if period is not None and role is None:
+            role = 'direction' if moving else 'phase'
+        if objects:
+            domain = object
+        symmetry = self._get_symmetry(annotation)
+        vector, n_dim, tensor = (False, None, symmetry) if symmetry or objects else element._get_shape_of(value)
+        if symmetry is None and not objects:
+            value = element._get_matrix_entries(value, tensor)
+        starting = {
+            index: item if symmetry else element._get_matrix_entries(item, tensor)
+            for index, item in (starting or {}).items()
+        }
+        count = lags or max(int(order or 1) - 1, 0)
+        unread = sorted(index for index in starting if index > count)
+        if unread and order is not None:
+            error_msg = (
+                f'Element {element.label!r} takes a starting value of {name!r} at index {unread[0]}, but its laws read '
+                f'{count} derivatives or past values of it.'
+            )
+            raise ValidationError(error_msg)
+        if order is None:
+            return value, {'kind': 'constant', 'domain': domain, 'vector': vector, 'n_dim': n_dim, 'tensor': tensor}
+        if control:
+            bounds = (float(domain.inf()), float(domain.sup())) if isinstance(domain, RealSet) else None
+            return value, {'kind': 'constant', 'domain': domain, 'control': True, 'bounds': bounds}
+        if order == 0:
+            fields: Declaration = {
+                'kind': 'state',
+                'domain': domain,
+                'vector': vector,
+                'n_dim': n_dim,
+                'tensor': tensor,
+                'algebraic': True,
+                'role': role,
+                'quantity': quantity,
+            }
+            return value, fields
+        if group is not None:
+            return value, {'kind': 'state', 'group': group, 'role': role, 'quantity': quantity}
+        missing = value if lags else 0.0
+        initial = tuple(starting.get(index, missing) for index in range(1, count + 1)) if starting else ()
+        steps = 1 if lags else order
+        fields = {
+            'kind': 'state',
+            'domain': domain,
+            'vector': vector,
+            'n_dim': n_dim,
+            'tensor': tensor,
+            'order': steps,
+            'lags': lags,
+            'initial': initial,
+            'period': period,
+            'role': role,
+            'quantity': quantity,
+            'reference': member,
+            'history': history,
+        }
+        return value, fields
+
+    def _replace(
+        self,
+        system: CompositeSystem,
+        declare: Callable[[GenericElement, str, BaseSpace | None], list[BaseElement]],
+        scope: str = '',
+        space: BaseSpace | None = None,
+        kinds: frozenset[str] = frozenset(),
+    ) -> tuple[CompositeSystem, dict[str, list[BaseElement]]]:
+        """Return a copy of a system tree with its plain elements declared."""
+        space = system.space or space
+        replaced: dict[str, list[BaseElement]] = {}
+        elements: list[BaseElement] = []
+        for element in system.elements:
+            placed = self._get_placed(element, space, kinds)
+            path = f'{scope}{element.label}'
+            declared = declare(placed, path, space) if self._is_plain(placed) else [placed]
+            if len(declared) != 1 or declared[0] is not element:
+                replaced[path] = declared
+            elements += declared
+        systems = []
+        for nested in system.systems:
+            if not isinstance(nested, CompositeSystem):
+                systems.append(nested)
+                continue
+            copy, found = self._replace(nested, declare, f'{scope}{nested.label}/', space, kinds)
+            systems.append(copy)
+            replaced.update(found)
+        copied = CompositeSystem(
+            system.label,
+            elements=elements,
+            interactions=list(system.interactions),
+            systems=systems,
+            space=system.space,
+            time=system.time,
+            solver=system.solver,
+        )
+        if hasattr(system, 'observables'):
+            copied.observables = list(system.observables)
+        return copied, replaced
+
+    @classmethod
+    def _has_plain(cls, system: CompositeSystem, space: BaseSpace | None = None) -> bool:
+        """Return whether a system tree holds a plain element."""
+        space = system.space or space
+        if any(cls._is_plain(cls._get_placed(element, space)) for element in system.elements):
+            return True
+        return any(isinstance(nested, CompositeSystem) and cls._has_plain(nested, space) for nested in system.systems)
+
+    @staticmethod
+    def _get_lags(law: BaseTerm, named: Mapping[str, str]) -> dict[str, int]:
+        """Return the number of past values a law reads of every value, by its dotted name."""
+        lags: dict[str, int] = {}
+        values = law._get_values() if isinstance(law, BaseTerm) else []
+        for value in values:
+            if not isinstance(value, Expression):
+                continue
+            for found in value.find(lag(SR.wild(0), SR.wild(1))):
+                state, steps = found.operands()
+                read = str(state).removesuffix(OTHER)
+                if read in named and SR(steps).is_integer():
+                    name = named[read]
+                    lags[name] = max(int(steps), lags.get(name, 0))
+        return lags
+
+    @staticmethod
+    def _get_controls(compilation: Compilation) -> set[str]:
+        """Return the dotted names of the values an objective law steers as its controls."""
+        census = Compilation._get_required(compilation.census, 'census')
+        return {
+            entry.name
+            for record in census.records
+            if isinstance(record.law, ObjectiveTerm) and record.law.controls is not None
+            for entry in record.targets
+        }
+
+    @staticmethod
+    def _get_delays(compilation: Compilation) -> set[str]:
+        """Return the dotted names of the values the laws read with a delay."""
+        census = Compilation._get_required(compilation.census, 'census')
+        layout = Compilation._get_required(compilation.layout, 'layout')
+        named = {
+            str(block.symbols[variable]): entry.name
+            for block in layout.blocks.values()
+            for variable, entry in block.entries.items()
+        }
+        patterns = (delayed(SR.wild(0), SR.wild(1)), delayed(SR.wild(0), SR.wild(1), SR.wild(2)))
+        delays = set()
+        for record in census.records:
+            values = record.law._get_values() if isinstance(record.law, BaseTerm) else []
+            for value in values:
+                if not isinstance(value, Expression):
+                    continue
+                found = [item for pattern in patterns for item in value.find(pattern)]
+                delays |= {named[str(item.operands()[0])] for item in found if str(item.operands()[0]) in named}
+        return delays
+
+    @staticmethod
+    def _get_derivative_orders(law: BaseTerm, named: Mapping[str, str]) -> dict[str, int]:
+        """Return the highest derivative a law reads of every value, by its dotted name."""
+        orders: dict[str, int] = {}
+        for value in law._get_values():
+            if not isinstance(value, Expression):
+                continue
+            for found in value.find(derivative(SR.wild(0), SR.wild(1))):
+                state, steps = found.operands()
+                if str(state) in named and SR(steps).is_integer():
+                    name = named[str(state)]
+                    orders[name] = max(int(steps), orders.get(name, 0))
+        return orders
+
+    @staticmethod
+    def _get_order(name: str, order: float, known: float | None) -> float:
+        """Return the higher of two orders of a value, both integers or equal."""
+        if known is None or known == order:
+            return order
+        if not float(order).is_integer() or not float(known).is_integer():
+            fractional, other = (known, order) if float(order).is_integer() else (order, known)
+            error_msg = (
+                f'The value {name} has a fractional derivative of order {fractional} and a derivative of order '
+                f'{other}. Give every rate law of {name} the same target, such as `fractional(x, {fractional})`.'
+            )
+            raise ValidationError(error_msg)
+        return max(order, known)
+
+    @staticmethod
+    def _check_rate_order(name: str, order: float, known: float | None) -> None:
+        """Raise an error for rate laws of two integer orders on one state."""
+        if known is None or known == order or not float(order).is_integer() or not float(known).is_integer():
+            return
+        low, high = sorted((int(order), int(known)))
+        error_msg = (
+            f'The state {name} has rate laws of order {low} and of order {high}, but the rates of a state add up '
+            f'only on one derivative. Write each law on the same derivative, such as both on the derivative of '
+            f'order {high}, or derive the rates from one interaction.'
+        )
+        raise ValidationError(error_msg)
+
+    @staticmethod
+    def _get_densities(law: BaseTerm, named: Mapping[str, str]) -> list[str]:
+        """Return the names of the densities a bilinear form reads."""
+        if not isinstance(law, _BilinearLaw):
+            return []
+        return [named[str(item)] for item in (law.first, law.second) if item is not None and str(item) in named]
+
+    @staticmethod
+    def _get_orders(compilation: Compilation) -> tuple[dict[str, float], dict[str, int]]:
+        """Return the order and the past values of every value the laws use."""
+        census = Compilation._get_required(compilation.census, 'census')
+        layout = Compilation._get_required(compilation.layout, 'layout')
+        named = {
+            str(item): entry.name
+            for block in layout.blocks.values()
+            for variable, entry in block.entries.items()
+            for item in (block.symbols[variable], *Problem.get_real_components_of(block.symbols[variable]))
+        }
+        orders: dict[str, float] = {}
+        rates: dict[str, float] = {}
+        lags: dict[str, int] = {}
+        for record in census.records:
+            law = record.law
+            for name in _StateInference._get_densities(law, named):
+                orders[name] = _StateInference._get_order(name, 1, orders.get(name))
+            for name, steps in _StateInference._get_lags(law, named).items():
+                lags[name] = max(steps, lags.get(name, 0))
+            order = (
+                (law._get_order() or 1)
+                if isinstance(law, RateTerm | NoiseTerm)
+                else 0 if isinstance(law, _LinearProgramLaw) else 1
+            )
+            names = [entry.name for entry in record.targets]
+            if isinstance(law, ConstraintTerm) and law.target is not None and str(law.target) in named:
+                names.append(named[str(law.target)])
+                order = 0
+            for name in names:
+                if isinstance(law, RateTerm):
+                    _StateInference._check_rate_order(name, order, rates.get(name))
+                    rates[name] = order
+                orders[name] = _StateInference._get_order(name, order, orders.get(name))
+            if isinstance(law, ConstraintTerm):
+                for name, steps in _StateInference._get_derivative_orders(law, named).items():
+                    orders[name] = _StateInference._get_order(name, steps, orders.get(name))
+        return orders, lags
+
+    def get_declared(self, system: CompositeSystem) -> tuple[CompositeSystem, dict[str, list[BaseElement]]]:
+        """Return a system tree whose plain elements declare what their laws show.
+
+        A probe declares every value as a state and collects the laws, and `errors_` keeps the failures of its
+        components. When the probe fails on a space, its system tree, or the system itself when the elements cannot
+        even be probed, is returned, so the compiler reports the failure with every other issue, such as a phase space
+        above its limit or a tensor value without a space.
+
+        Args:
+            system:
+                The system.
+
+        Returns:
+            system:
+                The system, or a copy whose plain elements are declared elements.
+
+            declared:
+                The declared elements by the path of the element they replace, which the compiler puts in place of
+                that element in the flat tree, so the tree is flattened once.
+        """
+        self.errors_: list[tuple[str, SkcomplexError]] = []
+        if not self._has_plain(system):
+            return system, {}
+
+        def probe(element: GenericElement, path: str, space: BaseSpace | None) -> list[BaseElement]:
+            return self._get_declared_elements(element, lambda name: 1, lambda name: 0, probing=True, space=space)
+
+        try:
+            probed, probes = self._replace(system, probe)
+        except SpaceError:
+            return system, {}
+        try:
+            compilation = self.census(probed, probes)
+        except SpaceError:
+            return probed, probes
+        self.errors_ = list(Compilation._get_required(compilation.census, 'census').errors)
+        orders, lags = self._get_orders(compilation)
+        orders = dict.fromkeys(self._get_rule_reads(compilation), 1) | orders
+        kinds = self._get_topology_kinds(compilation)
+        sizes = self._get_hyperedge_sizes(compilation)
+        links = self._get_edge_spaces(system)
+        agents = self._get_agent_groups(compilation)
+        steps = self._get_steps(compilation)
+        delays = self._get_delays(compilation)
+        controls = self._get_controls(compilation)
+        changed = {
+            entry.name: record.path
+            for record in Compilation._get_required(compilation.census, 'census').records
+            for entry in record.targets
+        }
+
+        def declare(element: GenericElement, path: str, space: BaseSpace | None) -> list[BaseElement]:
+            self._check_constants(element, path, changed)
+            agent = path in agents and not self._is_field(element, kinds)
+            delayed = frozenset(name.removeprefix(f'{path}.') for name in delays if name.startswith(f'{path}.'))
+            return self._get_declared_elements(
+                element,
+                (lambda name: 1) if agent else (lambda name: self._get_declared_order(element, path, name, orders)),
+                lambda name: max(
+                    lags.get(f'{path}.{name}', 0),
+                    self._get_memory(element, name, delayed) if agent else 0,
+                ),
+                kinds,
+                agents=path in agents,
+                sizes=sizes,
+                links=links,
+                delays=delayed,
+                controls=frozenset(name.removeprefix(f'{path}.') for name in controls if name.startswith(f'{path}.')),
+                steps={
+                    name.removeprefix(f'{path}.'): moved.removeprefix(f'{path}.')
+                    for name, moved in steps.items()
+                    if name.startswith(f'{path}.') and moved.startswith(f'{path}.')
+                },
+                space=space,
+            )
+
+        return self._replace(system, declare, kinds=kinds)
+
+    @staticmethod
+    def _check_constants(element: GenericElement, path: str, changed: Mapping[str, str]) -> None:
+        """Raise an error for a constant of an element that a law changes.
+
+        Args:
+            element:
+                The element whose constants are checked.
+
+            path:
+                The path of the element in the system.
+
+            changed:
+                The label of the law that changes a value, by the path of the value.
+
+        Raises:
+            ParamError:
+                A law changes a value the element gives in `constants`, named with the law and the fix.
+        """
+        for name in sorted(element._declared_constants):
+            law = changed.get(f'{path}.{name}')
+            if law is not None:
+                error_msg = (
+                    f'The laws of {law} change {path}.{name}, but {element.label!r} gives {name!r} in constants, '
+                    f'which keep one value through a run. Move {name!r} into states, such as '
+                    f'Element({element.label!r}, states={{{name!r}: ...}}).'
+                )
+                raise ParamError(error_msg)
+
+    @staticmethod
+    def _get_declared_order(element: GenericElement, path: str, name: str, orders: Mapping[str, float]) -> float | None:
+        """Return the order of a value the laws read, or the free order of a state."""
+        order = orders.get(f'{path}.{name}')
+        if order is None and name in element._declared_states:
+            return _StateInference._get_free_order(element, name) or 1
+        return order
+
+    @staticmethod
+    def _is_field(element: GenericElement, kinds: frozenset[str]) -> bool:
+        """Return whether an element is a field on the sites or the links of a space."""
+        space = element.space
+        if isinstance(space, NetworkSpace) and kinds:
+            return False
+        if _StateInference._get_link(element) is not None:
+            return True
+        return isinstance(space, LatticeSpace | NetworkSpace) and element.n_members is None
+
+    @staticmethod
+    def _get_steps(compilation: Compilation) -> dict[str, str]:
+        """Return what every update law adds to its target, as `v` in `x <- x + v`."""
+        census = Compilation._get_required(compilation.census, 'census')
+        layout = Compilation._get_required(compilation.layout, 'layout')
+        named = {
+            str(block.symbols[variable]): entry.name
+            for block in layout.blocks.values()
+            for variable, entry in block.entries.items()
+        }
+        steps: dict[str, str] = {}
+        for record in census.records:
+            law = record.law
+            if not isinstance(law, UpdateTerm) or not isinstance(law.value, Expression) or str(law.target) not in named:
+                continue
+            step = str((law.value - SR(law.target)).expand())
+            if step in named:
+                steps[named[step]] = named[str(law.target)]
+        return steps
+
+    @staticmethod
+    def _get_rule_reads(compilation: Compilation) -> set[str]:
+        """Return the dotted names of the values whose neighbours a local rule reads."""
+        census = Compilation._get_required(compilation.census, 'census')
+        layout = Compilation._get_required(compilation.layout, 'layout')
+        named = {
+            str(block.symbols[variable]): entry.name
+            for block in layout.blocks.values()
+            for variable, entry in block.entries.items()
+        }
+        reads: set[str] = set()
+        for record in census.records:
+            law = record.law
+            local = isinstance(law, LocalRuleLaw) or (isinstance(law, UpdateTerm) and law.neighborhood is not None)
+            if local and isinstance(law, LocalRuleLaw | UpdateTerm) and law.reads is not None:
+                reads.update(named[str(item)] for item in law.reads if str(item) in named)
+        return reads
+
+    @staticmethod
+    def _get_hyperedge_sizes(compilation: Compilation) -> frozenset[int]:
+        """Return the sizes of the hyperedges the laws add."""
+        census = Compilation._get_required(compilation.census, 'census')
+        sizes: list[int] = []
+        for record in census.records:
+            law = record.law
+            request = _TopologyRequest._get_request_of(law)
+            if request is not None and request.hyperedge is not None:
+                sizes.append(int(request.hyperedge))
+        return frozenset(sizes)
+
+    def _get_edge_spaces(self, system: CompositeSystem, space: BaseSpace | None = None) -> frozenset[int]:
+        """Return the identities of the networks whose edges a plain element holds."""
+        space = system.space or space
+        placed = [self._get_placed(element, space) for element in system.elements]
+        spaces = {
+            id(element.space)
+            for element in placed
+            if self._is_plain(element) and element.on == 'edges' and isinstance(element.space, NetworkSpace)
+        }
+        for nested in system.systems:
+            if isinstance(nested, CompositeSystem):
+                spaces |= self._get_edge_spaces(nested, space)
+        return frozenset(spaces)
+
+    @staticmethod
+    def _get_placed(
+        element: BaseComponent,
+        space: BaseSpace | None,
+        kinds: frozenset[str] = frozenset(),
+    ) -> BaseComponent:
+        """Return an element on a network with the space of its system.
+
+        A copy keeps the cells the element sits on and the kinds of its values, which a compiled element holds outside
+        its params.
+        """
+        if not isinstance(element, GenericElement) or element.space is not None or space is None:
+            return element
+        grows = bool(kinds) and isinstance(space, NetworkSpace) and element.n_members is None
+        if (element.on is None and not grows) or 'space' not in element.get_params(deep=False):
+            return element
+        return copy.copy(element).set_params(space=space)
+
+    @staticmethod
+    def _get_topology_kinds(compilation: Compilation) -> frozenset[str]:
+        """Return the kinds of the changes the laws make to a network."""
+        census = Compilation._get_required(compilation.census, 'census')
+        kinds: set[str] = set()
+        for record in census.records:
+            law = record.law
+            request = _TopologyRequest._get_request_of(law)
+            if request is not None:
+                kinds.add(request.kind)
+        return frozenset(kinds)
+
+    @staticmethod
+    def _get_agent_groups(compilation: Compilation) -> set[str]:
+        """Return the paths of the groups whose members are agents.
+
+        They are the groups a rule names, and every group of its system and of its nested systems for a rule of the
+        whole system, which reads its groups while it runs.
+        """
+        census = Compilation._get_required(compilation.census, 'census')
+        nodes = {node.path: node for node in Compilation._get_required(compilation.nodes, 'nodes')}
+        groups: set[str] = set()
+        flowing: set[str] = set()
+        for record in census.records:
+            if isinstance(record.law, RateTerm | NoiseTerm):
+                flowing.update(entry.name.rpartition('.')[0] for entry in record.targets)
+            node = nodes.get(record.path)
+            if not isinstance(record.law, _RuleLaw) or node is None:
+                continue
+            roles = declarations_of(node.component, VariableKind.ROLE)
+            for role in roles:
+                groups.update(f'{node.scope}{label}' for label in bound_labels(binding_of(node.component, role)))
+            if record.law.members is None:
+                groups.update(_StateInference._get_scope_groups(node, nodes.values()))
+        return groups - flowing
+
+    @staticmethod
+    def _get_scope_groups(node: _Node, nodes: Iterable[_Node]) -> set[str]:
+        """Return the paths of the plain elements with members in the system of a node.
+
+        The system holds the systems nested in it.
+        """
+        return {
+            other.path
+            for other in nodes
+            if other.scope.startswith(node.scope)
+            and isinstance(other.component, GenericElement | GroupElement)
+            and _StateInference._get_count(other.component) is not None
+        }
+
+    @staticmethod
+    def _get_field(label: str, space: LatticeSpace | NetworkSpace, values: Mapping[str, object]) -> FieldElement:
+        """Return the field of declared members on a space, discretized as the space says."""
+        if isinstance(space, LatticeSpace):
+            return FieldElement(
+                label,
+                element=DeclaredElement,
+                space=space,
+                values=values,
+                discretization=space.discretization,
+                boundary=space.boundary if isinstance(space.boundary, Mapping) else None,
+                symmetry=space.symmetry,
+                scheme=space.scheme,
+                scheme_params=space.scheme_params,
+            )
+        mesh = isinstance(space, CellComplexSpace) and space._is_mesh()
+        boundary = space.boundary if isinstance(space, CellComplexSpace) else None
+        discretization = 'finite-element' if mesh else 'finite-difference'
+        return FieldElement(
+            label,
+            element=DeclaredElement,
+            space=space,
+            values=values,
+            discretization=discretization,
+            boundary=boundary,
+        )
+
+    @staticmethod
+    def _get_node_edges(element: GenericElement, links: frozenset[int]) -> list[GroupElement]:
+        """Return the variable group on the changing edges of a network, after its nodes."""
+        if id(element.space) in links:
+            return []
+        return [
+            GroupElement(
+                f'{element.label}_edges',
+                element=GenericElement,
+                space=element.space,
+                on='edges',
+                variable=True,
+            ),
+        ]
+
+    @staticmethod
+    def _get_link_group(
+        element: GenericElement,
+        link: tuple[str, str | None],
+        count: int | None,
+        values: Mapping[str, object],
+        *,
+        changing: bool,
+        sizes: frozenset[int],
+    ) -> GroupElement:
+        """Return the group with one member on every edge or hyperedge of a network."""
+        on, layer = link
+        empty = on == 'hyperedges' and count == 0
+        space = element.space
+        variable = isinstance(space, NetworkSpace) and (changing or empty)
+        rank = None
+        if isinstance(space, NetworkSpace) and variable and on == 'hyperedges':
+            starting = {len(item) for item in space.prepare().hyperedges_}
+            every = starting | sizes
+            rank = None if starting and len(every) == 1 else max(every, default=MIN_RANK)
+        return GroupElement(
+            element.label,
+            element=DeclaredElement,
+            n_members=0 if empty else None,
+            space=element.space,
+            on=on,
+            layer=layer,
+            values=values,
+            variable=variable,
+            rank=rank,
+        )
+
+    @staticmethod
+    def _get_probed(value: object) -> object:
+        """Return a value for the probe of the laws, with zeros in place of `nan`."""
+        if isinstance(value, np.ndarray | list | tuple | float):
+            array = np.asarray(value)
+            if array.dtype.kind == 'f' and np.isnan(array).any():
+                return np.nan_to_num(array, nan=0.0)
+        return value
+
+    @staticmethod
+    def _get_start_regions(
+        element: GenericElement,
+        region: object,
+        count: int | None,
+        agents: bool,
+        space: BaseSpace | None,
+    ) -> list[Polygon] | None:
+        """Return the region of its continuous space that every member starts in."""
+        if region is None or not isinstance(space, ContinuousSpace):
+            return None
+        if not agents:
+            error_msg = (
+                f'Element {element.label!r} starts in a region, which members that run agent rules on a continuous '
+                "space do, such as Element('residents', states={'region': 'tract_1'}, constants={'n_members': 100}, "
+                'space=space).'
+            )
+            raise ValidationError(error_msg)
+        named = dict(space.regions or {})
+        names = np.broadcast_to(np.asarray(region, dtype=object), (count or 1,)).tolist()
+        regions = []
+        for name in names:
+            polygon = named.get(name) if isinstance(name, str) else None
+            if not isinstance(polygon, Polygon):
+                found = [key for key, value in named.items() if isinstance(value, Polygon)]
+                error_msg = (
+                    f'Element {element.label!r} starts in the region {name!r}, which the space does not name. Its '
+                    f'regions are: {", ".join(found) or "none"}.'
+                )
+                raise ValidationError(error_msg)
+            regions.append(polygon)
+        return regions
+
+    @staticmethod
+    def _get_group_on(element: GenericElement, count: int | None, agents: bool) -> str | None:
+        """Return where the members of a group sit, `'sites'` or `None`."""
+        space = element.space
+        if space is None or isinstance(space, LatticeSpace):
+            return None
+        if isinstance(space, NetworkSpace) and (agents or count != space.graph.number_of_nodes()):
+            return None
+        return 'sites'
+
+    @staticmethod
+    def _get_rule_derivative_declarations(
+        element: GenericElement,
+        derivatives: Mapping[str, tuple[str, str, object]],
+        count: int | None,
+        axes: Collection[str],
+    ) -> dict[str, _Declared]:
+        """Return the declarations of the derivatives that the rules of agents change."""
+        declared = {}
+        for name, (_, base, given) in derivatives.items():
+            role = 'velocity' if name == f'{base}_d1' and base in axes else None
+            member = _StateInference._get_member_value(element, base, given, count)
+            fields: Declaration = {'kind': 'state', 'domain': RR, 'role': role}
+            declared[name] = (member, fields)
+        return declared
+
+    def _get_declared_elements(
+        self,
+        element: GenericElement,
+        order: Callable[[str], float | None],
+        lags: Callable[[str], int],
+        kinds: frozenset[str] = frozenset(),
+        probing: bool = False,
+        *,
+        agents: bool = False,
+        sizes: frozenset[int] = frozenset(),
+        links: frozenset[int] = frozenset(),
+        steps: Mapping[str, str] | None = None,
+        space: BaseSpace | None = None,
+        delays: frozenset[str] = frozenset(),
+        controls: frozenset[str] = frozenset(),
+    ) -> list[BaseElement]:
+        """Return the declared element of a plain element, or a group of declared members."""
+        values = self._get_values(element)
+        home = element.space if element.space is not None else space
+        region = values.pop(REGION, None) if isinstance(home, ContinuousSpace) else None
+        values = {name: self._get_probed(value) for name, value in values.items()} if probing else values
+        histories = self._get_histories(element, delays)
+        derivatives = self._get_rule_derivatives(element) if agents else {}
+        skipped = [name for name, _ in histories.values()] + [name for name, _, _ in derivatives.values()]
+        starting = {} if probing else self._get_starting(element, values, skipped)
+        count = self._get_count(element)
+        count = 1 if count is None and agents else count
+        regions = None if probing else self._get_start_regions(element, region, count, agents, home)
+        link = self._get_link(element)
+        network = bool(kinds) and isinstance(element.space, NetworkSpace) and link is None
+        growing = network and bool(kinds & MEMBERSHIP)
+        axes = self._get_axes(element, agents, space)
+        velocities = {name for name, moved in (steps or {}).items() if moved in axes}
+        variables = {}
+        arrays = {}
+        for name, value in values.items():
+            member = self._get_member_value(element, name, value, count)
+            kept = growing or name in axes
+            free = None if probing else self._get_free_order(element, name)
+            variables[name] = self._get_declared_value(
+                element,
+                name,
+                member,
+                (
+                    free
+                    if order(name) is None and free is not None
+                    else 1 if order(name) is None and kept else order(name)
+                ),
+                lags=lags(name),
+                starting={
+                    index: self._get_member_value(element, name, given, count)
+                    for index, given in starting.get(name, {}).items()
+                },
+                role='position' if name in axes else 'velocity' if name in velocities else None,
+                moving=any(axis in values for axis in axes),
+                history=histories[name][1] if name in histories else None,
+                control=name in controls,
+                objects=self._holds_objects(value),
+                probing=probing,
+            )
+            annotation = element._get_hints().get(name, inspect.Parameter.empty)
+            symmetric = self._get_symmetry(annotation) or self._holds_objects(value)
+            tensor = None if symmetric else element._get_shape_of(member)[2]
+            if count is not None and np.ndim(np.asarray(value, dtype=object)) > 0:
+                variables[name] = self._get_new_member_default(element, name, variables[name], member)
+                arrays[name] = self._get_rows(element, element._get_matrix_entries(value, tensor))
+                past = 0 if count is None or probing else lags(name)
+                arrays |= {f'{name}_lag{index}': arrays[name] for index in range(1, past + 1)}
+            for index, given in starting.get(name, {}).items():
+                if count is not None and np.ndim(np.asarray(given, dtype=object)) > 0:
+                    arrays[f'{name}_lag{index}' if lags(name) else f'{name}_d{index}'] = self._get_rows(
+                        element,
+                        element._get_matrix_entries(given, tensor),
+                    )
+        if not probing:
+            variables |= self._get_rule_derivative_declarations(element, derivatives, count, axes)
+            arrays |= {
+                name: self._get_rows(element, given)
+                for name, (_, _, given) in derivatives.items()
+                if np.ndim(np.asarray(given, dtype=object))
+            }
+        visual = element._get_visual()
+        drawing = None if visual == ('scalars', {}) or (visual[0] == 'agents' and not agents) else visual
+        view = element._get_view()
+        if count is None:
+            return [
+                DeclaredElement(element.label, variables=variables, drawing=drawing, view=view, origin=type(element)),
+            ]
+        defaults = self._get_class_defaults(element, variables) if agents else None
+        values = {
+            'variables': variables,
+            'drawing': drawing,
+            'view': view,
+            'defaults': defaults,
+            'origin': type(element),
+            **arrays,
+        }
+        if network:
+            nodes = GroupElement(
+                element.label,
+                element=DeclaredElement,
+                space=element.space,
+                on='sites',
+                variable=True,
+                capacity=None if growing else count,
+                values=values,
+            )
+            return [nodes, *self._get_node_edges(element, links)]
+        if link is not None:
+            return [self._get_link_group(element, link, count, values, changing=bool(kinds), sizes=sizes)]
+        if isinstance(element.space, LatticeSpace | NetworkSpace) and element.n_members is None:
+            return [self._get_field(element.label, element.space, values)]
+        place = self._get_group_on(element, count, agents)
+        off_nodes = place is None and isinstance(element.space, NetworkSpace) and not agents
+        group = GroupElement(
+            element.label,
+            element=DeclaredElement,
+            n_members=count,
+            space=None if off_nodes else element.space,
+            on=place,
+            values=values,
+            location=regions,
+            variable=agents,
+        )
+        return [group]

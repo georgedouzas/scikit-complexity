@@ -10,13 +10,16 @@ After that they cover it evenly, since the skew tent map keeps the uniform densi
 # a grid of 25 bins of `x` (rows, 0 at the bottom) that hold a point at each of the first 30 steps (columns) are logged
 # once as an image, a thin line that fans out to fill the column, and the blueprint puts it first, as the primary view.
 
+import math
+
 import matplotlib.pyplot as plt
 import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
 
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.mathematics.dynamical_systems import SkewTentMapSystem
+from shared.checks import check_system
+from shared.mathematics.chaotic_ensembles import SkewTentMapSystem
+from skcomplex.engine.viz import RerunObserver
 
 SYSTEM = 'skew_tent_map'
 
@@ -67,3 +70,40 @@ density.set_title('The ensemble is uniform on [0, 1]')
 density.legend(loc='lower center')
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and the skew tent map spreads a small cloud of points
+# uniformly over the interval.
+
+
+def _assert_uniform(points):
+    """Assert that every bin of the histogram of points on the unit interval is within the sampling error."""
+    counts, _ = np.histogram(points, bins=BINS, range=(0.0, 1.0))
+    expected = points.size / BINS
+    error = math.sqrt(points.size * (1 / BINS) * (1 - 1 / BINS))
+    assert np.all(np.abs(counts - expected) < STANDARD_DEVIATIONS * error)
+
+
+BINS = 20
+
+
+STANDARD_DEVIATIONS = 4
+
+
+ENSEMBLE_SIZE = 10000
+
+
+STEPS = 200
+
+
+check_system(SkewTentMapSystem(n_points=100, a=0.3, random_state=0))
+
+# Check that 10000 points iterated 200 steps fill every one of 20 bins within four binomial deviations.
+for a in [0.3, 0.8]:
+    system = SkewTentMapSystem(n_points=ENSEMBLE_SIZE, a=a, random_state=1).prepare()
+    points = system.simulate(np.arange(STEPS + 1.0)).get_values('points.x')
+    assert np.ptp(points[0]) <= 0.01
+    _assert_uniform(points[-1])

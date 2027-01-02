@@ -1,22 +1,22 @@
 ## Context
 
-`convolve`, `shifted`, `gradient`, `divergence`, and `advection` in `core/components/laws/utils/_operators.py` give
-the nonlocal and differential operators of fields on lattices, which laws call on the values of an element on a
-lattice, `Element(..., space=LatticeSpace(...))`. `convolve` takes a kernel of `displacement(axis)` and a
-radius, and the backends lower it as a sum over a window of offsets with the boundary of the lattice. `shifted` reads a
-field at a fractional displacement by interpolation, which is semi-Lagrangian but not conservative. `LeniaSystem` in
-`computer_science/automata/_lenia.py` writes Lenia as an `UpdateLaw` with `convolve`, `where`, and `clip`, set by an
-interaction in `laws_`, and builds its `System` in `_prepare`.
+`convolve`, `shifted`, `gradient`, `divergence`, and `advection` in `components/laws/utils/_operators.py` give the
+nonlocal and differential operators of fields on lattices, which laws call on the values of an element on a lattice,
+`Element(..., space=LatticeSpace(...))`. `convolve` takes a kernel of `displacement(axis)` and a radius, and the
+backends lower it as a sum over a window of offsets with the boundary of the lattice. `shifted` reads a field at a
+fractional displacement by interpolation, which is semi-Lagrangian but not conservative. `LeniaSystem` in
+`computer_science/automata/_lenia.py` writes Lenia as a `DynamicLaw` update with `convolve`, `where`, and `clip`, set by
+an interaction in `laws_`, and builds its `System` in `_prepare`.
 
 ## Goals / Non-Goals
 
 **Goals:**
 - One operator that moves a field along a flow with its total conserved to round-off, on every backend, and with
   gradients on JAX.
-- Flow-Lenia with localised parameters as the probe.
+- Flow-Lenia with localised constants as the probe.
 
 **Non-Goals:**
-- The softmax sampling of parameters (equation 10 of the paper). It is a random choice per cell and adds a draw that
+- The softmax sampling of constants (equation 10 of the paper). It is a random choice per cell and adds a draw that
   reads the incoming shares of every neighbour. The mass-weighted mean covers the multi-species runs of the paper.
 - Unstructured meshes. Reintegration is defined on lattices, where cells are squares.
 - The evolutionary optimisation of Flow-Lenia creatures. `calibrate` and the diversity search of
@@ -28,8 +28,8 @@ interaction in `laws_`, and builds its `System` in `_prepare`.
 
 | Component | Placement step | Where | Domains that use it |
 | --- | --- | --- | --- |
-| `reintegrate` | 2, an operator the backends lower | `skcomplex.core.components.laws.utils` | artificial life, conservative tracer advection in oceanography and climate, densities of cells and morphogens in biology, crowd densities in social systems, sediment and granular transport in physics |
-| `FlowLeniaSystem` | 3, one system | `skcomplex/systems/computer_science/automata/_flow_lenia.py` | computer science |
+| `reintegrate` | 2, an operator the backends lower | `skcomplex.components.laws.utils` | artificial life, conservative tracer advection in oceanography and climate, densities of cells and morphogens in biology, crowd densities in social systems, sediment and granular transport in physics |
+| `FlowLeniaSystem` | 3, one system | `docs/examples/computer_science/automata/plot_flow_lenia.py` | computer science |
 
 ### The operator
 
@@ -45,8 +45,8 @@ interaction in `laws_`, and builds its `System` in `_prepare`.
   makes the shares of each source sum to one and the total conserved.
 - At fixed edges the target centre is clipped to `[spread - 1/2, n_a - 1/2 - spread]` per axis, so no share falls
   outside the lattice. Zero-flux edges behave the same. Periodic lattices wrap the rolls.
-- The operator is an update, not a rate. A law that uses it is an `UpdateLaw` under discrete time. Using it inside a
-  rate law raises `ValidationError` naming the law, since it already contains the step `dt`.
+- The operator is an update, not a rate. A law that uses it is a `DynamicLaw` update under discrete time. Using it
+  inside a rate law raises `ValidationError` naming the law, since it already contains the step `dt`.
 - Its derivative with respect to its arguments is left to JAX tracing. The symbolic derivative is not defined, as for
   `convolve`.
 
@@ -59,15 +59,15 @@ operator is added.
 ### Flow-Lenia
 
 - `FlowLeniaSystem(shape=(128, 128), *, channels=1, kernels=None, theta_A=1.0, n=2, dt=0.2, spread=0.65,
-  localized=False, mutation_rate=0.0, random_state=None, label='system', solver='auto', backend='auto')`, a
-  `BaseSystem` whose constructor stores its model parameters and whose `_prepare` sets `system_`, as `LeniaSystem`
-  does, with the names `shape` and `channels` of `LeniaSystem`. A `kernels` of `None` draws the parameters of every
-  kernel from the ranges of Table 1 of the paper: `R` in `[2, 25]`, `r` in `[0.2, 1]`, `a`, `b`, and `w` of three bumps, `h` in `[0, 1]`, `mu`
-  in `[0.05, 0.5]`, and `sigma` in `[0.001, 0.2]`, with an adjacency matrix of channels.
-- An element on a `LatticeSpace` holds the mass of every channel as its values. One interaction sets an `UpdateLaw`
-  per channel in `laws_`. It computes `U_j = sum_i h_i G_i(K_i * A_c_i)`
-  over the kernels that target `j`, the Sobel gradients of `U_j` and of `A_sum` by `convolve` with the Sobel kernel,
-  the flow, and the new mass by `reintegrate`.
+  localized=False, mutation_rate=0.0, random_state=None, label='system', solver='auto', backend='auto')`, a `BaseSystem`
+  whose constructor stores its model constants and whose `_prepare` sets `system_`, as `LeniaSystem` does, with the
+  names `shape` and `channels` of `LeniaSystem`. A `kernels` of `None` draws the constants of every kernel from the
+  ranges of Table 1 of the paper: `R` in `[2, 25]`, `r` in `[0.2, 1]`, `a`, `b`, and `w` of three bumps, `h` in `[0,
+  1]`, `mu` in `[0.05, 0.5]`, and `sigma` in `[0.001, 0.2]`, with an adjacency matrix of channels.
+- An element on a `LatticeSpace` holds the mass of every channel as its values. One interaction sets a `DynamicLaw`
+  update per channel in `laws_`. It computes `U_j = sum_i h_i G_i(K_i * A_c_i)` over the kernels that target `j`, the
+  Sobel gradients of `U_j` and of `A_sum` by `convolve` with the Sobel kernel, the flow, and the new mass by
+  `reintegrate`.
 - With `localized=True` the weights `h` become states of the sites, the affinity reads them per site (equation 8), and
   they move as carried fields. Mutation adds Gaussian noise of a given scale to the weights in a random square zone,
   drawn per step with probability `mutation_rate`.

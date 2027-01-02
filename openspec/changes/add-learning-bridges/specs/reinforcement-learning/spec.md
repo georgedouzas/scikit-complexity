@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Policy training selects its settings by cross-validation over conditions
-`train_policy` SHALL accept `conditions`, a list of dicts of parameters or dotted states its episodes start from, and,
+`train_policy` SHALL accept `conditions`, a list of dicts of constants or dotted states its episodes start from, and,
 as `identify` does, `cv`, `groups`, `param_grid`, `refit`, and `scoring`, metrics of the returns. It SHALL split the
 conditions, train every setting on the training conditions of every fold, score evaluation episodes from the test
 conditions, train again on all conditions with the best setting, and report `cv_results`, `best_params`, and

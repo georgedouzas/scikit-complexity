@@ -1,0 +1,91 @@
+"""Test the `_base` module of `skcomplex.components.elements`."""
+
+from typing import Annotated, ClassVar
+
+import pytest
+from sage.all__sagemath_symbolics import var
+
+from skcomplex.components.elements import BaseElement
+from skcomplex.components.interactions import BaseInteraction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.errors import ValidationError
+from skcomplex.systems import Element, System
+from skcomplex.types import Visual
+
+
+class PopulationElement(Element):
+    """Population with two values and a visual of its own."""
+
+    _visual: ClassVar[Visual] = ('line', {})
+
+    def __init__(self, label: str, n: float = 1.0, r: float = 0.5) -> None:
+        super().__init__(label)
+        self.n = n
+        self.r = r
+
+
+def test_element_stores_its_states_and_constants():
+    """Test that an element stores its arguments, and its drawing is not one of them."""
+    assert PopulationElement('rabbits', n=40).get_params() == {'label': 'rabbits', 'n': 40, 'r': 0.5}
+
+
+def test_element_prepares_the_visual_of_its_class():
+    """Test that preparing an element sets the drawing its class gives as its default visual."""
+    element = PopulationElement('rabbits').prepare()
+    assert element.default_visual_ == ('line', {})
+    assert Element('ball', constants={'x': 1.0}).prepare().default_visual_ == ('scalars', {})
+
+
+def test_elements_derive_from_the_element_base_only():
+    """Test that elements derive from the element base, and interactions and systems do not."""
+    assert issubclass(Element, BaseElement)
+    for kind in (BaseInteraction, System):
+        assert not issubclass(kind, BaseElement)
+
+
+class CellElement(Element):
+    """Cells with one boolean value."""
+
+    def __init__(self, label: str, alive: Annotated[int, {0, 1}] = 0, space: LatticeSpace | None = None) -> None:
+        super().__init__(label, space=space)
+        self.alive = alive
+
+
+def test_element_tags_hold_the_domains_of_its_states_before_it_is_prepared():
+    """Test that boolean cells on a lattice have the domain boolean and the space lattice, before they are prepared."""
+    cells = CellElement('cells', space=LatticeSpace((4,)))
+    tags = cells.get_tags().system_tags
+    assert (tags.domains, tags.space) == ({'boolean'}, {'lattice'})
+    assert not hasattr(cells, 'size_')
+
+
+def test_element_tags_hold_no_law_kinds():
+    """Test that an element, which sets no laws, has no law kinds."""
+    assert CellElement('cell').get_tags().system_tags.laws == frozenset()
+
+
+class _FallingBall(Element):
+    """Ball that wrongly sets its own law of motion."""
+
+    def __init__(self, label: str, x: float = 10.0) -> None:
+        super().__init__(label)
+        self.x = x
+
+    def _prepare(self, context: LatticeSpace | None = None) -> None:
+        """Set a law, which only interactions may do."""
+        super()._prepare(context)
+        self.laws_ = [DynamicLaw(target=var('x'), rate=-9.81)]
+
+
+def test_prepare_rejects_an_element_that_sets_laws():
+    """Test that an element whose _prepare sets laws_ raises an error pointing to interactions."""
+    with pytest.raises(ValidationError, match=r"'ball' sets laws_ in _prepare.*interaction"):
+        _FallingBall('ball').prepare()
+
+
+def test_prepare_twice_keeps_working():
+    """Test that an element prepared once prepares again and holds no laws."""
+    element = Element('ball', constants={'x': 1.0}).prepare()
+    assert element.prepare() is element
+    assert not hasattr(element, 'laws_')

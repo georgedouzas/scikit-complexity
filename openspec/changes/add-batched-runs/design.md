@@ -1,7 +1,7 @@
 ## Context
 
-- `_run_experiment` in `core/experiments/_runs.py` builds one `_Task` per row, scenario, and replicate, spawns one
-  `SeedSequence` per row and replicate, prepares one system per structure (source and model parameters), and maps
+- `_run_experiment` in `experiments/_runs.py` builds one `_Task` per row, scenario, and replicate, spawns one
+  `SeedSequence` per row and replicate, prepares one system per structure (source and model constants), and maps
   `_run_task` over the tasks on the executor. Each task calls `_simulate_task`, which simulates the prepared system
   and steps one state.
 - `_replicate.py` turns a system of single elements into a system of elements of many members (`n_members=`) and runs it
@@ -10,10 +10,10 @@
   `TrajectoryResult.get_member`. It rejects anything but plain single elements, and a replicated `ReactionInteraction`
   fails its role check.
 - After `add-device-execution`, the JAX backend fills `accelerated` of the private record `_LoweredFunctions` of
-  `core/engine/backends/_base.py`, the private record `_Accelerated` of `core/engine/problems/_problem.py`, with loops
+  `engine/backends/_base.py`, the private record `_Accelerated` of `engine/problems/_problem.py`, with loops
   on a device, and every loop takes
   `(t, x, p, until, ...)` and a key when it draws. The Numba loops take a NumPy generator when they draw.
-- `GradientDescentSolver` and calibration already use `jax.vmap` of an unrolled run over batches of parameters.
+- `GradientDescentSolver` and calibration already use `jax.vmap` of an unrolled run over batches of constants.
 - Issue #135, folded in from the former change `batch-basin-stability-of-networks`: `_replicate_prepared` refuses a
   system with nested systems or with an element that already has members, a space, or `on`, which covers every
   network, field, and group, so `basin_stability(vectorized=True)` of `TippingCascadeNetworkSystem` fails.
@@ -47,9 +47,9 @@
 
 | Component | Placement step | Where | Domains that use it |
 | --- | --- | --- | --- |
-| Batched run of one compiled problem | 2, a runtime procedure the engine runs on any problem | new private module `core/engine/runtime/_batches.py` | every field with ensembles or sweeps: epidemiology (outbreak ensembles), ecology (extinction risk), climate (initial condition ensembles), finance (Monte Carlo paths), dynamical systems (orbit diagrams, basins) |
-| Batched loops of the JAX and Numba backends | 2, backend lowerings that `_batches.py` reads | `core/engine/backends/_jax.py`, `core/engine/backends/_numba.py` | the same fields |
-| `vectorized` and `batch_size` of the experiments | 2, options of experiments over any system | `core/experiments/_runs.py` and the experiment modules | the same fields |
+| Batched run of one compiled problem | 2, a runtime procedure the engine runs on any problem | new private module `engine/runtime/_batches.py` | every field with ensembles or sweeps: epidemiology (outbreak ensembles), ecology (extinction risk), climate (initial condition ensembles), finance (Monte Carlo paths), dynamical systems (orbit diagrams, basins) |
+| Batched loops of the JAX and Numba backends | 2, backend lowerings that `_batches.py` reads | `engine/backends/_jax.py`, `engine/backends/_numba.py` | the same fields |
+| `vectorized` and `batch_size` of the experiments | 2, options of experiments over any system | `experiments/_runs.py` and the experiment modules | the same fields |
 
 No new package and no new concept. A batch is a set of runs, which experiments already are.
 
@@ -59,11 +59,11 @@ None. `jax.vmap` and `concurrent.futures.ThreadPoolExecutor` are already in use.
 
 ### A batch of runs
 
-- `_batches.py` holds `_simulate_batch(problem, solver, states, parameters, seeds, schedules, until, dt)`. `states`
-  has shape `(runs, n)`, `parameters` shape `(runs, m)`, and `seeds` holds one `SeedSequence` per run. It returns one
+- `_batches.py` holds `_simulate_batch(problem, solver, states, constants, seeds, schedules, until, dt)`. `states`
+  has shape `(runs, n)`, `constants` shape `(runs, m)`, and `seeds` holds one `SeedSequence` per run. It returns one
   `TrajectoryResult` per run on a shared time grid.
 - It advances the batch frame by frame, as `Simulation` advances one state. Before every frame it evaluates the
-  schedules of every run into the parameter rows, so scenarios with changes at times batch. After every frame it copies
+  schedules of every run into the constant rows, so scenarios with changes at times batch. After every frame it copies
   the batch to the host once.
 - The solver must have an accelerated loop for the problem's form. `_simulate_batch` raises `ValidationError` for the
   others, and `_run_experiment` checks the solver before it batches, so an experiment never reaches that error: it
@@ -97,7 +97,7 @@ None. `jax.vmap` and `concurrent.futures.ThreadPoolExecutor` are already in use.
 
 ### Batch sizes
 
-- `batch_size=None` sizes batches automatically. The bytes of one run are the state and parameters times the workspace
+- `batch_size=None` sizes batches automatically. The bytes of one run are the state and constants times the workspace
   factor of the loop (five for RK4, three for velocity Verlet, two for the others), plus the kept frames of its outputs
   on the host, all in the precision of the backend.
 - The free bytes come from `device.memory_stats()` on a GPU, `bytes_limit` less `bytes_in_use`, and from the physical
@@ -115,7 +115,7 @@ None. `jax.vmap` and `concurrent.futures.ThreadPoolExecutor` are already in use.
   on the host, as today.
 - `orbit_diagram` and `basin_stability` read their runs from the batched trajectories and no longer call
   `TrajectoryResult.get_member`.
-- `_replicate.py` and its tests are removed. `tests/core/engine/runtime/test_trajectories.py` imports the private
+- `_replicate.py` and its tests are removed. `tests/engine/runtime/test_trajectories.py` imports the private
   `_replicate_prepared`, which the constitution forbids, and its member test moves to a batched ensemble of the
   Lotka-Volterra system through the public experiments.
 

@@ -5,15 +5,13 @@ Each page has a table of the capability tags of its classes, and executed exampl
 
 import inspect
 import re
-import sys
 from collections.abc import Callable, Iterable
 from types import ModuleType
 
 import griffe
 import mkdocs_gen_files
-from gallery_tools import library_systems
 
-from skcomplex.core import (
+from skcomplex import (
     AnalysisTags,
     BackendTags,
     SolverTags,
@@ -25,29 +23,49 @@ from skcomplex.core import (
     get_tags,
     systems,
 )
-from skcomplex.core.components import elements, interactions, laws, spaces
-from skcomplex.core.components.base import BaseComponent
-from skcomplex.core.components.elements import BaseElement
-from skcomplex.core.components.interactions import BaseInteraction
-from skcomplex.core.components.laws import BaseLaw
-from skcomplex.core.components.spaces import BaseNeighborhood, BaseSpace
-from skcomplex.core.engine import backends, solvers
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.enums import SpaceTag, TimeTag
-from skcomplex.core.errors import TagError, ValidationError
-from skcomplex.core.systems import BaseSystem
-from skcomplex.core.types import Declaration
-from skcomplex.systems import all_systems
-from skcomplex.systems.general import dynamics
-from skcomplex.systems.general.reactions import ReactionNetworkSystem
+from skcomplex.components import elements, interactions, laws, spaces
+from skcomplex.components.base import BaseComponent
+from skcomplex.components.elements import BaseElement
+from skcomplex.components.interactions import BaseInteraction
+from skcomplex.components.laws import DynamicLaw, StaticLaw
+from skcomplex.components.laws.terms import (
+    BaseTerm,
+    ConstraintTerm,
+    DissipatorTerm,
+    EventTerm,
+    GeneratorTerm,
+    JumpTerm,
+    NoiseTerm,
+    ObjectiveTerm,
+    RateTerm,
+    UpdateTerm,
+)
+from skcomplex.components.spaces import BaseNeighborhood, BaseSpace
+from skcomplex.engine import backends, solvers
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.enums import SpaceTag, TimeTag
+from skcomplex.errors import TagError, ValidationError
+from skcomplex.systems import BaseSystem
+from skcomplex.types import Declaration
 
 FAMILIES = 'components'
 REFERENCE = '../overview/user_guide/core_components'
-SHOWN = 10
 SECTIONS = ('Args:', 'Attributes:', 'Returns:', 'Raises:', 'Warns:', 'See Also:', 'Examples:')
 USER_GUIDE = 'Read more in the user guide, under '
 LAYOUT_HEAD = ('summary', 'paragraph', 'user guide')
+FIELDS: dict[type[DynamicLaw | StaticLaw], list[tuple[str, type[BaseTerm]]]] = {
+    DynamicLaw: [
+        ('rate', RateTerm),
+        ('rate', GeneratorTerm),
+        ('noise', NoiseTerm),
+        ('update', UpdateTerm),
+        ('jumps', JumpTerm),
+        ('jumps', DissipatorTerm),
+        ('events', EventTerm),
+    ],
+    StaticLaw: [('constraint', ConstraintTerm), ('objective', ObjectiveTerm)],
+}
 EXPERIMENT_NEEDS = {
     'ensemble': 'the randomness `stochastic`, or a solver that draws',
 }
@@ -193,7 +211,7 @@ def _comparison(item: type) -> list[str]:
 def _sections(item: type) -> dict[str, list[tuple[str, str]]]:
     """Return the arguments and the errors of the docstring of a class, parsed with griffe."""
     docstring = griffe.Docstring(inspect.getdoc(item) or '', parser='google', parser_options={'warnings': False})
-    found: dict[str, list[tuple[str, str]]] = {'parameters': [], 'raises': []}
+    found: dict[str, list[tuple[str, str]]] = {'constants': [], 'raises': []}
     for section in docstring.parse():
         if section.kind.value in found:
             for entry in section.value:
@@ -203,56 +221,26 @@ def _sections(item: type) -> dict[str, list[tuple[str, str]]]:
     return found
 
 
-def _catalog_classes() -> list[tuple[str, type[BaseSystem], set[type]]]:
-    """Return the gallery name, the class, and the classes every catalog system names or subclasses.
+def _fact_sheet(item: type[BaseComponent | DynamicLaw | StaticLaw], family: str) -> list[str]:
+    """Return the fact sheet of a class of the core: its variables, tags, solvers, errors, and links.
 
-    A system names the classes in the globals of its module and of the field `common` modules it imports.
-    """
-    found = []
-    for name, system in sorted(library_systems().items()):
-        module = sys.modules[system.__module__]
-        modules = [module]
-        for value in vars(module).values():
-            origin = getattr(value, '__module__', '') or ''
-            if isinstance(value, type) and '.common' in origin and origin in sys.modules:
-                modules.append(sys.modules[origin])
-        classes = {value for item in modules for value in vars(item).values() if isinstance(value, type)}
-        found.append((name, system, classes))
-    return found
-
-
-def _links(items: list[str], more: str) -> str:
-    """Return the first links of a list, and a link to the rest when there are more."""
-    if not items:
-        return 'none yet'
-    shown = ', '.join(items[:SHOWN])
-    return shown if len(items) <= SHOWN else f'{shown}, and more in {more}'
-
-
-def _fact_sheet(
-    item: type[BaseComponent | BaseLaw],
-    catalog: list[tuple[str, type[BaseSystem], set[type]]],
-    family: str,
-) -> list[str]:
-    """Return the fact sheet of a class of the core: its variables, tags, solvers, errors, links, and uses.
-
-    Elements and interactions list their values and law kinds, laws their kind, and spaces their tag.
+    Elements and interactions list their values and law kinds, laws their fields, and spaces their tag.
     """
     if family in {'elements', 'interactions'}:
-        laws = BaseLaw._get_tags_of_laws(item._get_declared_laws()).laws
-        held = BaseLaw._get_tags_of_laws(item._get_declared_laws())
+        laws = BaseTerm._get_tags_of_laws(item._get_declared_laws()).laws
+        held = BaseTerm._get_tags_of_laws(item._get_declared_laws())
         values = _value_names(item)
         facts = [
             f'- Values: {", ".join(f"`{name}`" for name in values) or "given as data or by a subclass"}',
             f'- Law kinds: {_values(laws, empty="none of its own")}',
         ]
-    elif issubclass(item, BaseLaw):
-        held = BaseLaw._get_tags_of_laws([item]) if not inspect.isabstract(item) else SystemTags()
-        form = item.get_tags().law_tags.form if not inspect.isabstract(item) else 'from a subclass'
+    elif issubclass(item, DynamicLaw | StaticLaw):
+        terms = [term for _, term in FIELDS[item]]
+        held = BaseTerm._get_tags_of_laws(terms)
         facts = [
-            f'- Law kind: {_values(held.laws, empty="from a subclass")}',
-            f'- Law form: `{form}`',
-            f'- Randomness: `{held.randomness}`',
+            f'- Fields: {", ".join(dict.fromkeys(f"`{field}`" for field, _ in FIELDS[item]))}',
+            f'- Law kinds: {_values(held.laws)}',
+            f'- Law forms: {_values({term.get_tags().law_tags.form for term in terms})}',
         ]
     elif issubclass(item, BaseSpace):
         held = SystemTags(space=frozenset({item._space_tag} - {''}))
@@ -272,17 +260,6 @@ def _fact_sheet(
             f'- Backends: {_values([runner.__name__ for runner in compiled], [runner.__name__ for runner in engines])}',
         ]
     sections = _sections(item)
-    users = [
-        f'[{name}](../systems/{system.get_field()}/{name}.md)' for name, system, classes in catalog if item in classes
-    ]
-    realizations = sorted(
-        {
-            kind.__name__
-            for _, _, classes in catalog
-            for kind in classes
-            if kind is not item and issubclass(kind, item) and kind.__module__.startswith('skcomplex.systems.')
-        },
-    )
     api = f'{item.__module__.rsplit(".", 1)[0]}.{item.__name__}'
     reference = f'{REFERENCE}/{family}.md#{item.__name__.lower()}'
     lines = [
@@ -291,39 +268,38 @@ def _fact_sheet(
         (inspect.getdoc(item) or '').splitlines()[0],
         '',
         *facts,
-        '- Arguments:' + ('' if sections['parameters'] else ' none of its own'),
-        *(f'    - `{name}`: {text}' for name, text in sections['parameters']),
+        '- Arguments:' + ('' if sections['constants'] else ' none of its own'),
+        *(f'    - `{name}`: {text}' for name, text in sections['constants']),
         '- Errors:' + ('' if sections['raises'] else ' none of its own'),
         *(f'    - `{name}`: {text}' for name, text in sections['raises']),
-        f'- Catalog systems: {_links(users, "the [catalog](../systems/catalog.md)")}',
-        f'- Field realizations: {_links([f"`{name}`" for name in realizations], "the catalog")}',
         f'- See also: [reference]({reference}), [API][{api}]',
         '',
     ]
     return lines
 
 
-def _family_classes(package: ModuleType) -> list[type[BaseComponent | BaseLaw]]:
+def _family_classes(package: ModuleType) -> list[type[BaseComponent | DynamicLaw | StaticLaw]]:
     """Return the public component and law classes of a family package, sorted by name."""
     every = (getattr(package, name) for name in package.__all__)
-    found = (item for item in every if isinstance(item, type) and issubclass(item, BaseComponent | BaseLaw))
+    found = (
+        item for item in every if isinstance(item, type) and issubclass(item, BaseComponent | DynamicLaw | StaticLaw)
+    )
     return sorted(found, key=lambda item: item.__name__)
 
 
-def _facts(items: list[type[BaseComponent | BaseLaw]], family: str) -> str:
+def _facts(items: list[type[BaseComponent | DynamicLaw | StaticLaw]], family: str) -> str:
     """Return the comparison table and the fact sheets of the classes of a family."""
-    catalog = _catalog_classes()
     rows = [[f'[`{item.__name__}`](#{item.__name__.lower()})', *_comparison(item)] for item in items]
     lines = ['## Comparison', '', *_table(['Class', 'Summary', 'Uses', 'See also'], rows), '']
     lines += ['## Fact sheets', '']
     for item in items:
-        lines += _fact_sheet(item, catalog, family)
+        lines += _fact_sheet(item, family)
     return '\n'.join(lines)
 
 
 def _value_names(item: type[BaseComponent]) -> list[str]:
     """Return the arguments of the constructor of a class that name values, leaving out the reserved settings."""
-    reserved = {'label', 'values', 'size', 'space', 'on', 'roles', 'laws', 'element'}
+    reserved = {'label', 'states', 'constants', 'components', 'size', 'space', 'on', 'laws', 'element'}
     return [name for name in inspect.signature(item).parameters if name not in reserved]
 
 
@@ -334,14 +310,14 @@ def _elements_page() -> str:
     """
     rows = []
     for element in _public_classes(elements, BaseElement):
-        tags = BaseLaw._get_tags_of_laws(element._get_declared_laws())
+        tags = BaseTerm._get_tags_of_laws(element._get_declared_laws())
         names = ', '.join(f'`{name}`' for name in _value_names(element)) or 'given as data or by a subclass'
         rows.append([f'`{element.__name__}`', names, 'from its values', _values(tags.laws, empty='none')])
     intro = """
 An element holds the states of a system, the numbers that change as the system runs, such as an amount, a position, or
 a cell of a lattice. Each value has a domain, a tag read from the value itself that names the set its values lie in,
-such as `real` or `boolean`. `get_tags()` of an element returns its domains. Every role of an interaction lists the
-domains it accepts, so the domains of an element decide which interactions it can be bound to. The table lists the
+such as `real` or `boolean`. `get_tags()` of an element returns its domains. Every label argument of an interaction
+lists the domains it accepts, so the domains of an element decide which interactions can name it. The table lists the
 states, domains, and law kinds that each element class of the core declares. A subclass adds the states its
 interactions read, and their domains with them.
 """
@@ -351,14 +327,17 @@ interactions read, and their domains with them.
 An `Element` takes its values as data. Here a tank holds a real amount, and a decay at a rate changes it.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.systems import System
-from skcomplex.systems.general.reactions import ReactionInteraction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.systems import System
 
-tank = Element('tank', values={'x': 10.0})
-decay = ReactionInteraction('decay', target='tank', reactants={'x': 1}, k=0.5)
+tank = Element('tank', states={'x': 10.0})
+decay = Interaction(
+    'decay', laws=lambda s: [DynamicLaw(target=s.get_value('tank.x'), rate=-0.5 * s.get_value('tank.x'))]
+)
 sorted(tank.get_tags().system_tags.domains)
-trajectory = System(elements=[tank], interactions=[decay]).prepare().simulate(horizon=2)
+trajectory = System(components=[tank, decay]).prepare().simulate(horizon=2)
 round(trajectory.get_values('tank.x')[-1], 2)
 ```
 
@@ -372,10 +351,11 @@ raises a `ValidationError` that names the law and the allowed values.
 ```python
 from typing import Annotated
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.systems.general.reactions import ReactionInteraction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
 
 
 class SwitchElement(Element):
@@ -386,17 +366,17 @@ class SwitchElement(Element):
 
 switch = SwitchElement('switch')
 sorted(switch.get_tags().system_tags.domains)
-flip = ReactionInteraction('flip', target='switch', products={'lit': 1})
+flip = Interaction('flip', laws=lambda s: [DynamicLaw(target=s.get_value('switch.lit'), rate=1)])
 try:
-    System(elements=[switch], interactions=[flip]).prepare()
+    System(components=[switch, flip]).prepare()
 except ValidationError as error:
     message = str(error)
 message
 assert 'finite set {0, 1}' in message
 ```
 
-The message says that the `RateLaw` of `flip` changes `switch.lit` continuously, while its allowed values are the
-finite set `{0, 1}`. Change the value with an `UpdateLaw` or a `JumpLaw`, or allow it a range of real numbers.
+The message says that the rate of `flip` changes `switch.lit` continuously, while its allowed values are the finite
+set `{0, 1}`. Change the value with an `update` or a jump, or allow it a range of real numbers.
 """
     facts = _facts(_family_classes(elements), 'elements')
     header = ['Element', 'Values', 'Domains', 'Law kinds']
@@ -404,7 +384,7 @@ finite set `{0, 1}`. Change the value with an `UpdateLaw` or a `JumpLaw`, or all
 
 
 def _role_cell(name: str, role: Declaration) -> str:
-    """Return one role of an interaction with the domains it accepts."""
+    """Return one label argument of an interaction with the domains it accepts."""
     if role['noise']:
         return f'`{name}`: Wiener processes `(label, dimension, covariance)`'
     return f'`{name}`: {_values(role["domains"], empty="any domain")}'
@@ -413,38 +393,43 @@ def _role_cell(name: str, role: Declaration) -> str:
 def _interactions_page() -> str:
     """Return the page of interactions.
 
-    It shows the domains every role accepts and the law kinds of every class.
+    It shows the domains every label argument accepts and the law kinds of every class.
     """
     rows = []
     for interaction in _public_classes(interactions, BaseInteraction):
         declarations = interaction._get_class_declarations()
         roles = [(name, fields) for name, fields in declarations.items() if fields['kind'] == 'role']
         cells = '<br>'.join(_role_cell(name, role) for name, role in roles) or 'from a subclass'
-        tags = BaseLaw._get_tags_of_laws(interaction._get_declared_laws())
+        tags = BaseTerm._get_tags_of_laws(interaction._get_declared_laws())
         rows.append([f'`{interaction.__name__}`', cells, _values(tags.laws, empty='from a subclass')])
     intro = """
-An interaction changes the states of the elements bound to its roles. A role is a named slot, such as `target`, and it
-lists the domains of the states it accepts. Each interaction also lists the kinds of the laws it can return, and its
-arguments choose among them. The law kinds fix the time the interaction runs in, so the components of one system must
-agree on it. `get_tags()` of an interaction returns the law kinds for the arguments you passed. The table lists the
-roles of each interaction class of the core, with the domains they accept, and its law kinds.
+An interaction changes the states its laws name by path, such as `'tank.x'`. A label argument, such as `target`, holds
+the label of an element its laws read, and it lists the domains of the states it accepts. Each interaction also lists
+the kinds of the laws it can return, and its arguments choose among them. The law kinds fix the time the interaction
+runs in, so the components of one system must agree on it. `get_tags()` of an interaction returns the law kinds for the
+arguments you passed. The table lists the label arguments of each interaction class of the core, with the domains they
+accept, and its law kinds.
 """
     examples = """
 ## A compatible interaction
 
-A reaction of `skcomplex.systems.general.reactions` returns a `rate` law of continuous time, and its `target` accepts
-the real amount of an element.
+An `Interaction` takes its laws as a function of the system, so its law kinds are known once a system prepares it, and
+the tags of the prepared system show them. Here a decay returns a `rate` law of continuous time on the real amount of
+the tank.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.systems import System
-from skcomplex.systems.general.reactions import ReactionInteraction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.systems import System
 
-tank = Element('tank', values={'x': 10.0})
-decay = ReactionInteraction('decay', target='tank', reactants={'x': 1}, k=0.5)
-sorted(decay.get_tags().system_tags.laws), sorted(decay.get_tags().system_tags.time)
-trajectory = System(elements=[tank], interactions=[decay]).prepare().simulate(horizon=2)
-round(trajectory.get_values('tank.x')[-1], 2)
+tank = Element('tank', states={'x': 10.0})
+decay = Interaction(
+    'decay', laws=lambda s: [DynamicLaw(target=s.get_value('tank.x'), rate=-0.5 * s.get_value('tank.x'))]
+)
+system = System(components=[tank, decay]).prepare()
+sorted(system.get_tags().system_tags.laws), sorted(system.get_tags().system_tags.time)
+round(system.simulate(horizon=2).get_values('tank.x')[-1], 2)
 ```
 
 The decay has the law kind `rate` and the time `continuous`, and the tank falls from 10 to 3.68 after two time units.
@@ -455,47 +440,53 @@ The decay above returns a `rate` law, which `GillespieSolver` does not integrate
 time. `prepare` raises a `TagError` that names the law form.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.solvers import GillespieSolver
-from skcomplex.core.errors import TagError
-from skcomplex.core.systems import System
-from skcomplex.systems.general.reactions import ReactionInteraction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.engine.solvers import GillespieSolver
+from skcomplex.errors import TagError
+from skcomplex.systems import System
 
-tank = Element('tank', values={'x': 10.0})
-decay = ReactionInteraction('decay', target='tank', reactants={'x': 1}, k=0.5)
-sorted(decay.get_tags().system_tags.laws)
+tank = Element('tank', states={'x': 10.0})
+decay = Interaction(
+    'decay', laws=lambda s: [DynamicLaw(target=s.get_value('tank.x'), rate=-0.5 * s.get_value('tank.x'))]
+)
 try:
-    System(elements=[tank], interactions=[decay], solver=GillespieSolver(), random_state=0).prepare()
+    System(components=[tank, decay], solver=GillespieSolver(), random_state=0).prepare()
 except TagError as error:
     message = str(error)
 message
 assert 'law forms rate' in message
 ```
 
-The reaction has the law kind `rate`. The message says that `GillespieSolver` does not fit it, and asks for a solver
-that fits or for none.
+The message says that `GillespieSolver` does not fit the law form `rate` of the decay, and asks for a solver that fits
+or for none.
 """
     facts = _facts(_family_classes(interactions), 'interactions')
-    header = ['Interaction', 'Roles and accepted domains', 'Law kinds']
+    header = ['Interaction', 'Label arguments and accepted domains', 'Law kinds']
     return _page('Interactions', intro, header, rows, f'{facts}\n\n{examples.strip()}')
 
 
 def _laws_page() -> str:
     """Return the page of laws.
 
-    It shows the kind, time, space, and randomness every law class declares.
+    It shows the kind, time, space, and randomness of every field of the two laws.
     """
     rows = []
-    for law in _public_classes(laws, BaseLaw):
-        tags = BaseLaw._get_tags_of_laws([law])
-        spaces = law.get_tags().law_tags.space
-        cells = [_values(tags.laws), _values(tags.time, TimeTag), _values(spaces, SpaceTag), f'`{tags.randomness}`']
-        rows.append([f'`{law.__name__}`', *cells])
+    for law, fields in FIELDS.items():
+        for field, term in fields:
+            tags = BaseTerm._get_tags_of_laws([term])
+            spaces = term.get_tags().law_tags.space
+            cells = [_values(tags.laws), _values(tags.time, TimeTag), _values(spaces, SpaceTag), f'`{tags.randomness}`']
+            operator = ' of an operator' if term in {GeneratorTerm, DissipatorTerm} else ''
+            rows.append([f'`{law.__name__}`', f'`{field}`{operator}', *cells])
     intro = """
-A law is the mathematical object an interaction returns, such as a rate, a noise, a jump, or an update. Its kind is a
-tag, and so are the times and spaces it runs in and its randomness, which says whether it draws random numbers. The
-law kinds of a system are those of its interactions, and a solver or a backend runs a system only when it supports
-every one of them. The table lists the kind, time, space, and randomness that each law class declares.
+A law is the mathematical object an interaction returns. A `DynamicLaw` states how values change over time, by a rate,
+a noise, an update, jumps, or events, and a `StaticLaw` states which values are allowed or chosen, by a constraint or an
+objective. Each field a law uses has a kind, a tag, and so do the times and spaces it runs in and its randomness, which
+says whether it draws random numbers. The law kinds of a system are those of the fields its laws use, and a solver or a
+backend runs a system only when it supports every one of them. The table lists the kind, time, space, and randomness of
+each field.
 """
     examples = """
 ## A compatible law
@@ -504,38 +495,56 @@ An arrival adds one unit to a queue at random times, at a rate of 2 per time uni
 `GillespieSolver` supports.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.solvers import GillespieSolver
-from skcomplex.core.systems import System
-from skcomplex.systems.general.reactions import ReactionInteraction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.engine.solvers import GillespieSolver
+from skcomplex.systems import System
 
-queue = Element('queue', values={'x': 0.0})
-arrive = ReactionInteraction('arrive', target='queue', products={'x': 1}, k=2.0, mode='jump')
-sorted(arrive.get_tags().system_tags.laws)
-system = System(elements=[queue], interactions=[arrive], solver=GillespieSolver(), random_state=0).prepare()
+queue = Element('queue', states={'x': 0.0})
+arrive = Interaction(
+    'arrive',
+    laws=lambda s: [DynamicLaw(jumps={'arrive': {'frequency': 2.0, 'change': {s.get_value('queue.x'): 1}}})],
+)
+system = System(components=[queue, arrive], solver=GillespieSolver(), random_state=0).prepare()
+sorted(system.get_tags().system_tags.laws)
 system.simulate(horizon=5).get_values('queue.x')[-1]
 ```
 
 The law kind is `jump`, and with the seed 0 the queue holds 11 after five time units, near the mean of 10.
 
-## A jump law under an ODE solver
+## A jump under an ODE solver
 
-An ODE solver such as `RungeKuttaSolver(method='euler')` does not draw jumps, so it runs a jump law as its mean: the
-arrivals add 2 units per time unit on average, and the queue grows as `2 t`.
+An ODE solver such as `RungeKuttaSolver` integrates rates and does not draw jumps, so `prepare` raises a `TagError` for
+the arrivals above. Their mean, 2 units per time unit, is a `rate`, which the solver integrates, and the queue then
+grows as `2 t`.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.solvers import RungeKuttaSolver
-from skcomplex.core.systems import System
-from skcomplex.systems.general.reactions import ReactionInteraction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.engine.solvers import RungeKuttaSolver
+from skcomplex.errors import TagError
+from skcomplex.systems import System
 
-queue = Element('queue', values={'x': 0.0})
-arrive = ReactionInteraction('arrive', target='queue', products={'x': 1}, k=2.0, mode='jump')
-system = System(elements=[queue], interactions=[arrive], solver=RungeKuttaSolver(method='euler'))
+queue = Element('queue', states={'x': 0.0})
+arrive = Interaction(
+    'arrive',
+    laws=lambda s: [DynamicLaw(jumps={'arrive': {'frequency': 2.0, 'change': {s.get_value('queue.x'): 1}}})],
+)
+try:
+    System(components=[queue, arrive], solver=RungeKuttaSolver()).prepare()
+except TagError as error:
+    message = str(error)
+message
+assert 'jump process' in message
+mean = Interaction('arrive', laws=lambda s: [DynamicLaw(target=s.get_value('queue.x'), rate=2.0)])
+system = System(components=[queue, mean], solver=RungeKuttaSolver())
 round(float(system.prepare().simulate(horizon=5).get_values('queue.x')[-1]), 2)
 ```
 
-The queue holds 10 after five time units, the mean of the jump process above.
+The message says that `RungeKuttaSolver` takes ordinary differential equations and not a jump process. With the rate
+law of the mean, the queue holds 10 after five time units, the mean of the jump process above.
 
 ## An incompatible law
 
@@ -543,16 +552,19 @@ The queue holds 10 after five time units, the mean of the jump process above.
 a decay at a rate.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.solvers import GillespieSolver
-from skcomplex.core.errors import TagError
-from skcomplex.core.systems import System
-from skcomplex.systems.general.reactions import ReactionInteraction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.engine.solvers import GillespieSolver
+from skcomplex.errors import TagError
+from skcomplex.systems import System
 
-tank = Element('tank', values={'x': 10.0})
-decay = ReactionInteraction('decay', target='tank', reactants={'x': 1}, k=0.5)
+tank = Element('tank', states={'x': 10.0})
+decay = Interaction(
+    'decay', laws=lambda s: [DynamicLaw(target=s.get_value('tank.x'), rate=-0.5 * s.get_value('tank.x'))]
+)
 try:
-    System(elements=[tank], interactions=[decay], solver=GillespieSolver(), random_state=0).prepare()
+    System(components=[tank, decay], solver=GillespieSolver(), random_state=0).prepare()
 except TagError as error:
     message = str(error)
 message
@@ -563,7 +575,13 @@ The message says that `GillespieSolver` does not fit the law form `rate`, and as
 which lets the tags choose the default.
 """
     facts = _facts(_family_classes(laws), 'laws')
-    return _page('Laws', intro, ['Law', 'Kind', 'Time', 'Space', 'Randomness'], rows, f'{facts}\n\n{examples.strip()}')
+    return _page(
+        'Laws',
+        intro,
+        ['Law', 'Field', 'Kind', 'Time', 'Space', 'Randomness'],
+        rows,
+        f'{facts}\n\n{examples.strip()}',
+    )
 
 
 def _spaces_page() -> str:
@@ -590,7 +608,7 @@ of its space and its time. The table lists the tags that each class declares.
 `get_tags` of a space returns its space tag. A solver compares it with the tags it supports before a run.
 
 ```python
-from skcomplex.core.components.spaces import LatticeSpace
+from skcomplex.components.spaces import LatticeSpace
 
 grid = LatticeSpace((4, 4))
 sorted(grid.get_tags().system_tags.space)
@@ -644,16 +662,16 @@ A rate with a noise term returns a `rate` and a `noise` law, which together form
 `SDESolver` supports both.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import NoiseLaw, RateLaw
-from skcomplex.core.engine.solvers import SDESolver
-from skcomplex.core.systems import System
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.engine.solvers import SDESolver
+from skcomplex.systems import System
 
-tank = Element('tank', values={'x': 10.0})
-laws = lambda s: [RateLaw(s.target.x, -0.5 * s.target.x), NoiseLaw(s.target.x, 0.1)]
-decay = Interaction('decay', roles={'target': 'tank'}, laws=laws)
-system = System(elements=[tank], interactions=[decay], solver=SDESolver(), random_state=0).prepare()
+tank = Element('tank', states={'x': 10.0})
+laws = lambda s: [DynamicLaw(target=s.get_value('tank.x'), rate=-0.5 * s.get_value('tank.x'), noise=0.1)]
+decay = Interaction('decay', laws=laws)
+system = System(components=[tank, decay], solver=SDESolver(), random_state=0).prepare()
 system.form_, sorted(SDESolver().get_tags().solver_tags.law_forms)
 round(system.simulate(horizon=1).get_values('tank.x')[-1], 2)
 ```
@@ -667,18 +685,18 @@ decay without noise.
 `RungeKuttaSolver` integrates deterministic equations and does not run noise laws, so `prepare` raises a `TagError`.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import NoiseLaw, RateLaw
-from skcomplex.core.engine.solvers import RungeKuttaSolver
-from skcomplex.core.errors import TagError
-from skcomplex.core.systems import System
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.engine.solvers import RungeKuttaSolver
+from skcomplex.errors import TagError
+from skcomplex.systems import System
 
-tank = Element('tank', values={'x': 10.0})
-laws = lambda s: [RateLaw(s.target.x, -0.5 * s.target.x), NoiseLaw(s.target.x, 0.1)]
-decay = Interaction('decay', roles={'target': 'tank'}, laws=laws)
+tank = Element('tank', states={'x': 10.0})
+laws = lambda s: [DynamicLaw(target=s.get_value('tank.x'), rate=-0.5 * s.get_value('tank.x'), noise=0.1)]
+decay = Interaction('decay', laws=laws)
 try:
-    System(elements=[tank], interactions=[decay], solver=RungeKuttaSolver()).prepare()
+    System(components=[tank, decay], solver=RungeKuttaSolver()).prepare()
 except TagError as error:
     message = str(error)
 message
@@ -707,14 +725,17 @@ it out. The table lists the supported tags of every backend.
 `NumbaBackend` supports every tag of a decay, so it runs the system.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.backends import NumbaBackend
-from skcomplex.core.systems import System
-from skcomplex.systems.general.reactions import ReactionInteraction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.engine.backends import NumbaBackend
+from skcomplex.systems import System
 
-tank = Element('tank', values={'x': 10.0})
-decay = ReactionInteraction('decay', target='tank', reactants={'x': 1}, k=0.5)
-system = System(elements=[tank], interactions=[decay], backend=NumbaBackend()).prepare()
+tank = Element('tank', states={'x': 10.0})
+decay = Interaction(
+    'decay', laws=lambda s: [DynamicLaw(target=s.get_value('tank.x'), rate=-0.5 * s.get_value('tank.x'))]
+)
+system = System(components=[tank, decay], backend=NumbaBackend()).prepare()
 round(system.simulate(horizon=1).get_values('tank.x')[-1], 2)
 ```
 
@@ -725,19 +746,19 @@ The tank holds 6.07 after one time unit, which is `10 exp(-0.5)`.
 `JaxBackend` writes deterministic functions only, so `prepare` rejects a noise term and names it.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import NoiseLaw, RateLaw
-from skcomplex.core.engine.backends import JaxBackend
-from skcomplex.core.errors import TagError
-from skcomplex.core.systems import System
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.engine.backends import JaxBackend
+from skcomplex.errors import TagError
+from skcomplex.systems import System
 
-tank = Element('tank', values={'x': 10.0})
-laws = lambda s: [RateLaw(s.target.x, -0.5 * s.target.x), NoiseLaw(s.target.x, 0.1)]
-decay = Interaction('decay', roles={'target': 'tank'}, laws=laws)
+tank = Element('tank', states={'x': 10.0})
+laws = lambda s: [DynamicLaw(target=s.get_value('tank.x'), rate=-0.5 * s.get_value('tank.x'), noise=0.1)]
+decay = Interaction('decay', laws=laws)
 sorted(JaxBackend().get_tags().backend_tags.law_forms)
 try:
-    System(elements=[tank], interactions=[decay], backend=JaxBackend()).prepare()
+    System(components=[tank, decay], backend=JaxBackend()).prepare()
 except TagError as error:
     message = str(error)
 message
@@ -809,11 +830,22 @@ The logistic map at `r=4` is deterministic, so `lyapunov` measures its largest e
 runs separate. In theory it is `log 2`.
 
 ```python
-from skcomplex.core.analysis import lyapunov
-from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
+from skcomplex.analysis import lyapunov
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.systems import System
 
-system = LogisticMapSystem(r=4.0)
-system.get_tags().system_tags.randomness
+
+
+def double(s):
+    x = s.get_value('map.x')
+    return [DynamicLaw(target=x, update=4 * x * (1 - x))]
+
+
+logistic = Interaction('logistic', laws=double)
+system = System(components=[Element('map', states={'x': 0.2}), logistic])
+system.prepare().get_tags().system_tags.randomness
 round(float(lyapunov(system, kind_params={'until': 20000}).exponents[0]), 2)
 ```
 
@@ -821,16 +853,29 @@ The randomness is `deterministic`, and the estimate rounds to 0.69, which is `lo
 
 ## An incompatible analysis
 
-The stochastic SIR epidemic has random events, so nearby runs do not separate at a rate of their own. `lyapunov`
-raises a `TagError` that names the randomness it needs.
+An SIR epidemic written with jump laws has random events, so nearby runs do not separate at a rate of their own.
+`lyapunov` raises a `TagError` that names the randomness it needs.
 
 ```python
-from skcomplex.core.analysis import lyapunov
-from skcomplex.core.errors import TagError
-from skcomplex.systems.biology.epidemiology import SIRSystem
+from skcomplex.analysis import lyapunov
+from skcomplex.errors import TagError
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.systems import System
 
-system = SIRSystem(mode='jump')
-system.get_tags().system_tags.randomness
+
+def epidemic(s):
+    infections = 0.3 * s.get_value('people.S') * s.get_value('people.I') / 1000
+    recoveries = 0.1 * s.get_value('people.I')
+    infection = {'frequency': infections, 'change': {s.get_value('people.S'): -1, s.get_value('people.I'): 1}}
+    recovery = {'frequency': recoveries, 'change': {s.get_value('people.I'): -1, s.get_value('people.R'): 1}}
+    return [DynamicLaw(jumps={'infection': infection, 'recovery': recovery})]
+
+
+people = Element('people', states={'S': 990, 'I': 10, 'R': 0})
+system = System(components=[people, Interaction('epidemic', laws=epidemic)])
+system.prepare().get_tags().system_tags.randomness
 try:
     lyapunov(system)
 except TagError as error:
@@ -839,18 +884,34 @@ message
 assert 'randomness deterministic' in message
 ```
 
-The system has the randomness `stochastic`, and the message says that `lyapunov` of kind `spectrum` needs the
-randomness deterministic. The deterministic SIR system, in the mode `'rate'`, passes the check.
+The system has the randomness `stochastic`, and the message says that `lyapunov` needs the randomness deterministic.
+The same epidemic written with rate laws, as in the next block, passes the check.
 
-A network measure needs a system on a network. A trajectory of the SIR epidemic carries the tags of its system, whose
-space is `none`.
+A network measure needs a system on a network. A trajectory of the SIR epidemic with rate laws carries the tags of its
+system, whose space is `none`.
 
 ```python
-from skcomplex.core.analysis import network_measures
-from skcomplex.core.errors import TagError
-from skcomplex.systems.biology.epidemiology import SIRSystem
+from skcomplex.analysis import network_measures
+from skcomplex.errors import TagError
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.systems import System
 
-trajectory = SIRSystem().prepare().simulate(horizon=10)
+
+def epidemic(s):
+    infections = 0.3 * s.get_value('people.S') * s.get_value('people.I') / 1000
+    recoveries = 0.1 * s.get_value('people.I')
+    return [
+        DynamicLaw(target=s.get_value('people.S'), rate=-infections),
+        DynamicLaw(target=s.get_value('people.I'), rate=infections - recoveries),
+        DynamicLaw(target=s.get_value('people.R'), rate=recoveries),
+    ]
+
+
+people = Element('people', states={'S': 990.0, 'I': 10.0, 'R': 0.0})
+system = System(components=[people, Interaction('epidemic', laws=epidemic)])
+trajectory = system.prepare().simulate(horizon=10)
 try:
     network_measures(trajectory)
 except TagError as error:
@@ -878,22 +939,36 @@ def _experiments_page() -> str:
         for item in sorted(found, key=lambda item: item.__name__.lower())
     ]
     intro = """
-An experiment runs a system many times through `simulate`, over values of its parameters, over random streams, over
+An experiment runs a system many times through `simulate`, over values of its constants, over random streams, over
 scenarios, or over initial states. Experiments are functions of a system that return frozen results. `calibrate` fits
-the model parameters of a system to observed series and returns the fitted system in its result. An experiment that
+the model constants of a system to observed series and returns the fitted system in its result. An experiment that
 repeats a system needs randomness to repeat, and the analyses an experiment applies to its runs check their own tags,
 as the [analyses](analyses.md) page lists. The table lists what every experiment needs of a system.
 """
     examples = """
 ## A compatible experiment
 
-The stochastic SIR epidemic draws its events at random, so `ensemble` runs it once per seed.
+An SIR epidemic written with jump laws draws its events at random, so `ensemble` runs it once per seed.
 
 ```python
-from skcomplex.core.experiments import ensemble
-from skcomplex.systems.biology.epidemiology import SIRSystem
+from skcomplex.experiments import ensemble
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.systems import System
 
-result = ensemble(SIRSystem(mode='jump'), replicates=3, horizon=10, random_state=0)
+
+def epidemic(s):
+    infections = 0.3 * s.get_value('people.S') * s.get_value('people.I') / 1000
+    recoveries = 0.1 * s.get_value('people.I')
+    infection = {'frequency': infections, 'change': {s.get_value('people.S'): -1, s.get_value('people.I'): 1}}
+    recovery = {'frequency': recoveries, 'change': {s.get_value('people.I'): -1, s.get_value('people.R'): 1}}
+    return [DynamicLaw(jumps={'infection': infection, 'recovery': recovery})]
+
+
+people = Element('people', states={'S': 990, 'I': 10, 'R': 0})
+system = System(components=[people, Interaction('epidemic', laws=epidemic)])
+result = ensemble(system, replicates=3, horizon=10, random_state=0)
 result['replicate'].tolist()
 ```
 
@@ -901,67 +976,110 @@ The result holds one run for each of the replicates 0, 1, and 2, each with its o
 
 ## An incompatible experiment
 
-The deterministic SIR epidemic repeats one run, so `ensemble` raises a `TagError` that names the randomness it needs.
+The same epidemic written with rate laws is deterministic and repeats one run, so `ensemble` raises a `TagError`
+that names the randomness it needs.
 
 ```python
-from skcomplex.core.errors import TagError
-from skcomplex.core.experiments import ensemble
-from skcomplex.systems.biology.epidemiology import SIRSystem
+from skcomplex.errors import TagError
+from skcomplex.experiments import ensemble
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.systems import System
 
+
+def epidemic(s):
+    infections = 0.3 * s.get_value('people.S') * s.get_value('people.I') / 1000
+    recoveries = 0.1 * s.get_value('people.I')
+    return [
+        DynamicLaw(target=s.get_value('people.S'), rate=-infections),
+        DynamicLaw(target=s.get_value('people.I'), rate=infections - recoveries),
+        DynamicLaw(target=s.get_value('people.R'), rate=recoveries),
+    ]
+
+
+people = Element('people', states={'S': 990.0, 'I': 10.0, 'R': 0.0})
+system = System(components=[people, Interaction('epidemic', laws=epidemic)])
 try:
-    ensemble(SIRSystem(), replicates=3, horizon=10)
+    ensemble(system, replicates=3, horizon=10)
 except TagError as error:
     message = str(error)
 message
 assert 'randomness stochastic' in message
 ```
 
-The message says that `ensemble` needs the randomness stochastic, and advises one run with `simulate`, or a component or
-a solver that draws.
+The message says that `ensemble` needs the randomness stochastic, while the system has the randomness deterministic.
+Run it once with `simulate`, or give it a component or a solver that draws.
 
 ## A compatible calibration
 
-`calibrate` fits the model parameters of a logistic growth to a series computed from its closed form with `r = 0.5`
-and `K = 100`.
+`calibrate` fits the model constants of a logistic growth, `growth__r` and `growth__K`, to a series computed from its
+closed form with `r = 0.5` and `K = 100`.
 
 ```python
 import numpy as np
 
-from skcomplex.core.experiments import calibrate
-from skcomplex.systems.biology.ecology import LogisticGrowthSystem
+from skcomplex.experiments import calibrate
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.systems import System
+
+
+
+def logistic(s):
+    x = s.get_value('population.x')
+    return [DynamicLaw(target=x, rate=s.get_value('r') * x * (1 - x / s.get_value('K')))]
+
+
+growth = Interaction('growth', constants={'r': 1.0, 'K': 150.0}, laws=logistic)
+system = System(components=[Element('population', states={'x': 10.0}), growth])
 
 times = np.arange(0, 21.0)
 values = 100 / (1 + 9 * np.exp(-0.5 * times))
-bounds = {'r': (0.1, 2.0), 'K': (50, 200)}
-fitted = calibrate(LogisticGrowthSystem(), {'population.x': (times, values)}, bounds).system
-round(fitted.r, 2), round(fitted.K)
+bounds = {'growth__r': (0.1, 2.0), 'growth__K': (50, 200)}
+estimates = calibrate(system, {'population.x': (times, values)}, bounds).estimates
+round(estimates['growth__r'], 2), round(estimates['growth__K'])
 ```
 
 The fit recovers `r = 0.5` and `K = 100`.
 
 ## An incompatible calibration
 
-Calibration fits model parameters, which `set_params` takes. An initial state is a dotted path, not a model
-parameter, so `calibrate` raises a `ValidationError`.
+Calibration fits model constants, which `set_params` takes. An initial state is a dotted path, not a model
+constant, so `calibrate` raises a `ValidationError`.
 
 ```python
 import numpy as np
 
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.experiments import calibrate
-from skcomplex.systems.biology.ecology import LogisticGrowthSystem
+from skcomplex.errors import ValidationError
+from skcomplex.experiments import calibrate
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.systems import System
+
+
+
+def logistic(s):
+    x = s.get_value('population.x')
+    return [DynamicLaw(target=x, rate=s.get_value('r') * x * (1 - x / s.get_value('K')))]
+
+
+growth = Interaction('growth', constants={'r': 1.0, 'K': 150.0}, laws=logistic)
+system = System(components=[Element('population', states={'x': 10.0}), growth])
 
 times = np.arange(0, 21.0)
 values = 100 / (1 + 9 * np.exp(-0.5 * times))
 try:
-    calibrate(LogisticGrowthSystem(), {'population.x': (times, values)}, {'population.x': (1, 20)})
+    calibrate(system, {'population.x': (times, values)}, {'population.x': (1, 20)})
 except ValidationError as error:
     message = str(error)
 message
 assert 'population.x' in message
 ```
 
-The message says that calibration fits model parameters, which `set_params` takes, and not the dotted path
+The message says that calibration fits model constants, which `set_params` takes, and not the dotted path
 `population.x`.
 """
     return _page('Experiments', intro, ['Experiment', 'What it does', 'What it needs'], rows, examples)
@@ -973,38 +1091,10 @@ def _core_systems() -> list[type[BaseSystem]]:
     return sorted(found, key=lambda system: system.__name__)
 
 
-def _general_systems() -> list[str]:
-    """Return the Markdown lines of the table of the general systems and the catalog systems on each.
-
-    A catalog system is listed under the nearest general system it subclasses.
-    """
-    systems = (getattr(dynamics, name) for name in dynamics.__all__ if name.endswith('System'))
-    general = [*systems, ReactionNetworkSystem]
-    rows = []
-    for system in general:
-        users = [
-            name
-            for name, item in all_systems()
-            if next((base for base in item.__mro__[1:] if base in general), None) is system
-        ]
-        rows.append(
-            [
-                f'`{system.__name__}`',
-                f'`from {system.__module__.rsplit(".", 1)[0]} import {system.__name__}`',
-                ', '.join(f'`{name}`' for name in users) or 'none yet',
-            ],
-        )
-    intro = (
-        'General systems are recipes of `skcomplex.systems.general` that systems of several fields share. The table '
-        'lists each with the catalog systems that subclass it.'
-    )
-    return ['## General systems', '', intro, '', *_table(['General system', 'Import', 'Catalog systems'], rows), '']
-
-
 def _systems_page() -> str:
     """Return the page of systems.
 
-    It shows the system classes of the core and a link to the catalog of ready-made ones.
+    It shows the system classes of the core.
     """
     rows = [
         [f'`{system.__name__}`', f'`from {systems.__name__} import {system.__name__}`', _summary(system)]
@@ -1012,28 +1102,29 @@ def _systems_page() -> str:
     ]
     intro = """
 A system is a component that holds elements, interactions, nested systems, a space, and a time. `BaseSystem` is the base
-of every system. A subclass takes the parameters of its model in `__init__`, builds its components from them in
-`_build_system`, and derives its capability tags from its components, which `get_tags()` returns. A general system
-that several fields share, such as `ReactionNetworkSystem` of `skcomplex.systems.general.reactions`, is a recipe built
-from core components. The ready-made systems of `skcomplex.systems` subclass these, one class per model. The
-[catalog](../systems/catalog.md) lists them by field and by topic, with their import paths, model parameters, and
-capability tags, and `all_systems` of `skcomplex.systems` finds them by field, topic, or tag. The table lists the
-system classes of the core.
+of every system. A subclass takes the constants of its model in `__init__`, builds its components from them in
+`_build_system`, and derives its capability tags from its components, which `get_tags()` returns. `System` builds one
+from components passed to it directly, as the examples below do. The gallery examples build their models of every
+field the same way, from these classes. The table lists the system classes of the core.
 """
-    examples = '\n'.join(_general_systems()) + """
+    examples = """
 ## A compatible system
 
 A system of random arrivals has jump laws, which `GillespieSolver` draws one event at a time.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.solvers import GillespieSolver
-from skcomplex.core.systems import System
-from skcomplex.systems.general.reactions import ReactionInteraction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.engine.solvers import GillespieSolver
+from skcomplex.systems import System
 
-queue = Element('queue', values={'x': 0.0})
-arrive = ReactionInteraction('arrive', target='queue', products={'x': 1}, k=2.0, mode='jump')
-system = System(elements=[queue], interactions=[arrive], solver=GillespieSolver(), random_state=0).prepare()
+queue = Element('queue', states={'x': 0.0})
+arrive = Interaction(
+    'arrive',
+    laws=lambda s: [DynamicLaw(jumps={'arrive': {'frequency': 2.0, 'change': {s.get_value('queue.x'): 1}}})],
+)
+system = System(components=[queue, arrive], solver=GillespieSolver(), random_state=0).prepare()
 system.form_
 system.simulate(horizon=5).get_values('queue.x')[-1]
 ```
@@ -1046,16 +1137,19 @@ A system of a decay has rate equations, which `GillespieSolver` does not draw, s
 names the law form.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.solvers import GillespieSolver
-from skcomplex.core.errors import TagError
-from skcomplex.core.systems import System
-from skcomplex.systems.general.reactions import ReactionInteraction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.engine.solvers import GillespieSolver
+from skcomplex.errors import TagError
+from skcomplex.systems import System
 
-tank = Element('tank', values={'x': 10.0})
-decay = ReactionInteraction('decay', target='tank', reactants={'x': 1}, k=0.5)
+tank = Element('tank', states={'x': 10.0})
+decay = Interaction(
+    'decay', laws=lambda s: [DynamicLaw(target=s.get_value('tank.x'), rate=-0.5 * s.get_value('tank.x'))]
+)
 try:
-    System(elements=[tank], interactions=[decay], solver=GillespieSolver(), random_state=0).prepare()
+    System(components=[tank, decay], solver=GillespieSolver(), random_state=0).prepare()
 except TagError as error:
     message = str(error)
 message
@@ -1064,20 +1158,6 @@ assert 'law forms rate' in message
 
 The message says that `GillespieSolver` does not fit the law form `rate`. Leave the solver out and the tags choose
 one that integrates rates.
-
-## Find ready-made systems by tag
-
-`all_systems` takes the values of capability tags, so it finds the ready-made systems that a solver or an analysis
-accepts.
-
-```python
-from skcomplex.systems import all_systems
-
-stochastic = all_systems(field='biology/epidemiology', tags={'randomness': 'stochastic'})
-[name for name, _ in stochastic][:3]
-```
-
-The list holds the first three stochastic systems of epidemiology, in alphabetical order.
 """
     facts = _facts(_family_classes(systems), 'systems')
     return _page('Systems', intro, ['System', 'Import', 'Description'], rows, f'{facts}\n\n{examples.strip()}')

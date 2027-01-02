@@ -8,11 +8,11 @@ with an effective sample size and a free energy, and run the system with the lea
 ## ADDED Requirements
 
 ### Requirement: Learned samplers of Boltzmann densities
-The experiment `generative_sampler(system)` of `skcomplex.core.experiments` SHALL learn a sampler of the density
-`exp(-intensity * E) / Z` of the real-valued state that the `ObjectiveLaw` of a system targets, whose total energy `E`
-the law gives in its field `total`, with the intensity the inverse of the temperature of the `MetropolisSolver` of the
-system, and SHALL return a frozen result with the trained sampler, its samples, their log importance weights, and the
-training losses.
+The experiment `generative_sampler(system)` of `skcomplex.experiments` SHALL learn a sampler of the density
+`exp(-intensity * E) / Z` of the real-valued state that the `StaticLaw` objective of a system targets, whose total
+energy `E` the law gives in its field `total`, with the intensity the inverse of the temperature of the
+`MetropolisSolver` of the system, and SHALL return a frozen result with the trained sampler, its samples, their log
+importance weights, and the training losses.
 
 #### Scenario: Free field
 - **WHEN** a coupling flow is trained by its reverse divergence on `LatticePhi4System` on an 8 × 8 lattice with `λ = 0`

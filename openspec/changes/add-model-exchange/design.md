@@ -1,35 +1,35 @@
 ## Context
 
-`SystemDynamicsTranslator` in `src/skcomplex/core/engine/translators/_system_dynamics.py` is a `BaseConfig[None, None]`.
+`SystemDynamicsTranslator` in `src/skcomplex/engine/translators/_system_dynamics.py` is a `BaseConfig[None, None]`.
 Its `_prepare` checks the suffix and the existence of `path` and that `name` is an identifier, then reads the abstract
 model of PySD into `system_`. Its `_apply` sorts the variables into the private record `_SystemVariables`, writes
 expressions with `_ExpressionWriter`, writes the module with `_ModuleWriter`, collects every construct without a
 counterpart into one list of problems, and raises one `ValidationError` that lists them. The written module imports
-`FlowInteraction` and `StockFlowSystem` of `skcomplex.systems.general.dynamics` by name in its source, so the core never
+`FlowInteraction` and `StockFlowSystem` of `shared.general.dynamics` by name in its source, so the core never
 imports the systems. `_ModuleWriter` holds helpers that read no PySD structure, `_write_return`, `_write_function`, and
 `_write_import`, and `_system_dynamics.py` holds `RESERVED_NAMES`.
 
-`ReactionInteraction` of `skcomplex.systems.general.reactions` takes a `target`, reactants, products, and modifiers by
-the state names of the target, a `propensity` function of the namespace, `params` read as `s.<name>` and listed as
-`<label>__<name>`, and the `mode` `'rate'`, `'jump'`, or `'langevin'`. `RateLaw`, `EventLaw` (a guard crossing zero in a
-direction, with a reset), and `ConstraintLaw` (an equation on a target, whose target becomes an algebraic state) are the
-laws the rest of an SBML file needs. The law utilities give `where`, `delayed`, and `step`.
+`ReactionInteraction` of `shared.general.reactions` takes a `target`, reactants, products, and modifiers by the state
+names of the target, a `propensity` function of the namespace, `params` read as `s.<name>` and listed as
+`<label>__<name>`, and the `mode` `'rate'`, `'jump'`, or `'langevin'`. `DynamicLaw` rate, `DynamicLaw` event (a guard
+crossing zero in a direction, with a reset), and `StaticLaw` constraint (an equation on a target, whose target becomes
+an algebraic state) are the laws the rest of an SBML file needs. The law utilities give `where`, `delayed`, and `step`.
 
 A system that holds an element naming another compiler is compiled by that compiler. `PassCompiler._get_named_compiler`
 and `Simulation._get_named_compiler` read `BaseElement._get_compiler`, and `PassCompiler` also checks
 `OperatorCompiler._contains_operator` by type. `PassCompiler._get_nested_problem` gives every nested system compiled
-this way a `Partition` of a `COUPLED` problem with the indices `states` and `parameters` of its own layout, and
+this way a `Partition` of a `COUPLED` problem with the indices `states` and `constants` of its own layout, and
 `CoSimulationSolver._advance_partition` advances it on its own slice of the state vector. Such a partition reads no
 state of another partition today. Solvers tagged `reads_inputs`, such as `MesaSolver`, receive `inputs_` from the
 co-simulation, and observables and reductions read across partitions are held elements that the co-simulation writes at
 every synchronisation point. `ExternalSolver` checks the form and every unsupported part of a problem in `_prepare` and
 calls `_build`.
 
-`load_extra` of `src/skcomplex/systems/biology/common/metabolism/_cobra_io.py` imports libSBML with `RTLD_DEEPBIND` on
-Linux, since libSBML loaded after GAP binds to a library of GAP and its parser crashes. It goes through `import_extra`
+`load_extra` of `docs/examples/shared/biology/metabolism.py` imports libSBML with `RTLD_DEEPBIND` on
+Linux, since libSBML loaded after GAP binds to a library of GAP and its parser crashes. It goes through `load_extra`
 of `skcomplex.systems`, which the core cannot import. `split-dependencies-into-extras`, on which this change depends,
-adds the root module `skcomplex.core.extras` with `load_extra(module, extra, owner)`, which every layer can import,
-keeps `skcomplex.systems.import_extra` as a wrapper of it, puts PySD in the extra `exchange`, and gives `Tags` the field
+adds the root module `skcomplex.extras` with `load_extra(module, extra, owner)`, which every layer can import,
+keeps `load_extra` of `skcomplex.extras` as the loader, puts PySD in the extra `exchange`, and gives `Tags` the field
 `extras`.
 
 ## Goals / Non-Goals
@@ -69,7 +69,7 @@ keeps `skcomplex.systems.import_extra` as a wrapper of it, puts PySD in the extr
   time, so it is the propensity of a `ReactionInteraction` whose species sit in different compartments, and the same
   reaction runs as a jump of the mode `'jump'` when the species count items. The module records the concentration of
   every species that SBML gives in concentration as the observable `<species>_concentration`. A species with
-  `boundaryCondition` is a modifier of its reactions, and a constant species is a parameter.
+  `boundaryCondition` is a modifier of its reactions, and a constant species is a constant.
 - **One module shape.** The written module holds one element class of the species, of the compartments and parameters
   that rules change, and of the constants, one system class named after the model id or `name`, one function per kinetic
   law and per assignment rule, and one function that returns the observables. The system class takes every constant
@@ -79,19 +79,20 @@ keeps `skcomplex.systems.import_extra` as a wrapper of it, puts PySD in the extr
   the constructor arguments, so `set_params` of a parameter moves the start values it derives. SBML ids stay as they
   are, since they are identifiers already, and an id that clashes with the reserved names or with a keyword is a
   problem. SBML holds no run settings, so the module sets no horizon and `simulate` takes one.
-- **Rules and events.** A rate rule is an `Interaction` with a `RateLaw` on its variable. An assignment rule is a
-  function that the laws read and an observable under its id. An algebraic rule is a `ConstraintLaw` whose target is the
-  variable that no reaction, rule, or constant fixes, and a file whose undetermined variables do not match its algebraic
-  rules one to one is a problem. An event whose trigger is one relation becomes an `EventLaw` whose guard is the
-  difference of the two sides, with the direction `1` for `>` and `>=` and `-1` for `<` and `<=`, and whose reset holds
-  the event assignments. Delays and priorities of events, triggers of `and`, `or`, `not`, `==`, or `!=`, triggers with
-  `initialValue` false, fast reactions, reactions without a kinetic law, variable stoichiometry, conversion factors, and
-  required packages are problems.
+- **Rules and events.** A rate rule is an `Interaction` with a `DynamicLaw` rate on its variable. An assignment rule is
+  a
+function that the laws read and an observable under its id. An algebraic rule is a `StaticLaw` constraint whose target
+is the variable that no reaction, rule, or constant fixes, and a file whose undetermined variables do not match its
+algebraic rules one to one is a problem. An event whose trigger is one relation becomes a `DynamicLaw` event whose guard
+is the difference of the two sides, with the direction `1` for `>` and `>=` and `-1` for `<` and `<=`, and whose reset
+holds the event assignments. Delays and priorities of events, triggers of `and`, `or`, `not`, `==`, or `!=`, triggers
+with `initialValue` false, fast reactions, reactions without a kinetic law, variable stoichiometry, conversion factors,
+and required packages are problems.
 - **The FMU is an element with a compiler of its own.** `FmuElement(Element)` takes `label`, `path`, `values`, the start
   values of its parameters and inputs by FMI name, `inputs`, a mapping from FMI input name to the dotted name of a state
   of the system, and `outputs`, the FMI names it records, or `None` for every output. Its `_prepare` reads the model
   description with fmpy and sets `variables_`. Its numeric outputs are its states, as floats, its parameters are its
-  parameters, and string, binary, and clock variables stay out unless named, which raises. A name of FMI becomes a state
+  constants, and string, binary, and clock variables stay out unless named, which raises. A name of FMI becomes a state
   name by replacing every character that no identifier holds with an underscore, and two names that become one raise.
   The element cannot name the compiler of the engine, since components import no engine, so the two lookups of a named
   compiler return `FmuCompiler` for a system that holds an `FmuElement`, by type, as `PassCompiler` already checks
@@ -121,7 +122,7 @@ keeps `skcomplex.systems.import_extra` as a wrapper of it, puts PySD in the extr
   owner)` and libSBML with `import_libsbml`, and `SbmlTranslator`, `FmuElement`, `FmuCompiler`, and `FmuSolver` name
   `exchange` in their tags, so their tests and doctests run in the job of the extra.
 - **The workaround of libSBML is shared in the core.** `import_libsbml(owner, extra)` joins `load_extra` in
-  `skcomplex.core.extras`. It loads libSBML with `RTLD_DEEPBIND` on Linux through `load_extra`, so it raises the same
+  `skcomplex.extras`. It loads libSBML with `RTLD_DEEPBIND` on Linux through `load_extra`, so it raises the same
   `MissingExtraError`. `load_extra` of the metabolism family calls `import_libsbml(owner, 'metabolism')`, since cobra
   brings libSBML there, and the translator calls it with `'exchange'`. No public name moves, so nothing breaks.
 - **Libraries surveyed.** For SBML, libSBML reads, validates, and converts every level. `libroadrunner` 2.12.0, of

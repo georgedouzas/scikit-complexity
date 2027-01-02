@@ -22,9 +22,7 @@ nav:
     - User guide:
       - overview/user_guide/index.md
       - Install: overview/user_guide/install.md
-      - Select a ready-made system: overview/user_guide/select_a_ready_made_system.md
       - Change it: overview/user_guide/change_it.md
-      - System classes: overview/user_guide/system_classes.md
       - Core components:
         - overview/user_guide/core_components/index.md
         - Elements: overview/user_guide/core_components/elements.md
@@ -32,7 +30,6 @@ nav:
         - Laws: overview/user_guide/core_components/laws.md
         - Spaces, neighbourhoods, and times: overview/user_guide/core_components/spaces.md
         - Systems: overview/user_guide/core_components/systems.md
-        - General realizations: overview/user_guide/core_components/general.md
         - Choosing components: overview/user_guide/core_components/choosing_components.md
       - Build a custom system:
         - overview/user_guide/build_a_custom_system/index.md
@@ -49,6 +46,7 @@ nav:
         - Fields: overview/user_guide/build_a_custom_system/fields.md
         - Phase-space fields: overview/user_guide/build_a_custom_system/phase_space_fields.md
         - Kinetic systems of active particles: overview/user_guide/build_a_custom_system/kinetic_systems_of_active_particles.md
+        - Cellular automata on groups: overview/user_guide/build_a_custom_system/cellular_automata_on_groups.md
         - Agent-based systems: overview/user_guide/build_a_custom_system/agent_based_systems.md
         - Cell complexes and link fields: overview/user_guide/build_a_custom_system/cell_complexes_and_link_fields.md
         - Rewriting systems: overview/user_guide/build_a_custom_system/rewriting_systems.md
@@ -88,7 +86,6 @@ nav:
     - Backends: components/backends.md
     - Analyses: components/analyses.md
     - Experiments: components/experiments.md
-  - Systems: systems/
   - API: api/
   - Examples:
     - Physics: generated/gallery/physics
@@ -121,6 +118,8 @@ hooks:
 
 extra_javascript:
   - js/rerun_embed.js
+  - js/mathjax.js
+  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
 
 extra_css:
   - css/style.css
@@ -132,6 +131,8 @@ markdown_extensions:
   - attr_list
   - md_in_html
   - callouts
+  - pymdownx.arithmatex:
+      generic: true
   - pymdownx.details
   - pymdownx.emoji
   - pymdownx.magiclink
@@ -174,7 +175,6 @@ plugins:
   - gen-files:
       scripts:
       - docs/generate_api.py
-      - docs/generate_systems.py
       - docs/generate_components.py
   - redirects:
       redirect_maps:
@@ -187,6 +187,8 @@ plugins:
         parts/backends.md: components/backends.md
         parts/analyses.md: components/analyses.md
         parts/experiments.md: components/experiments.md
+        overview/user_guide/select_a_ready_made_system.md: overview/user_guide/index.md
+        overview/user_guide/system_classes.md: overview/user_guide/core_components/systems.md
         overview/user_guide/core_components/choosing_parts.md: overview/user_guide/core_components/choosing_components.md
   - literate-nav:
       nav_file: SUMMARY.md

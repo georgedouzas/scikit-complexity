@@ -1,20 +1,20 @@
 ## 1. Numeric vector field
 
-- [ ] 1.1 Add to `src/skcomplex/core/analysis/_stability.py` the private record of the numeric residual, the drift of a
+- [ ] 1.1 Add to `src/skcomplex/analysis/_stability.py` the private record of the numeric residual, the drift of a
   flow or the `period`-th iterate of a map minus the state, with its state Jacobian, from the exact kernel of
-  `problem.jacobian` when `has_callables` is false and `scipy.differentiate.jacobian` otherwise, and its parameter
+  `problem.jacobian` when `has_callables` is false and `scipy.differentiate.jacobian` otherwise, and its constant
   derivative by `scipy.differentiate.derivative`, or reuse it unchanged where `add-equilibrium-census` has added it,
   and verify with a test that both Jacobians agree within 1e-6 on `LorenzSystem` and on a map
-- [ ] 1.2 Generalize `get_method_params` of `src/skcomplex/core/experiments/_utils.py` to take the name of the option it
+- [ ] 1.2 Generalize `get_method_params` of `src/skcomplex/experiments/_utils.py` to take the name of the option it
   checks, and verify that the existing tests of the experiments pass and a new test sees `branch` in the message
 
 ## 2. Fixed-point branches
 
-- [ ] 2.1 Add `continuation` and `ContinuationResult` to `src/skcomplex/core/experiments/_continuation.py`, with one
-  clone prepared through `build_system` and `prepare_system`, the dotted or indexed parameter path, the problem check
+- [ ] 2.1 Add `continuation` and `ContinuationResult` to `src/skcomplex/experiments/_continuation.py`, with one
+  clone prepared through `build_system` and `prepare_system`, the dotted or indexed constant path, the problem check
   of `_Dynamics._get_problem_of`, and the errors for a name without a dot and for rates that read time, and verify the
-  scenarios of a model parameter name, a stochastic system, a forced system, compiled once, and an unknown branch with
-  tests in `tests/core/experiments/test_continuation.py`
+  scenarios of a model constant name, a stochastic system, a forced system, compiled once, and an unknown branch with
+  tests in `tests/experiments/test_continuation.py`
 - [ ] 2.2 Add Keller's pseudo-arclength predictor-corrector with step control, both directions from the start, and the
   stops at a bound, at the start, at `max_points`, and below `min_step`, and verify the branch through the fold of
   `SaddleNodeFormSystem`, the closed branch of `x' = 1 - x^2 - p^2`, the start from `stability`, and the same-call
@@ -32,7 +32,7 @@
 
 ## 3. Cycle branches
 
-- [ ] 3.1 Add the periodic boundary value problem of cycles to `src/skcomplex/core/experiments/_collocation.py`, with
+- [ ] 3.1 Add the periodic boundary value problem of cycles to `src/skcomplex/experiments/_collocation.py`, with
   Gauss collocation of `degree` on `intervals` uniform intervals, the integral phase condition, and the sparse
   Jacobian assembled from the drift Jacobian, and verify with a test that the cycle of `HopfFormSystem` at `mu = 0.25`
   has the radius 0.5 and the period `2 pi` within 1e-6
@@ -48,7 +48,7 @@
 
 - [ ] 4.1 Add `get_point` and `to_dataset` to `ContinuationResult`, and verify the cycles from a located Hopf point and
   the dataset scenarios with tests
-- [ ] 4.2 Re-export `continuation` and `ContinuationResult` from `src/skcomplex/core/experiments/__init__.py`, name
+- [ ] 4.2 Re-export `continuation` and `ContinuationResult` from `src/skcomplex/experiments/__init__.py`, name
   continuation in its docstring, give both a docstring with `Args`, `Returns`, `Raises`, and a doctest of the
   saddle-node fold of at most six lines, and verify the doctests run
 - [ ] 4.3 Add the section Continuation after Orbit diagrams in `docs/overview/user_guide/run_experiments.md`, with the

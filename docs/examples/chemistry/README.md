@@ -1,3 +1,3 @@
 # Chemistry
 
-Examples of the systems of `skcomplex.systems.chemistry`.
+Examples of chemical systems: reaction kinetics and pattern formation.

@@ -37,8 +37,8 @@
 
 | Component | Placement step | Where | Domains that use it |
 | --- | --- | --- | --- |
-| `communicator` of `System.simulate`, slabs, halo exchange, and reductions of observables | 2, a runtime procedure the engine runs on any lattice problem | new private module `core/engine/runtime/_decomposition.py` | statistical physics (Ising, Potts, contact process), chemistry (reaction-diffusion), ecology (spatial populations), climate (gridded models), materials science (phase field) |
-| Slab shape of the lattice compile pass | 2, a compile pass of lattices | `core/engine/compile/passes/_lattices.py` | the same fields |
+| `communicator` of `System.simulate`, slabs, halo exchange, and reductions of observables | 2, a runtime procedure the engine runs on any lattice problem | new private module `engine/runtime/_decomposition.py` | statistical physics (Ising, Potts, contact process), chemistry (reaction-diffusion), ecology (spatial populations), climate (gridded models), materials science (phase field) |
+| Slab shape of the lattice compile pass | 2, a compile pass of lattices | `engine/compile/passes/_lattices.py` | the same fields |
 
 No new package. A communicator is an argument of a run, as a clock is.
 
@@ -53,7 +53,7 @@ Checked on PyPI on 2026-11-11.
 | mpi4jax | 0.9.1.post2, 2026-09-21 | MIT | Rejected. The JAX backend uses the collectives of multi-controller JAX in `add-multi-device-sharding` |
 | mpi4py-fft | 2.0.6, 2024-05-13 | BSD-2-Clause | Rejected. Spectral steppers are out of scope, and its last release is near the 24 month limit |
 
-`mpi4py` is imported by `skcomplex.core.engine`, so it is a runtime dependency by the rule of the Project Profile.
+`mpi4py` is imported by `skcomplex.engine`, so it is a runtime dependency by the rule of the Project Profile.
 
 ### Slabs
 
@@ -63,7 +63,8 @@ Checked on PyPI on 2026-11-11.
 - Every rank compiles the system with each lattice replaced by its slab plus `h` halo rows on each side, where `h` is
   the largest reach of its neighbourhoods along the first axis. The halo rows are states that no law writes, so the
   compiled problem is the problem of a smaller lattice with a fixed boundary that the exchange fills.
-- Values of an element on the lattice that are numbers apply to every row of the slab. A full array is sliced, which needs the array to fit on every rank, and the docs say so.
+- Values of an element on the lattice that are numbers apply to every row of the slab. A full array is sliced, which
+  needs the array to fit on every rank, and the docs say so.
 
 ### Halo exchange
 

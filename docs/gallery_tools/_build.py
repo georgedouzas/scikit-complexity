@@ -8,6 +8,7 @@ It also marks stale ones and checks the thumbnails the build made.
 
 import os
 import re
+import sys
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -15,7 +16,7 @@ from pathlib import Path
 from ._cache import ScreenshotCache, cache_key
 from ._checks import is_placeholder
 from ._errors import GalleryError
-from ._examples import Example, find_examples, system_sources
+from ._examples import Example, find_examples, script_sources
 from ._settings import BACKENDS, DEFAULT_BACKEND, CaptureSettings
 
 SELECTION_VARIABLE = 'SKCOMPLEX_GALLERY'
@@ -72,6 +73,9 @@ class GalleryBuild:
 
         settings:
             The capture settings.
+
+        capture:
+            Whether to capture the screenshots of the runs, or only run the scripts and their checks.
     """
 
     examples: Path
@@ -79,6 +83,7 @@ class GalleryBuild:
     run_all: bool = False
     backend: str = DEFAULT_BACKEND
     settings: CaptureSettings = field(default_factory=CaptureSettings)
+    capture: bool = True
 
     @classmethod
     def from_environment(cls, examples: Path, gallery: Path, environment: Mapping[str, str]) -> 'GalleryBuild':
@@ -120,6 +125,15 @@ class GalleryBuild:
     def cache(self) -> ScreenshotCache:
         """Screenshot cache of the build."""
         return ScreenshotCache(self.gallery / '_cache')
+
+    def add_shared_path(self) -> None:
+        """Put the examples folder on the import path, so a script imports the gallery package `shared`.
+
+        It is added once, before the other folders.
+        """
+        folder = str(self.examples.absolute())
+        if folder not in sys.path:
+            sys.path.insert(0, folder)
 
     def selected(self) -> list[Example]:
         """Return the examples the build runs.
@@ -251,7 +265,7 @@ class GalleryBuild:
         """
         stale = []
         for example in self.selected():
-            key = cache_key(example.path, system_sources(example.system), self.backend, self.settings)
+            key = cache_key(example.path, script_sources(example.path), self.backend, self.settings)
             stamp = self.stamp(example)
             if self.cache.get(key) is not None and stamp.exists() and stamp.read_text() == key:
                 continue

@@ -1,0 +1,348 @@
+"""Measure large deviations."""
+
+# Author: Georgios Douzas <gdouzas@icloud.com>
+# License: MIT
+
+import warnings
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, replace
+from typing import Any
+
+import numpy as np
+import numpy.typing as npt
+from scipy import linalg, special
+
+from .._tags import AnalysisTags, Tags, carry_tags
+from ..engine.problems import CompositeSystem, Problem
+from ..engine.runtime import TrajectoryResult
+from ..engine.runtime._simulations import Simulation
+from ..engine.runtime._utils import compile_problem
+from ..errors import AnalysisError
+from ..types import Array, check_random_state
+from ._base import _composite, _get_kind_params, _get_system, _read_series, _validate_source
+from .types import DataSource
+
+MIN_SIZES = 2
+SMALL_POPULATION = 0.1
+MIN_EFFECTIVE_CLONES = 10
+KINDS: dict[str, dict[str, object]] = {
+    'tilted': {'weights': None, 'tilts': 1.0, 'values': None},
+    'block': {'tilts': 1.0, 'block': 10, 'dt': 1.0, 'values': None},
+    'cloning': {
+        'observable': None,
+        'tilts': 1.0,
+        'values': None,
+        'n_clones': 1000,
+        'interval': 1.0,
+        'until': 20.0,
+        'simulation': None,
+    },
+    'histogram': {'bins': 41, 'value_range': None},
+    'reweight': {'log_weights': None},
+}
+
+
+@dataclass(frozen=True)
+class LargeDeviationsResult:
+    """A result of `large_deviations`, the odds of rare values of an observable.
+
+    It holds the scaled cumulant generating function at every tilt, and the rate function at the
+    values, such as `2 (e - 1)` at the tilt 1 for the count of a Poisson process of rate 2. It reports the odds of a
+    run of losses of an insurer, a rare current through a channel, or a long drought.
+
+    Read more in the user guide, under Analyse.
+
+    Args:
+        tilts:
+            The tilts of the generating function.
+
+        scgf:
+            The scaled cumulant generating function at every tilt.
+
+        effective_population:
+            The smallest effective number of clones over the selection steps at every tilt, `(Σ w)² / Σ w²`.
+
+        values:
+            The values of the rate function, the centres of the bins of `'histogram'`.
+
+        rate_function:
+            The rate function at every value, 0 at its minimum and `nan` where a size left the bin empty for
+            `'histogram'`.
+
+        weights:
+            The normalized weight of every sample of `'reweight'`.
+
+        mean:
+            The weighted mean of the samples of `'reweight'`.
+
+        effective_size:
+            The effective number of samples `1 / Σ w²` of `'reweight'`.
+
+    See Also:
+        large_deviations: Returns this result.
+
+    Examples:
+        >>> from skcomplex.analysis import large_deviations
+        >>> large_deviations([-1.0, 1.0], kind='reweight', kind_params={'log_weights': [0.0, 0.0]}).mean
+        0.0
+    """
+
+    tilts: Array | None = None
+    scgf: Array | None = None
+    effective_population: Array | None = None
+    values: Array | None = None
+    rate_function: Array | None = None
+    weights: Array | None = None
+    mean: float | None = None
+    effective_size: float | None = None
+
+
+@carry_tags(
+    Tags(
+        'analysis',
+        analysis_tags=AnalysisTags('path', kinds={'block': 'series', 'histogram': 'ensemble', 'reweight': 'ensemble'}),
+    ),
+)
+def large_deviations(
+    source: DataSource | Problem | Mapping[int, npt.ArrayLike],
+    *,
+    kind: str = 'tilted',
+    kind_params: Mapping[str, object] | None = None,
+    variables: Sequence[str] | None = None,
+    random_state: int | np.random.Generator | None = None,
+) -> LargeDeviationsResult:
+    """Return the large deviations of a time-additive observable, of one kind.
+
+    A time-additive observable sums over a run, such as the number of jumps or the money paid out, and its rare
+    values have odds that fall off as `exp(-T I(a))` with the length `T` of the run. The kinds estimate the scaled
+    cumulant generating function `lambda(k)` at the `tilts`, and with `values` the rate function
+    `I(a) = max_k (k a - lambda(k))`, such as `lambda(1) = 2 (e - 1)` for the count of a Poisson process of rate 2. It
+    estimates the odds of a run of losses of an insurer, a rare current through a channel, or a long drought.
+
+    Read more in the user guide, under Analyse.
+
+    Args:
+        source:
+            The rate matrix for `'tilted'`, the trajectory or an array of increments for `'block'`, the system or its
+            problem for `'cloning'`, a mapping of every size to its samples for `'histogram'`, or the samples for
+            `'reweight'`.
+
+        kind:
+            What to return. `'tilted'` gives the exact generating function of a counting observable of a jump process
+            that adds `weights[i, j]` at every jump from `i` to `j`, the largest eigenvalue of the tilted generator
+            `rates * exp(k weights) - diag(escape rates)` of the rate matrix. A diagonal rate counts jumps that keep the
+            state, such as the events of a Poisson process. `'block'` gives `ln <exp(k A)> / (block dt)` from blocks
+            of `block` steps of one long run of the increments of the observable. `'cloning'` gives the estimate of the
+            fixed population cloning of Giardinà, Kurchan, and Peliti, which advances every clone of a system by
+            `interval`, weights it by `exp(k A)` for the increment `A` of the observable, and resamples the population
+            by the weights. The system is compiled once and every segment restarts the clock at zero, so the laws must
+            not depend on time explicitly, and a warning names a population whose effective size falls below a tenth
+            of the clones or below 10 clones. `'histogram'` gives the rate function of `P_N(m) ≍ exp(-N I(m))` from the
+            samples of an order parameter at several sizes `N`, fitting `-ln P_N` linearly in `N` in every bin.
+            `'reweight'` gives samples reweighted to another law by the logarithms of the likelihood ratios, such as
+            `beta dh M`.
+
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `weights`
+            holds the increment of the observable at every jump of `'tilted'`, `tilts` the values of the tilt `k`, and
+            `values` the values `a` of the observable per unit time of the rate function, or `None` for none. `block`
+            is the number of steps of every block, and `dt` the time of one step. `observable` is the dotted name of a
+            state whose increment over each interval is the observable, such as a counter, or a function of the
+            trajectory of one interval that returns the increment. `n_clones` is the number of clones, `interval` the
+            time between two selection steps, `until` the simulated time of every clone, a multiple of the interval,
+            and `simulation` other run settings, such as `solver`. `bins` is the number of bins or their edges
+            of `'histogram'`, and `value_range` their range, or `None` for the range of all samples. `log_weights`
+            holds the logarithm of the ratio of the new to the old probability of every sample.
+
+        variables:
+            The series of a trajectory whose values are the increments of `'block'`, or `None` for the first one.
+
+        random_state:
+            The seed or the generator of the clones and of the selection.
+
+    Returns:
+        result:
+            The generating function at every tilt, and the rate function at the values.
+
+    Raises:
+        AnalysisError:
+            The kind is unknown, a setting the kind does not read is given, a setting the kind needs is missing, a
+            setting is out of range, or the source does not suit the kind.
+
+    See Also:
+        events: Finds the events of a series and counts them in windows.
+        fit_law: Fits a law to the tail of a sample.
+
+    Examples:
+        >>> import numpy as np
+        >>> from skcomplex.analysis import large_deviations
+        >>> tilts = np.linspace(-3, 3, 6001)
+        >>> rate = large_deviations([[2.0]], kind_params={'weights': [[1.0]], 'tilts': tilts, 'values': [3.0]})
+        >>> round(float(rate.rate_function[0]), 4)
+        0.2164
+    """
+    _validate_source(large_deviations, source)
+    source = _composite(_get_system(source))
+    params = _get_kind_params('large_deviations', kind, kind_params, KINDS)
+    names = {'tilted': 'weights', 'cloning': 'observable', 'reweight': 'log_weights'}
+    if kind in names and params[names[kind]] is None:
+        error_msg = f'large_deviations of kind {kind!r} needs {names[kind]}. Give it in kind_params.'
+        raise AnalysisError(error_msg)
+    _check(params)
+    if kind == 'histogram':
+        if not isinstance(source, Mapping):
+            error_msg = 'large_deviations of kind histogram reads a mapping of every size to its samples.'
+            raise AnalysisError(error_msg)
+        samples = {size: np.asarray(source[size], dtype=float) for size in sorted(source)}
+        centres, histogram_rates = _histogram(samples, params['bins'], params['value_range'])
+        return LargeDeviationsResult(values=centres, rate_function=histogram_rates)
+    if kind == 'reweight':
+        observations = np.asarray(source, dtype=float)
+        logs = np.asarray(params['log_weights'], dtype=float)
+        normalized = np.exp(logs - special.logsumexp(logs))
+        return LargeDeviationsResult(
+            weights=normalized,
+            mean=float(np.sum(normalized * observations)),
+            effective_size=float(1 / np.sum(normalized**2)),
+        )
+    grid = np.atleast_1d(np.asarray(params['tilts'], dtype=float))
+    effective_population: Array | None = None
+    if kind == 'tilted':
+        rates = np.asarray(source, dtype=float)
+        tilted = np.asarray(params['weights'], dtype=float)
+        escape = np.diag(rates.sum(axis=1))
+        scgf = np.asarray([linalg.eigvals(rates * np.exp(tilt * tilted) - escape).real.max() for tilt in grid])
+    elif kind == 'block':
+        increments = _read_series(source, variables).values[:, 0].astype(float)
+        scgf = _block_scgf(increments, grid, params['block'], params['dt'])
+    else:
+        if not isinstance(source, CompositeSystem | Problem):
+            error_msg = f'large_deviations of kind cloning reads a system or its problem, not {type(source).__name__}.'
+            raise AnalysisError(error_msg)
+        estimates = [_clone(source, float(tilt), params, random_state) for tilt in grid]
+        scgf = np.asarray([value for value, _ in estimates])
+        effective_population = np.asarray([effective for _, effective in estimates])
+    points: Array | None = None
+    rate_function: Array | None = None
+    if params['values'] is not None:
+        points = np.atleast_1d(np.asarray(params['values'], dtype=float))
+        rate_function = _legendre_transform(grid, scgf, points)
+    return LargeDeviationsResult(
+        tilts=grid,
+        scgf=scgf,
+        effective_population=effective_population,
+        values=points,
+        rate_function=rate_function,
+    )
+
+
+def _block_scgf(array: Array, tilts: Array, block: int, dt: float) -> Array:
+    """Return the generating function over the blocks of the run."""
+    count = array.size // block
+    if count < MIN_SIZES:
+        error_msg = f'The run of {array.size} steps holds fewer than 2 blocks of {block} steps. Use shorter blocks.'
+        raise AnalysisError(error_msg)
+    sums = array[: count * block].reshape(count, block).sum(axis=1)
+    return (special.logsumexp(np.outer(tilts, sums), axis=1) - np.log(count)) / (block * dt)
+
+
+def _clone(
+    system: CompositeSystem | Problem,
+    tilt: float,
+    params: dict[str, Any],
+    random_state: int | np.random.Generator | None,
+) -> tuple[float, float]:
+    """Return the generating function at one tilt and the least effective population.
+
+    They are found by cloning.
+    """
+    observable, population, simulation = params['observable'], params['n_clones'], params['simulation']
+    interval, until = params['interval'], params['until']
+    steps = round(until / interval)
+    rng = check_random_state(random_state)
+    settings = dict(simulation or {})
+    compiled = system if isinstance(system, Problem) else compile_problem(system)[0]
+    first = Simulation(compiled).set_params(**settings).prepare().apply([interval])
+    problem = first.problem_
+    states = np.tile(problem.initial_state, (population, 1))
+    log_growth, effective = 0.0, float(population)
+    for _ in range(steps):
+        increments = np.empty(population)
+        for index in range(population):
+            start = replace(problem, initial_state=states[index].copy())
+            seed = int(rng.integers(2**31 - 1))
+            run = Simulation(start, random_state=seed).set_params(**settings).prepare().apply([interval])
+            increments[index] = _increment(observable, run.trajectory_)
+            states[index] = np.asarray(run.trajectory_.states)[-1]
+        logs = tilt * increments
+        log_growth += float(special.logsumexp(logs) - np.log(population))
+        weights = np.exp(logs - special.logsumexp(logs))
+        effective = min(effective, float(1 / np.sum(weights**2)))
+        states = states[rng.choice(population, size=population, p=weights)]
+    if effective < max(population * SMALL_POPULATION, MIN_EFFECTIVE_CLONES):
+        warnings.warn(
+            f'The effective population of the cloning fell to {effective:.1f} of {population} clones, so the estimate '
+            'may be biased. Use more clones or a shorter interval.',
+            RuntimeWarning,
+            stacklevel=3,
+        )
+    return log_growth / until, effective
+
+
+def _histogram(
+    samples: dict[int, Array],
+    bins: int | npt.ArrayLike,
+    value_range: tuple[float, float] | None,
+) -> tuple[Array, Array]:
+    """Return the centres of the bins and the rate function.
+
+    The rate function comes from the histograms of the sizes.
+    """
+    sizes = list(samples)
+    if len(sizes) < MIN_SIZES:
+        error_msg = f'A rate function from histograms needs at least {MIN_SIZES} sizes, not {len(sizes)}.'
+        raise AnalysisError(error_msg)
+    arrays = list(samples.values())
+    edges = np.histogram_bin_edges(np.concatenate(arrays), bins=bins, range=value_range)
+    densities = np.asarray([np.histogram(array, bins=edges, density=True)[0] for array in arrays])
+    with np.errstate(divide='ignore'):
+        logs = -np.log(densities)
+    rates = np.full(edges.size - 1, np.nan)
+    for index in range(rates.size):
+        column = logs[:, index]
+        finite = np.isfinite(column)
+        if finite.sum() >= MIN_SIZES:
+            rates[index] = np.polyfit(np.asarray(sizes, dtype=float)[finite], column[finite], 1)[0]
+    return (edges[1:] + edges[:-1]) / 2, rates - np.nanmin(rates)
+
+
+def _increment(observable: str | Callable[[TrajectoryResult], float], trajectory: TrajectoryResult) -> float:
+    """Return the increment of a time-additive observable over one segment of a clone."""
+    if callable(observable):
+        return float(observable(trajectory))
+    values = np.asarray(trajectory.get_values(observable), dtype=float)
+    return float(np.sum(values[-1] - values[0]))
+
+
+def _legendre_transform(tilts: Array, function: Array, values: Array) -> Array:
+    """Return the rate function `I(a) = max_k (k a - lambda(k))`.
+
+    The generating function is sampled on a grid.
+    """
+    return np.max(np.outer(values, tilts) - function[None, :], axis=1)
+
+
+def _check(params: dict[str, Any]) -> None:
+    """Raise an error for a cloning schedule, a block, or a step out of range."""
+    population, interval, until = params.get('n_clones', 1000), params.get('interval', 1.0), params.get('until', 20.0)
+    block, dt = params.get('block', 10), params.get('dt', 1.0)
+    steps = round(until / interval)
+    if population < MIN_SIZES or steps < 1 or not np.isclose(steps * interval, until):
+        error_msg = (
+            f'Cloning needs at least {MIN_SIZES} clones and a duration that is a positive multiple of the interval, '
+            f'but got {population} clones, the duration {until}, and the interval {interval}.'
+        )
+        raise AnalysisError(error_msg)
+    if block < 1 or dt <= 0:
+        error_msg = f'large_deviations has block={block!r} and dt={dt!r}. Use positive values.'
+        raise AnalysisError(error_msg)

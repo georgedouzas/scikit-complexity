@@ -10,12 +10,12 @@
 
 - [ ] 2.1 Build the table of neighbour indices of a `LatticeSpace` and its neighbourhood on the host, lower lattice
   reads to gathers in `_jax.py`, and verify a lattice drift agrees with the Numba backend within 1e-12 on square,
-  hexagonal, and bounded lattices in `tests/core/engine/backends/test_jax.py`
-- [ ] 2.2 Add `lattice` to the private `_Accelerated` of `core/engine/problems/_problem.py`, fill it in `_jax_loops.py`
-  for the local rules of every `rule=` option of `UpdateLaw` and updates of whole arrays with the synchronous,
-  checkerboard, and colored schedules, calling Python functions on JAX arrays and raising `BackendError` when JAX cannot
-  trace them, make `LatticeSolver` read it when a backend fills it, and verify an elementary automaton and the contact
-  process against the Numba backend
+  hexagonal, and bounded lattices in `tests/engine/backends/test_jax.py`
+- [ ] 2.2 Add `lattice` to the private `_Accelerated` of `engine/problems/_problem.py`, fill it in `_jax_loops.py`
+for the local rules of every `rule` option of the `update_params` of `DynamicLaw` and updates of whole arrays with the
+synchronous, checkerboard, and colored schedules, calling Python functions on JAX arrays and raising `BackendError` when
+JAX cannot trace them, make `LatticeSolver` read it when a backend fills it, and verify an elementary automaton and the
+contact process against the Numba backend
 - [ ] 2.3 Add the checkerboard and colored sweeps of `MetropolisSolver` to the `lattice` loop, make the
   `_MemberMetropolisSolver` that `MetropolisSolver` runs on a lattice read it, and verify the Ising-magnetisation
   scenario, marked slow
@@ -23,9 +23,9 @@
 
 ## 3. Neighbour search
 
-- [ ] 3.1 Add `core/engine/backends/_jax_neighbours.py` with the cell list in periodic and bounded boxes and radius
+- [ ] 3.1 Add `engine/backends/_jax_neighbours.py` with the cell list in periodic and bounded boxes and radius
   neighbours, and verify the radius part of the same-neighbours scenario in
-  `tests/core/engine/backends/test_jax_neighbours.py`
+  `tests/engine/backends/test_jax_neighbours.py`
 - [ ] 3.2 Add cones and nearest neighbours, and verify the rest of the same-neighbours scenario
 - [ ] 3.3 Add `capacity` to `JaxBackend` with the automatic value and the overflow flag, and verify the overflow
   scenario
@@ -52,9 +52,9 @@
   the observables of a Kuramoto run equal those of the NumPy backend within 1e-12
 - [ ] 6.2 Add `record_states` to `BaseSystem.simulate`, `run_problem`, and the recorder, and verify the
   order-parameter-of-a-large-flock and reading-a-state-that-was-not-recorded scenarios in
-  `tests/core/systems/test_base.py`
+  `tests/systems/test_base.py`
 - [ ] 6.3 Set `record_states=False` in experiments whose outputs are all observables, and verify the
-  ensemble-of-observables scenario in `tests/core/experiments/test_runs.py`
+  ensemble-of-observables scenario in `tests/experiments/test_runs.py`
 
 ## 7. Benchmarks
 

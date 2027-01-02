@@ -47,7 +47,7 @@ its reactions.
 Every species SHALL be a state that holds its amount, a formula SHALL read a species given in concentration as its
 amount divided by the size of its compartment, and the module SHALL record the concentration of every species given in
 concentration as the observable `<species>_concentration`. A species with a boundary condition SHALL change only by
-rules and events, and a constant species SHALL be a parameter.
+rules and events, and a constant species SHALL be a constant.
 
 #### Scenario: Transport between compartments
 - **WHEN** a reaction moves a species from a compartment of size 1 to a compartment of size 2 at the rate `k * A1`, with
@@ -60,7 +60,7 @@ rules and events, and a constant species SHALL be a parameter.
 - **THEN** the species keeps its value, and the kinetic law reads it
 
 ### Requirement: Reactions become general reactions
-Every reaction SHALL become a `ReactionInteraction` of `skcomplex.systems.general.reactions` whose reactants and
+Every reaction SHALL become a `ReactionInteraction` of `shared.general.reactions` whose reactants and
 products carry the stoichiometry of the file and whose propensity is the kinetic law. In the mode `'jump'` the
 reactions SHALL run as jumps of the kinetic law.
 
@@ -75,10 +75,10 @@ reactions SHALL run as jumps of the kinetic law.
   `100 exp(-0.5)`
 
 ### Requirement: Rules and initial assignments become laws and functions
-A rate rule SHALL become a `RateLaw` on its variable, an assignment rule a function that the laws read and an
-observable under its id, and an algebraic rule a `ConstraintLaw` whose target is the variable that no reaction, rule,
-or constant fixes. An initial assignment SHALL set a start value from the constants, so that it follows a change of the
-constants it reads.
+A rate rule SHALL become a `DynamicLaw` rate on its variable, an assignment rule a function that the laws read and an
+observable under its id, and an algebraic rule a `StaticLaw` constraint whose target is the variable that no reaction,
+rule, or constant fixes. An initial assignment SHALL set a start value from the constants, so that it follows a change
+of the constants it reads.
 
 #### Scenario: Rate rule on a compartment
 - **WHEN** a compartment grows by the rate rule `dV/dt = r * V` and holds a species of fixed amount
@@ -98,9 +98,9 @@ constants it reads.
 - **THEN** the trajectory holds `B` equal to `total - A` at every frame within 1e-8
 
 ### Requirement: Events reset values at crossings
-An event whose trigger is one relation of two expressions SHALL become an `EventLaw` whose guard is the difference of
-the two sides, crossing upwards for `>` and `>=` and downwards for `<` and `<=`, and whose reset holds the event
-assignments, evaluated at the crossing.
+An event whose trigger is one relation of two expressions SHALL become a `DynamicLaw` event whose guard is the
+difference of the two sides, crossing upwards for `>` and `>=` and downwards for `<` and `<=`, and whose reset holds the
+event assignments, evaluated at the crossing.
 
 #### Scenario: Dose at a time
 - **WHEN** an event with the trigger `time >= 5` sets the amount of `A` to 10 in the decay system

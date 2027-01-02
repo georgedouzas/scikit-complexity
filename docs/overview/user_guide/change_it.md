@@ -1,77 +1,186 @@
 # Change it
 
-This page gives a ready-made system your own parameters, run settings, and data, and nests it inside a larger
-system. The running example is `LotkaVolterraSystem`, the predator and prey model of Lotka (1925) and Volterra (1926).
+You can change the params, the data, and the components of a system, and nest it inside a larger system. The running
+example is the predator and prey model of Lotka (1925) and Volterra (1926). Its [gallery
+script](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/ecology/plot_lotka_volterra.py)
+holds it as a class of its own, and the blocks below write the same model from the components of the library.
 
-## Changing a ready-made system
+## Changing a system
 
-A ready-made system changes in three places. Its model parameters change the system itself, the arguments of
-`simulate` change how it runs, and its components can leave the class and run as a system of your own.
+You can change a system in three ways: its params, the arguments of `prepare` and `simulate`, and its components.
 
-### Model parameters
+### Params
 
-This section changes the parameters of a model. Every model parameter is an argument of the class with a default, and
-`get_params` lists them.
+`get_params` returns the start values of the states, the constants, and the other arguments of every component. An
+interaction owns the constants of its laws, each an argument with a default, and an element holds the start values.
 
 ```python
 import numpy as np
 
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.systems import System
 
-LotkaVolterraSystem().get_params()
+
+class Growth(Interaction):
+    def __init__(self, label, *, target: str, r=1.1):
+        super().__init__(label)
+        self.target = target
+        self.r = r
+
+    def _prepare(self, s):
+        super()._prepare(s)
+        self.laws_ = [
+            DynamicLaw(
+                target=s.get_value(f'{self.target}.x').diff(s.get_value('time')),
+                rate=s.get_value('r') * s.get_value(f'{self.target}.x'),
+            )
+        ]
+
+
+class Predation(Interaction):
+    def __init__(self, label, *, prey: str, predators: str, a=0.4, b=0.1, d=0.4):
+        super().__init__(label)
+        self.prey = prey
+        self.predators = predators
+        self.a = a
+        self.b = b
+        self.d = d
+
+    def _prepare(self, s):
+        super()._prepare(s)
+        x, y = s.get_value(f'{self.prey}.x'), s.get_value(f'{self.predators}.x')
+        self.laws_ = [
+            DynamicLaw(target=x.diff(s.get_value('time')), rate=-s.get_value('a') * x * y),
+            DynamicLaw(target=y.diff(s.get_value('time')), rate=s.get_value('b') * x * y - s.get_value('d') * y),
+        ]
+
+
+system = System(
+    components=[
+        Element('prey', states={'x': 40.0}),
+        Element('predators', states={'x': 9.0}),
+        Growth('growth', target='prey'),
+        Predation('predation', prey='prey', predators='predators'),
+    ],
+)
+{name: value for name, value in system.get_params().items() if name in ('growth__r', 'predation__a', 'predators__x')}
 ```
 
-The parameters are the initial populations `prey=40.0` and `predators=9.0`, the prey growth rate `r=1.1`, the
-predation rates `a=0.4` and `b=0.1`, the predator death rate `d=0.4`, the capacity `K=None`, the label, and the
-settings `solver` and `backend`. You pass new values by name to the class, as for any scikit-learn estimator.
+`get_params` lists every param by the label of its component and its own name, joined by two underscores, as a
+scikit-learn `Pipeline` does. The prey grow at the rate `growth__r`, 1.1, and the predators start from 9. `set_params`
+changes them, and `clone` first copies the system, so the original keeps its values.
 
 ```python continuation
-trajectory = LotkaVolterraSystem(r=1.5, predators=5.0).prepare().simulate(horizon=np.arange(501) * 0.1)
-trajectory.get_values('prey.x').max().round()
+from sklearn.base import clone
+
+faster = clone(system).set_params(growth__r=1.5, predators__x=5.0)
+trajectory = faster.prepare().simulate(horizon=np.arange(501) * 0.1)
+trajectory.get_values('prey.x').max().round(), system.get_params()['growth__r']
 ```
 
-With a faster growth and fewer predators at the start, the prey peak at 41. `set_params` changes the parameters of an
-existing system, and `prepare` builds its components from them.
+With a faster growth and fewer predators at the start, the prey peak at 41, and the first system still grows its prey at
+1.1.
+
+### Components
+
+The param `components` takes new components, such as a growth of the prey that is logistic with the capacity `K`.
 
 ```python continuation
-logistic = LotkaVolterraSystem().set_params(K=200.0)
-logistic.prepare().system_.interactions
+class LogisticGrowth(Growth):
+    def __init__(self, label, *, target: str, r=1.1, K=200.0):
+        super().__init__(label, target=target, r=r)
+        self.K = K
+
+    def _prepare(self, s):
+        super()._prepare(s)
+        x = s.get_value(f'{self.target}.x')
+        self.laws_ = [
+            DynamicLaw(target=x.diff(s.get_value('time')), rate=s.get_value('r') * x * (1 - x / s.get_value('K')))
+        ]
+
+
+prey, predators, growth, predation = system.components
+logistic = clone(system).set_params(components=[prey, predators, LogisticGrowth('growth', target='prey'), predation])
+[type(component).__name__ for component in logistic.prepare().components]
 ```
 
-The components are a `LogisticGrowthInteraction` with `K=200.0`, a `PredationInteraction`, and a `MortalityInteraction`.
-`prepare` keeps them as `system_`, the [`System`](core_components/systems.md#system) of the elements and
-interactions of the system.
-
-A parameter can change more than a number. With a finite capacity `K`, `LotkaVolterraSystem` replaces the exponential
-growth of the prey by logistic growth, as above. With `mode='jump'`, `SIRSystem` writes the epidemic as random
-jumps of whole individuals. Its tags then change from rates to jumps, and `prepare` picks a solver of jump processes
-instead of one of differential equations.
+The system now holds a `LogisticGrowth` in the place of the `Growth`, and the predation is unchanged. Changing the kind
+of law changes the problem. Customers reach a help desk twice a minute, and each is served at the rate 0.25 a minute.
+The same queue runs as random jumps of whole customers with the `jumps` of a
+[`DynamicLaw`](core_components/laws.md#dynamiclaw), and as the rate equation of its mean with an ODE solver.
 
 ```python
 import numpy as np
 
-from skcomplex.systems.biology.epidemiology import SIRSystem
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.systems import System
 
-epidemic = SIRSystem(mode='jump', random_state=0)
-tags = epidemic.prepare().get_tags().system_tags
-tags.laws, tags.randomness, epidemic.prepare().simulate(horizon=np.arange(161.0)).get_values('I.x').max()
+arrivals = Interaction(
+    'arrivals',
+    constants={'rate': 2.0},
+    laws=lambda s: [
+        DynamicLaw(jumps={'arrival': {'frequency': s.get_value('rate'), 'change': {s.get_value('desk.n'): +1}}})
+    ],
+)
+service = Interaction(
+    'service',
+    constants={'rate': 0.25},
+    laws=lambda s: [
+        DynamicLaw(
+            jumps={
+                'departure': {
+                    'frequency': s.get_value('rate') * s.get_value('desk.n'),
+                    'change': {s.get_value('desk.n'): -1},
+                }
+            }
+        )
+    ],
+)
+desk = Element('desk', states={'n': 0})
+counted = System(components=[desk, arrivals, service], random_state=0)
+mean = System(components=[desk, arrivals, service], solver='scipy_ode')
+minutes = np.arange(61.0)
+runs = [system.prepare().simulate(horizon=minutes).get_values('desk.n')[[10, 30, 60]] for system in (counted, mean)]
+counted.prepare().get_tags().system_tags.randomness, runs[0].tolist(), runs[1].round(1).tolist()
 ```
 
-The laws are of the kind `'jump'`, the system is `'stochastic'`, and the run with the seed 0 peaks at 252 infected
-people, against 304 for the deterministic model.
+The queue of jumps is `'stochastic'`, and its run with the seed 0 holds 6, 12, and 6 customers after 10, 30, and 60
+minutes. The mean, which an ODE solver runs, holds 7.3, 8.0, and 8.0, as $8 (1 - e^{-t / 4})$ gives. The queue settles
+around 8 customers, the arrival rate over the service rate, and a single run wanders around that mean.
 
-### Run settings of a ready-made system
+### Horizon and start values
 
-This section sets the horizon and the start values of one run. A system keeps no horizon: every call to `simulate`
-gives one, an end time or the frame times, as `predict` takes the rows. The data of `prepare` override the start
-values. The seed, the solver, and the backend are settings of the system itself, as the next section shows.
+A system keeps no horizon. Every call to `simulate` gives one, an end time or the frame times, as `predict` takes the
+rows. The data of `prepare` override the start values. The seed, the solver, and the backend are params of the system
+itself, as the next section shows. The prey and the predators now share one interaction.
 
 ```python
 import numpy as np
 
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.systems import System
 
-times = LotkaVolterraSystem().prepare().simulate(horizon=50).times
+
+def hunting(s):
+    x, y = s.get_value('prey.x'), s.get_value('predators.x')
+    return [
+        DynamicLaw(target=x.diff(s.get_value('time')), rate=1.1 * x - 0.4 * x * y),
+        DynamicLaw(target=y.diff(s.get_value('time')), rate=0.1 * x * y - 0.4 * y),
+    ]
+
+
+predation = Interaction('predation', laws=hunting)
+system = System(
+    label='island',
+    components=[Element('prey', states={'x': 40.0}), Element('predators', states={'x': 9.0}), predation],
+)
+times = system.prepare().simulate(horizon=50).times
 float(times[-1]), float(times[1] - times[0])
 ```
 
@@ -79,50 +188,44 @@ The end time 50 gives a run that ends at time 50 with a frame every 0.05, the de
 The call below ends it at 20, records a frame every 0.5, and starts from 20 prey.
 
 ```python continuation
-trajectory = LotkaVolterraSystem().prepare({'prey.x': 20.0}).simulate(horizon=np.arange(41) * 0.5)
+trajectory = system.prepare({'prey.x': 20.0}).simulate(horizon=np.arange(41) * 0.5)
 trajectory.times[-1], trajectory.get_values('prey.x')[0]
 ```
 
-The run ends at 20.0 and starts from 20.0 prey. Start data replace only the values they name, and the system keeps
-its other start values.
+The run ends at 20.0 and starts from 20.0 prey. Start data replace only the values they name, and the system keeps its
+other start values.
 
-### Simulating the system your own way
+### Choosing the solver
 
-This section picks every setting of a run yourself, such as a fixed-step [solver](glossary.md#solver), which
-`set_params(solver=...)` gives the system before it is prepared. `RungeKuttaSolver` integrates ordinary differential equations by the classical Runge-Kutta method with a fixed step.
+The [solver](glossary.md#solver) is a param too, which `set_params(solver=...)` gives the system before it is prepared.
+`RungeKuttaSolver` integrates ordinary differential equations by the classical Runge-Kutta method with a fixed step.
 
-```python
-import numpy as np
+```python continuation
+from skcomplex.engine.solvers import RungeKuttaSolver
 
-from skcomplex.core.engine.solvers import RungeKuttaSolver
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-
-system = LotkaVolterraSystem().set_params(solver=RungeKuttaSolver(dt=0.01))
-trajectory = system.prepare().simulate(horizon=np.arange(61) * 0.5)
+fixed = system.set_params(solver=RungeKuttaSolver(dt=0.01))
+trajectory = fixed.prepare().simulate(horizon=np.arange(61) * 0.5)
 trajectory.get_values('predators.x')[-1].round(3)
 ```
 
-The predators end at 0.48 at time 30. States and parameters are named by their dotted path, such as `prey.x` and
-`predation.a`. The labels of the elements and interactions are those of the components in `system_` after `prepare`. The
-section [Run settings](simulate.md#run-settings) of the simulation tutorial lists every run setting.
+The predators end at 0.48 at time 30.
 
 ## Composing systems
 
-This section builds a larger system out of smaller ones, a landscape of a forest and a meadow, and couples their
-elements. A system holds nested systems in `systems`, and an [interaction](glossary.md#interaction) reaches an element
-of a nested system by a path separated by slashes. The [element](glossary.md#element) and the interaction below are
-written from the base classes [`Element`](core_components/elements.md#element) and
-[`Interaction`](core_components/interactions.md#interaction), as the page
-[Build a custom system](build_a_custom_system/index.md) explains.
+A larger system can be built out of smaller ones, such as a landscape of a forest and a meadow whose elements an
+interaction couples. A system holds nested systems in `components`, and an [interaction](glossary.md#interaction) reaches
+an element of a nested system by a path separated by slashes. The [element](glossary.md#element) and the interaction
+below are written from the base classes [`Element`](core_components/elements.md#element) and
+[`Interaction`](core_components/interactions.md#interaction), as [Build a custom system](build_a_custom_system/index.md)
+explains.
 
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.systems import System
 
 
 class Population(Element):
@@ -132,7 +235,7 @@ class Population(Element):
 
 
 class Predation(Interaction):
-    def __init__(self, label, *, predator: Role, prey: Role, a=0.4, b=0.1):
+    def __init__(self, label, *, predator: str, prey: str, a=0.4, b=0.1):
         super().__init__(label)
         self.predator = predator
         self.prey = prey
@@ -141,40 +244,56 @@ class Predation(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        contacts = s.predator.n * s.prey.n
-        self.laws_ = [RateLaw(s.prey.n, -s.a * contacts), RateLaw(s.predator.n, s.b * contacts)]
+        contacts = s.get_value(self.predator).n * s.get_value(f'{self.prey}.n')
+        self.laws_ = [
+            DynamicLaw(
+                target=s.get_value(f'{self.prey}.n').diff(s.get_value('time')), rate=-s.get_value('a') * contacts
+            ),
+            DynamicLaw(
+                target=s.get_value(f'{self.predator}.n').diff(s.get_value('time')), rate=s.get_value('b') * contacts
+            ),
+        ]
 
 
 landscape = System(
-    systems=[
-        System('forest', elements=[Population('foxes', n=5)]),
-        System('meadow', elements=[Population('rabbits', n=50)]),
+    components=[
+        Predation('hunt', predator='forest/foxes', prey='meadow/rabbits', a=0.02, b=0.01),
+        System('forest', components=[Population('foxes', n=5)]),
+        System('meadow', components=[Population('rabbits', n=50)]),
     ],
-    interactions=[Predation('hunt', predator='forest/foxes', prey='meadow/rabbits', a=0.02, b=0.01)],
 )
 trajectory = landscape.prepare().simulate(horizon=np.arange(101) * 0.1)
 trajectory.get_values('meadow/rabbits.n')[-1].round(3), landscape.get_params()['hunt__a']
 ```
 
 The rabbits fall from 50 to 0.735 in ten time units. The interaction `hunt` sits in the outer system and binds
-`forest/foxes` and `meadow/rabbits` to its roles, the names under which it reads and changes them. States are named
-by their path, such as `meadow/rabbits.n`, in the trajectory and in initial values. Parameters are named with double
+`forest/foxes` and `meadow/rabbits` to its roles, the names under which it reads and changes them. States are named by
+their path, such as `meadow/rabbits.n`, in the trajectory and in initial values. Params are named with double
 underscores, such as `hunt__a`, in `get_params` and `set_params`, as in a scikit-learn `Pipeline`.
 
-A ready-made system nests in the same way, through its components. Give each nested system its own label, since a system
-class has the label `system` by default.
+A system nests in the same way when it holds interactions of its own. The label of each nested system starts the paths
+of its states, so two islands with the same model stay apart.
 
-```python
-import numpy as np
+```python continuation
+def hunting(s):
+    x, y = s.get_value('prey.x'), s.get_value('predators.x')
+    return [
+        DynamicLaw(target=x.diff(s.get_value('time')), rate=1.1 * x - 0.4 * x * y),
+        DynamicLaw(target=y.diff(s.get_value('time')), rate=0.1 * x * y - 0.4 * y),
+    ]
 
-from skcomplex.core.systems import System
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-from skcomplex.systems.biology.epidemiology import SIRSystem
 
-islands = System(systems=[LotkaVolterraSystem(label='island'), SIRSystem(label='town')])
+def build_island(label, prey):
+    predation = Interaction('predation', laws=hunting)
+    populations = [Element('prey', states={'x': prey}), Element('predators', states={'x': 9.0})]
+    return System(label, components=[*populations, predation])
+
+
+islands = System(components=[build_island('north', 40.0), build_island('south', 10.0)])
 trajectory = islands.prepare().simulate(horizon=np.arange(51) * 0.1)
-trajectory.get_values('town/I.x')[-1].round(1)
+[float(trajectory.get_values(f'{island}/predators.x').max().round(1)) for island in ('north', 'south')]
 ```
 
-The epidemic of the town reaches 26.4 infected people at time 5, while the island runs beside it. To change what a
-ready-made system builds, rather than its values, subclass it, as the page [System classes](system_classes.md) shows.
+The predators peak at 17.5 on the northern island and at 9.8 on the southern one, which starts with fewer prey. To write
+a model as a class whose params read like those of the model, subclass `BaseSystem`, as the section
+[BaseSystem](core_components/systems.md#basesystem) shows.

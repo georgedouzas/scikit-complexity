@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Lets a user run many runs of one compiled system as one batch, with a leading run axis on its states, parameters, and
+Lets a user run many runs of one compiled system as one batch, with a leading run axis on its states, constants, and
 random streams, on every backend, so ensembles and sweeps of any kind of system use a GPU or every core.
 
 ## ADDED Requirements
 
 ### Requirement: A batch runs many runs of one problem
-The runtime SHALL run a batch of initial states, parameters, schedules, and random streams of one compiled problem with
+The runtime SHALL run a batch of initial states, constants, schedules, and random streams of one compiled problem with
 a solver that has an accelerated loop, and SHALL return one trajectory per run. The runs of a solver without an
 accelerated loop SHALL run one by one, and the experiment SHALL warn with `BackendWarning`, whose message names the
 solver and the solvers that batch.
@@ -20,7 +20,7 @@ solver and the solvers that batch.
   within 1e-12
 
 #### Scenario: Solver without a loop
-- **WHEN** a sweep of 10 values of a parameter of a system whose solver is `ScipyODESolver` executes with
+- **WHEN** a sweep of 10 values of a constant of a system whose solver is `ScipyODESolver` executes with
   `vectorized=True`
 - **THEN** it equals the result with `vectorized=False` and warns with `BackendWarning`, whose message names
   `ScipyODESolver` and `RungeKuttaSolver`

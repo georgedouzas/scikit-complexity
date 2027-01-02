@@ -23,7 +23,7 @@ number of unstable directions, counted over many realizations of the quenched di
   censused like hand-written ones.
 - The numeric fallback of the kind `'fixed-points'` uses the same deflated search, so it no longer misses roots that
   share a basin of the Newton iteration.
-- New ready-made system `RandomForceFieldRelaxationSystem` in `physics/statistical_mechanics`: units that relax to zero
+- New gallery system `RandomForceFieldRelaxationSystem` in `physics/statistical_mechanics`: units that relax to zero
   under a quenched Gaussian random force field, with a gradient part and a divergence-free part mixed by the reciprocity
   `tau`.
 
@@ -36,17 +36,17 @@ number of unstable directions, counted over many realizations of the quenched di
 
 ### Modified Capabilities
 
-- `model-library`: adds the random force field relaxation system.
+- `model-gallery`: adds the random force field relaxation system.
 
 ## Impact
 
-- Code: `src/skcomplex/core/analysis/_stability.py` (new kind, `StabilityResult` fields, deflated root search that
+- Code: `src/skcomplex/analysis/_stability.py` (new kind, `StabilityResult` fields, deflated root search that
   replaces `_numeric_points`). A new module
-  `src/skcomplex/systems/physics/statistical_mechanics/_random_force_field.py`.
+  `docs/examples/physics/statistical_mechanics/plot_random_force_field_relaxation.py`.
 - Depends on `add-learning-foundation` for the census of systems with learned laws, under the names that change gives
   them. The rest of the change does not
   need it, and its tasks on learned laws wait for it.
 - No new dependencies. SciPy gives `optimize.root` and `differentiate.jacobian`. NumPy draws the realizations.
-- Docs: the stability section of the analysis guide, a gallery example, and an inventory entry.
+- Docs: the stability section of the analysis guide, and a gallery script.
 - Not breaking. The kind `'fixed-points'` keeps its results where Sage solves the equations, and its numeric fallback
   finds the same roots or more.

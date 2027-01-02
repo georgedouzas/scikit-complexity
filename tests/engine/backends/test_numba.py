@@ -1,0 +1,31 @@
+"""Test the `_numba` module of `skcomplex.engine.backends`."""
+
+import time
+
+import pytest
+
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+
+from ...conftest import _ideal_gas
+
+
+def _step_time(problem, repeats=20):
+    """Return the mean time of one drift and boundary evaluation after a warm-up call."""
+    x, p = problem.initial_state, problem.initial_constants
+    problem.drift(0.0, x, p)
+    problem.boundary(0.0, x, p)
+    start = time.perf_counter()
+    for _ in range(repeats):
+        problem.drift(0.0, x, p)
+        problem.boundary(0.0, x, p)
+    return (time.perf_counter() - start) / repeats
+
+
+@pytest.mark.benchmark
+def test_numba_is_three_times_faster_on_million_member_gas():
+    """Test that one step of a million-member gas takes Numba at most a third of the NumPy time."""
+    gas = _ideal_gas(n_molecules=1_000_000, random_state=0)
+    numpy_time = _step_time(PassCompiler(backend=NumpyBackend()).prepare(gas).apply().problem_)
+    numba_time = _step_time(PassCompiler(backend=NumbaBackend()).prepare(gas).apply().problem_)
+    assert numba_time <= numpy_time / 3

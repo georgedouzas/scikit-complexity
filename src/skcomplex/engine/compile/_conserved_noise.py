@@ -1,0 +1,208 @@
+"""Write every conserved noise law as random fluxes between neighbouring sites."""
+
+# Author: Georgios Douzas <gdouzas@icloud.com>
+# License: MIT
+
+from collections.abc import Mapping
+
+import numpy as np
+from sage.all__sagemath_symbolics import SR, Expression
+
+from ...components.laws.terms import NoiseTerm
+from ...components.spaces import LatticeSpace
+from ...errors import ValidationError
+from ...types import Indices
+from .._enums import ReadKind
+from ..problems._field_element import FieldElement
+from ..problems._law_kernel import _NoiseProcess, _Output
+from ..problems._reference import Reference
+from ._base import BasePass
+from ._compilation import Compilation, Laws, _CensusRecord, _Declarations
+from ._field_lowering import FieldLowering
+from ._issue import Issue
+
+
+class ConservedNoisePass(BasePass):
+    """A pass that writes every conserved noise law as random fluxes between sites.
+
+    A conserved noise moves an amount between neighbouring sites and never creates it, such as thermal noise in a
+    mixture that separates. The pass draws one random flux per link of the lattice and adds to every site what flows in
+    minus what flows out.
+
+    Read more in the user guide, under Extend the library.
+
+    See Also:
+        NoisePass: Corrects the drift of other noise laws.
+
+    Examples:
+        >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
+        >>> from skcomplex.components.laws import DynamicLaw
+        >>> from skcomplex.components.spaces import LatticeSpace
+        >>> from skcomplex.systems import System
+        >>> mixture = Element('mixture', states={'phi': 0.0}, space=LatticeSpace((4, 4)))
+        >>> noise = Interaction('noise', laws=lambda s: [DynamicLaw(target=s.get_value('mixture.phi'),
+        ...     noise=0.1, noise_params={'conserved': True})])
+        >>> system = System(components=[mixture, noise])
+        >>> compilation = PassCompiler().prepare(system).apply().compilation_
+        >>> len(compilation.outputs)
+        1
+    """
+
+    def _get_reads(self) -> tuple[str, ...]:
+        """Return the fields of the compilation the pass reads."""
+        return ('reduced', 'layout')
+
+    def _get_writes(self) -> tuple[str, ...]:
+        """Return the fields of the compilation the pass writes."""
+        return ('outputs',)
+
+    def _apply(self, inputs: object = None) -> None:
+        """Set the outputs of the conserved noise laws."""
+        compilation = self.compilation_
+        declarations = Compilation._get_required(compilation.layout, 'layout')
+        reduced = Compilation._get_required(compilation.reduced, 'reduced')
+        compilation.outputs = self._get_conserved_outputs(reduced, declarations)
+
+    @staticmethod
+    def _get_conserved_outputs(scopes: Laws, declarations: _Declarations) -> dict[int, list[_Output]]:
+        """Return the outputs of every conserved noise law, by law identity."""
+        places = FieldLowering._get_field_entries(declarations)
+        outputs = {}
+        for scope, laws in scopes:
+            for law in laws:
+                if isinstance(law, NoiseTerm) and law.conserved:
+                    targets = scope._get_target_references(law._get_targets()[0])
+                    outputs[id(law)] = ConservedNoisePass._get_law_outputs(
+                        scope.owner,
+                        law,
+                        targets,
+                        places,
+                        scope.references,
+                    )
+        return outputs
+
+    @staticmethod
+    def _get_amplitude(owner: str, law: NoiseTerm, references: Mapping[Expression, Reference]) -> Expression:
+        """Return the amplitude of a conserved noise."""
+        if not isinstance(law.value, Expression | int | float):
+            error_msg = (
+                f'The conserved noise law of {owner} has the value {law.value!r}. Give a number or an expression.'
+            )
+            raise ValidationError(error_msg)
+        amplitude = SR(law.value)
+        reads = [item for item in amplitude.variables() if item in references and references[item].is_state]
+        if reads:
+            error_msg = (
+                f'The amplitude of the conserved noise law of {owner} reads the states {", ".join(map(str, reads))}. '
+                'Write it as a number or an expression of constants.'
+            )
+            raise ValidationError(error_msg)
+        return amplitude
+
+    @staticmethod
+    def _check_place(owner: str, reference: Reference, place: object) -> tuple[FieldElement, LatticeSpace]:
+        """Return the field a conserved noise drives and its lattice."""
+        if (
+            not isinstance(place, FieldElement)
+            or not isinstance(place.space, LatticeSpace)
+            or place.space.geometry != 'square'
+            or place.discretization != 'finite-difference'
+            or reference.source is not ReadKind.MEMBER
+        ):
+            error_msg = (
+                f'The conserved noise law of {owner} drives {reference.entry.name}, which is not a state of a '
+                'finite-difference field on a square lattice. Declare the state on an element whose space is a '
+                '`LatticeSpace`.'
+            )
+            raise ValidationError(error_msg)
+        return place, place.space
+
+    @staticmethod
+    def _link_tables(dimensions: tuple[int, ...], periodic: bool) -> list[tuple[Indices, Indices]]:
+        """Return the links of every site along every dimension of a lattice."""
+        size = int(np.prod(dimensions))
+        sites = np.arange(size, dtype=np.intp).reshape(dimensions)
+        tables = []
+        for axis in range(len(dimensions)):
+            following = axis * size + sites
+            preceding = np.roll(following, 1, axis=axis)
+            if not periodic:
+                following = following.copy()
+                np.moveaxis(following, axis, 0)[-1] = -1
+                np.moveaxis(preceding, axis, 0)[0] = -1
+            tables.append((following.ravel(), preceding.ravel()))
+        return tables
+
+    @staticmethod
+    def _get_law_outputs(
+        owner: str,
+        law: NoiseTerm,
+        targets: list[Reference],
+        places: Mapping[str, FieldElement],
+        references: Mapping[Expression, Reference],
+    ) -> list[_Output]:
+        """Return the outputs of a conserved noise law."""
+        amplitude = ConservedNoisePass._get_amplitude(owner, law, references)
+        outputs = []
+        for reference in targets:
+            place = places.get(reference.entry.name)
+            field, space = ConservedNoisePass._check_place(owner, reference, place)
+            kind, _ = field._get_boundary(reference.entry.name.rpartition('.')[2], reference.column)
+            tables = ConservedNoisePass._link_tables(space.shape_, kind == 'periodic')
+            key = ('conserved', reference.entry.name, reference.column)
+            dimension = len(tables) * space.size_
+            for spacing, (following, preceding) in zip(space.spacings_, tables, strict=True):
+                scaled = amplitude / spacing
+                outputs.append(
+                    _Output(
+                        reference,
+                        -scaled,
+                        process=_NoiseProcess(key, dimension=dimension, links=following),
+                    ),
+                )
+                outputs.append(
+                    _Output(reference, scaled, process=_NoiseProcess(key, dimension=dimension, links=preceding)),
+                )
+        return outputs
+
+    @staticmethod
+    def _is_lattice_field(component: object) -> bool:
+        """Check whether a component is a finite-difference field on a square lattice."""
+        return (
+            isinstance(component, FieldElement)
+            and isinstance(component.space, LatticeSpace)
+            and component.space.geometry == 'square'
+            and component.discretization == 'finite-difference'
+        )
+
+    @staticmethod
+    def _get_conserved_issue(record: _CensusRecord, components: Mapping[str, object]) -> Issue | None:
+        """Return the issue of a conserved noise law outside a lattice field."""
+        outside = [
+            name
+            for name, _ in record.driven
+            if not ConservedNoisePass._is_lattice_field(components.get(name.rpartition('.')[0]))
+        ]
+        if not outside:
+            return None
+        message = (
+            f'The conserved {record.law._get_name()} of {record.path} drives {", ".join(dict.fromkeys(outside))}, '
+            'but conserved noise needs a state of a finite-difference field on a square lattice, with one process per '
+            'link.'
+        )
+        fix = 'Declare the state on an element whose space is a `LatticeSpace`, or remove `conserved=True`.'
+        return Issue('noise-unsupported', record.path, message, fix)
+
+    @staticmethod
+    def _get_conserved_issues(compilation: Compilation) -> list[Issue]:
+        """Return the conserved noise laws that drive a state outside a lattice field."""
+        components = {node.path: node.component for node in Compilation._get_required(compilation.nodes, 'nodes')}
+        records = Compilation._get_required(compilation.census, 'census').records
+        found = [
+            ConservedNoisePass._get_conserved_issue(record, components)
+            for record in records
+            if isinstance(record.law, NoiseTerm) and record.law.conserved
+        ]
+        return [issue for issue in found if issue is not None]

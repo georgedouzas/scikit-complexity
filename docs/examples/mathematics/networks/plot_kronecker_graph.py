@@ -14,8 +14,9 @@ import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
 
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.mathematics.networks import KroneckerGraphSystem
+from shared.checks import check_system
+from shared.mathematics.ensembles import KroneckerGraphSystem
+from skcomplex.engine.viz import RerunObserver
 
 SYSTEM = 'kronecker_graph'
 
@@ -47,3 +48,21 @@ tail.set_title('A broader spread of degrees')
 tail.legend()
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and the degree of a node of a Kronecker graph is the product
+# of the degrees of its factors.
+
+check_system(KroneckerGraphSystem(random_state=0))
+
+# Check that the degree of the node `(i, j)` of a Kronecker graph is the product of the degrees of `i` and `j`.
+first, second = nx.barabasi_albert_graph(12, 2, seed=1), nx.cycle_graph(5)
+graph = KroneckerGraphSystem(first=first, second=second, random_state=0).prepare().system_.space.graph
+assert graph.number_of_nodes() == 60
+for node, pair in graph.nodes(data='pair'):
+    assert graph.degree(node) == first.degree(pair[0]) * second.degree(pair[1])
+degrees = [degree for _, degree in graph.degree]
+np.testing.assert_allclose(np.mean(degrees), np.mean([d for _, d in first.degree]) * 2, rtol=1e-06, atol=1e-12)

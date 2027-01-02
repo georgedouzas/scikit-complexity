@@ -112,18 +112,19 @@ conventions are the taste it cannot check.
   never by its name. A base a client is expected to subclass MUST be re-exported.
 - Inheritance MUST mean *is* and membership *has*: a class MUST derive only from a class it is, and MUST hold what it
   merely has. A class MUST be named after what it is, so its name ends with the concept of the base it derives from,
-  such as `RateLaw` of `BaseLaw`, and no base MUST derive from another base, except that the bases of the components of a
-  domain model MAY derive from one base of components that defines what every component does. A value MUST be a plain
-  frozen class named for what it is, with no base but the base of values of its kind, and no class MUST carry a suffix,
-  such as `Spec`, that names no concept of its own.
+  such as `DynamicLaw` of `BaseLaw`, and no base MUST derive from another base, except that the bases of the components
+  of a domain model MAY derive from one base of components that defines what every component does. A value MUST be a
+  plain frozen class named for what it is, with no base but the base of values of its kind, and no class MUST carry a
+  suffix, such as `Spec`, that names no concept of its own.
 - One module MUST be one concern, a file that grows two MUST be split, and small general helpers MUST share a
   `_utils` module. A base package MUST import no other package of the project, and its modules MUST import one
   another downward.
-- The top level of a package MUST hold subpackages and its `__init__` only. The shared leaves, the type vocabulary,
-  the shared constants, and the shared building primitives, MUST live in a `core` subpackage, and every import MUST
-  run downward, from `core` to domain packages to surfaces, so no cycle can form.
+- The top level of a package MUST hold its subpackages, its shared-leaf modules, and its `__init__`. The shared leaves,
+  the type vocabulary, the shared constants, and the shared building primitives, MUST live in the root modules of the
+  package, which import no subpackage, and every import MUST run downward, from the root modules to domain packages to
+  surfaces, so no cycle can form.
 - The only lazy import MUST defer an optional dependency, and MUST go through `importlib`, as
-  `skcomplex.core.extras.load_extra` does, so it needs no suppression.
+  `skcomplex.extras.load_extra` does, so it needs no suppression.
 - Implementation modules, classes, and helpers MUST be private, named `_name`.
 - The package `__init__` MUST re-export the public surface with an explicit `__all__`, MUST carry only its docstring
   and those re-exports, and MUST be the only place a public name leaves a private module. A name MUST be re-exported
@@ -138,25 +139,26 @@ conventions are the taste it cannot check.
 
 ### Placement
 
-Every component and law MUST be placed by one ordered test, the placement rule, which `openspec/scripts/check_conventions.py` checks mechanically.
+Every component and law MUST be placed by one ordered test, the placement rule, which
+`openspec/scripts/check_conventions.py` checks mechanically.
 
 1. A structural base, such as a `Base` class, `Element`, `Interaction`, `System`, a space, or a neighbourhood, goes to
    the core.
 2. A law kind, an operator generated from one function, such as `laplacian` or `relax`, and numerics the engine handles
    by type, through a compile pass, a kernel, a solver, a backend lowering, or an analysis, go to the core. They are
-   named by their mathematics and must be cross-domain in principle. The engine keys only on the seven law kinds and
-   never names a class of `skcomplex.systems`.
+   named by their mathematics and must be cross-domain in principle. The engine keys only on the law kinds of the two
+   laws and never names a class of the gallery.
 3. Everything else is a recipe, written with core components and laws, and a law of one field is first written as a
-   recipe of the seven law kinds and the core operators. Its users place it. Several fields:
-   `skcomplex.systems.general.<concept>`. One field with several systems: `systems/<field>/common/<family>`. One
-   system: that system's module. A field with its own term names it, and `general` uses neutral names.
+   recipe of the two laws and the core operators. Its users place it. Several fields:
+   `docs/examples/shared/general/<concept>`. One field with several systems: `docs/examples/shared/<field>/<family>`.
+   One system: the gallery script of that system. A field with its own term names it, and `general` uses neutral names.
 4. A recipe that needs something the core cannot express reveals a missing core primitive, which enters by step 2.
    Numerics that serve one field alone, such as the Lindblad equation or rewriting, come as a solver or a compiler
-   built on the public engine bases, in the package of that field, and its elements name it.
-5. The core never imports `skcomplex.systems`.
+   built on the public engine bases, in the shared code of that field, and its elements name it.
+5. The core never imports the gallery.
 
 Analyses follow the rule by their users too. An analysis that measures what systems of several fields share goes to
-`skcomplex.core.analysis`, and an analysis of one field goes to `systems/<field>/common/<family>`.
+`skcomplex.analysis`, and an analysis of one field goes to `docs/examples/shared/<field>/<family>`.
 
 ### Style & Naming
 
@@ -280,65 +282,68 @@ This section instantiates the body above for this repository. It is the repo-spe
 to fill in as the project takes shape.
 
 - Ecosystem contract: the scikit-learn estimator contract. Every configurable base derives from `BaseConfig` in
-  `skcomplex.core.base`, a child of `sklearn.base.BaseEstimator`, and speaks two verbs: `prepare(context)` validates the
-  stored arguments and derives every attribute ending in an underscore, and `apply(inputs, final=False)`
-  performs the family's one action and, when `final` is true, releases what `prepare` acquired. Every verb returns the
-  object, and a run keeps what it produces in attributes ending in an underscore, one name per family, such as
-  `laws_` for interactions, `problem_` for compilers, `state_` for solvers,
-  and `values_` for kernels. The verbs call the private hooks `_check`, `_prepare`, and `_apply`, which `BaseConfig`
-  declares abstract and every class MUST implement, returning `None`; `_release` is optional and does nothing by
-  default. No family MUST add a verb of its own. Domains, problems, terms, laws, law operands, which stand in a field
-  of a law where a symbol or an expression goes, such as `Call`, and the values with behaviour of their own, such as
-  a matrix group, are values: plain frozen dataclasses named for what they are, such as `RoleBinding`,
-  `MatrixGroup`, and `Problem`, which derive from no base, or only from a base of values of their kind, such as
-  `BaseLaw` or `BaseProblem`, itself a frozen dataclass with no base. The library MUST have no spec: no `BaseSpec`,
-  and no class or type alias whose name ends in `Spec`, as scikit-learn has estimators, plain values, and a few plainly
-  named helpers such as `Tags` and `Interval`, never specs. The owner that reads a value MUST check it, calling the
-  private method `_check` of the value when the value has one, from its own validation hook.
-  Any other value a user passes MUST NOT be a class of its own, in the way of scikit-learn. A variant MUST be a string
-  option of its owner, named after what it chooses, such as `rule='stable'`, with the settings of the variant in a
-  dict named after the option, such as `rule_params`, as scikit-learn pairs `metric` with `metric_params`. A group of values MUST be plain keywords of its owner, or a list of tuples or a dict
-  keyed by name when the owner takes many, as `ColumnTransformer` takes its transformers. The owner MUST check them in
-  `_check` when it is prepared, with an error that names the owner and the parameter. A function the user passes MUST
-  receive plain arguments, not a record, and a value a public function or method returns to users MUST be a frozen
-  dataclass named with the suffix `Result` whose docstring lists its fields.
-  A record that only the library builds and reads is a private frozen dataclass with no base and no
-  `_check`, defined in the module that builds or reads it, and a record of three fields or fewer with no methods and
-  one reader MUST be plain arguments or a tuple. Only the problem forms a solver receives, what a solver, a backend,
-  or an observer is run with or hands back, and the records they hold as fields are public. A system is
-  defined by its components, which are elements, groups, interactions, spaces, and nested systems, and which derive from
-  `BaseComponent`. A law is no component but a frozen value with its fields, with no `prepare`, component label, or
-  cloning, and the interactions hold their laws in `laws_`. Elements and groups derive from
+  `skcomplex.base`, a child of `sklearn.base.BaseEstimator`, and speaks two verbs: `prepare(context)` validates the
+  stored arguments and derives every attribute ending in an underscore, and `apply(inputs, final=False)` performs the
+  family's one action and, when `final` is true, releases what `prepare` acquired. Every verb returns the object, and a
+  run keeps what it produces in attributes ending in an underscore, one name per family, such as `laws_` for
+  interactions, `problem_` for compilers, `state_` for solvers, and `values_` for kernels. The verbs call the private
+  hooks `_check`, `_prepare`, and `_apply`, which `BaseConfig` declares abstract and every class MUST implement,
+  returning `None`; `_release` is optional and does nothing by default. No family MUST add a verb of its own. Domains,
+  problems, terms, law operands, which stand in a field of a law where a symbol or an expression goes, such as `Call`,
+  and the values with behaviour of their own, such as a matrix group, are values: plain frozen dataclasses named for
+  what they are, such as `RoleBinding`, `MatrixGroup`, and `Problem`, which derive from no base, or only from a base of
+  values of their kind, such as `BaseTerm` or `BaseProblem`, itself a frozen dataclass with no base. A law is written as
+  a scikit-learn estimator and is no frozen value. The library MUST have no spec: no `BaseSpec`, and no class or type
+  alias whose name ends in `Spec`, as scikit-learn has estimators, plain values, and a few plainly named helpers such as
+  `Tags` and `Interval`, never specs. The owner that reads a value MUST check it, calling the private method `_check` of
+  the value when the value has one, from its own validation hook. Any other value a user passes MUST NOT be a class of
+  its own, in the way of scikit-learn. A variant MUST be a string option of its owner, named after what it chooses, such
+  as `rule='stable'`, with the settings of the variant in a dict named after the option, such as `rule_params`, as
+  scikit-learn pairs `metric` with `metric_params`. A group of values MUST be plain keywords of its owner, or a list of
+  tuples or a dict keyed by name when the owner takes many, as `ColumnTransformer` takes its transformers. The owner
+  MUST check them in `_check` when it is prepared, with an error that names the owner and the parameter. A function the
+  user passes MUST receive plain arguments, not a record, and a value a public function or method returns to users MUST
+  be a frozen dataclass named with the suffix `Result` whose docstring lists its fields. A record that only the library
+  builds and reads is a private frozen dataclass with no base and no `_check`, defined in the module that builds or
+  reads it, and a record of three fields or fewer with no methods and one reader MUST be plain arguments or a tuple.
+  Only the problem forms a solver receives, what a solver, a backend, or an observer is run with or hands back, and the
+  records they hold as fields are public. A system is defined by its components, which are elements, groups,
+  interactions, spaces, and nested systems, and which derive from `BaseComponent`. A law is no component but a plain
+  class written as a scikit-learn estimator, with keyword-only fields that `get_params`, `set_params`, and `clone` read
+  and no `prepare` or component label, and the interactions hold their laws in `laws_`. Elements and groups derive from
   `BaseElement`, and interactions from `BaseInteraction`, which both take the label and the values of the declared
   states, parameters, and roles in one explicit constructor and list them in `get_params`, through the declaration
-  helpers they share. A system holds its elements, interactions, and nested systems, and is none of them. A
-  system takes each value in one place, as an estimator takes its parameters, `fit(X, y)`, and `predict(X)`. Its
-  constructor holds the model and how it is computed, the model parameters, `solver`, `solver_params`, `backend`,
-  `backend_params`, `random_state`, `observables`, `invariants`, `bindings`, `learning`, and `learning_params`, so
-  `set_params` and `clone` see them. `prepare(data)` takes the history, such as start values, drivers, observations,
-  and training data. `simulate(horizon, data)` takes the query, the frame times and the drivers over them. A ready-made
-  system keeps its tuned horizon in the private class attribute `_horizon`, which `simulate` reads when it is given
-  none. An element or interaction
-  type declares its fields with `state`, `parameter`, and `role`, and a constructor setting
-  that is not a declaration is taken by an explicit keyword-only `__init__` of the type. No element class is turned
-  into a dataclass or given generated attributes. Every law derives from `BaseLaw` in `skcomplex.core.components.laws`
-  and declares its kind, form, time and space through its private hook `_get_tags`, read by `get_tags`, and `label` is a field only of the
-  concrete laws that take one, such as a jump whose firings a trajectory records. The only magic methods beyond `__init__` are the arithmetic of the
-  local operators.
+  helpers they share. A system holds its elements, interactions, and nested systems, and is none of them. A system takes
+  each value in one place, as an estimator takes its parameters, `fit(X, y)`, and `predict(X)`. Its constructor holds
+  the model and how it is computed, the model parameters, `solver`, `solver_params`, `backend`, `backend_params`,
+  `random_state`, `observables`, `invariants`, `bindings`, `learning`, and `learning_params`, so `set_params` and
+  `clone` see them. `prepare(data)` takes the history, such as start values, drivers, observations, and training data.
+  `simulate(horizon, data)` takes the query, the frame times and the drivers over them. An element or interaction type
+  declares its fields with `state`, `parameter`, and `role`, and a constructor setting that is not a declaration is
+  taken by an explicit keyword-only `__init__` of the type. No element class is turned into a dataclass or given
+  generated attributes. The laws are `DynamicLaw` and `StaticLaw` of `skcomplex.components.laws`, which derive from the
+  private base `BaseLaw` on scikit-learn's `BaseEstimator` and take every field by keyword. A `DynamicLaw` takes
+  `target`, `rate`, `noise` with `noise_params`, `update` and `increment` with `update_params`, `jumps` and `events`
+  keyed by name, and `label`, and a `StaticLaw` takes `constraint` or `objective`, never both, with `over`, `active`,
+  `objective_params`, and `label`. The settings of a field live in its params dict, such as `activity` and `order` of
+  `update_params` and `infeasible` and `duals` of `objective_params`. Each law lowers its fields into the internal terms
+  of `skcomplex.components.laws.terms`, which derive from `BaseTerm` and declare their kind, form, time and space
+  through their private hook `_get_tags`, and the engine reads only the terms. The only magic methods beyond `__init__`
+  are the arithmetic of the local operators.
 - Language: Python >=3.12, <3.15.
 - Platforms: Linux and macOS 13 or later on Apple silicon. Windows is not supported because passagemath publishes no
   Windows wheels, and Windows users run the package in WSL. macOS on Intel is not supported because `jaxlib` publishes
   no wheels for it.
 - Build and tooling: PDM with SCM-derived versioning and a `src` layout. The `nox` sessions are `formatting`, `checks`,
-  `fast`, `tests`, `extras`, `docs`, `gallery`, `changelog`, and `release`. `fast` is the tier of a change: the linter,
-  the formatter check, the type checker, and the tests under `tests/core` without `slow`, within 60 seconds, whose
-  tests a plain `pytest` also runs. `pdm tests` runs `fast` on the latest Python version, and `pdm tests-full` runs
-  `tests` on every version, as a nightly workflow does. The `references` dependency group holds QuantEcon, TopoNetX,
-  and mfapy, which only slow tests compare against, and the `tests` session installs it. The gate covers `ruff`,
-  `mypy`, `bandit`, `pip-audit`, `deptry`, `pydoclint`, `interrogate`, and `import-linter`, whose contracts in
-  `pyproject.toml` enforce the import rules of the layout, with `pytest` under branch coverage and randomized ordering.
-  The test session runs the docstring examples through pytest's doctest collection and the Python blocks of the README
-  and the user guide through `pytest-markdown-docs`. The documentation build checks the model inventory.
+  `fast`, `tests`, `suite`, `extras`, `docs`, `gallery`, `gallery-run`, `changelog`, and `release`. `fast` is the tier
+  of a change: the linter, the formatter check, the type checker, and the tests under `tests` without `slow`, within 60
+  seconds, whose tests a plain `pytest` also runs. `pdm tests` runs `fast` on the latest Python version, and `pdm
+  tests-full` runs `tests` on every version, as a nightly workflow does in a job per group of tests. The `references`
+  dependency group holds QuantEcon, TopoNetX, and mfapy, which only slow tests compare against, and the `tests` session
+  installs it. The gate covers `ruff`, `mypy`, `bandit`, `pip-audit`, `deptry`, `pydoclint`, `interrogate`, and
+  `import-linter`, whose contracts in `pyproject.toml` enforce the import rules of the layout, with `pytest` under
+  branch coverage and randomized ordering. The test session runs the docstring examples through pytest's doctest
+  collection and the Python blocks of the README and the user guide through `pytest-markdown-docs`.
 - Runtime dependencies: `numpy` 2.1 or later, `scipy` for numeric integration, `passagemath-symbolics` as the Sage
   symbolic layer every law is written in and lowered from, `passagemath-maxima` for exact solutions, `cysignals` at a
   version the passagemath wheels need, `numba` for the compiled backend, `scikit-learn` for the estimator contract,
@@ -349,19 +354,15 @@ to fill in as the project takes shape.
   and spawning a local viewer happens only on request, so it is not a real-world side effect.
 - Exceptions to the 24-month limit on runtime dependencies: none. `pysd` 3.14.3, of 2025-03-23, is its last release and
   passes the limit until 2027-03-23, so its next review is due by 2027-03-23.
-- Model gallery: the `gallery` dependency group holds `pillow` 11.0 or later for encoding the screenshots and
+- Gallery dependencies: the `gallery` dependency group holds `pillow` 11.0 or later for encoding the screenshots and
   `playwright` 1.50 or later for the web capture backend in headless Chromium, next to `mkdocs-gallery` in the `docs`
-  group. The gallery tooling lives in `docs/gallery_tools`, and `nox -s gallery` runs the examples, captures their
-  screenshots, and builds the documentation with them.
-- Optional extras, each named after the field of the systems it serves as `<field>-<subfield>`, such as
+  group. It also holds the libraries that only gallery scripts use: `einsteinpy`, `cobra`, `straindesign`, `micom`,
+  `biopython`, `mdtraj`, `viennarna`, and `pymoo`. The gallery tooling lives in `docs/gallery_tools`, and `nox -s
+  gallery` runs the examples, captures their screenshots, and builds the documentation with them.
+- Optional extras, each named after the field of the features it serves as `<field>-<subfield>`, such as
   `physics-quantum`, or after the feature it adds, such as `analysis`, never after a library:
   - `physics-particles` holds `lammps` and `mpich` for the LAMMPS solver.
   - `physics-quantum` holds `qutip` for operator dynamics.
-  - `physics-relativity` holds `einsteinpy` for the relativity models.
-  - `biology-metabolism` holds `cobra`, `straindesign`, and `micom` for the metabolic models.
-  - `biology-structures` holds `biopython` for the structures of the protein models and `mdtraj`, under the LGPL, for
-    molecular dynamics trajectories.
-  - `biology-rna` holds `ViennaRNA`, whose licence is not OSI approved, for RNA folds.
   - `finite-elements` holds `scikit-fem` for finite-element assembly on unstructured meshes.
   - `algebra` holds `passagemath-gap`, `passagemath-groups`, and `passagemath-polyhedra` for groups and the exact
     enumeration of the generators of a cone, and `python-sat` for incremental satisfiability.
@@ -377,68 +378,61 @@ to fill in as the project takes shape.
   - `inference` holds `SALib` for sensitivity analysis, `optuna` for global point fits of calibration, `pyabc` for
     ABC-SMC calibration, `numpyro` for MCMC and variational calibration, and `pypesto` for profile likelihoods of
     identifiability, and includes `learning`.
-  - `optimization` holds `pymoo` for population optimisers.
   - `exchange` holds `pysd`, which reads Vensim and XMILE files for the translators of the engine.
   - `all` holds every extra.
-- Dependency placement: a library that a module of `skcomplex.core` imports at its top MUST be a runtime dependency,
-  whatever its licence, including copyleft licences such as that of `passagemath-symbolics`. Every other library MUST
-  sit in an optional extra named by its purpose, such as `physics-quantum` or `analysis`, which holds a whole feature
-  group, never the library of one change, and a new library joins the extra of its purpose. A core or system module
-  MUST load a library of an extra only through `skcomplex.core.extras.load_extra` or the helpers that delegate to it,
-  when a feature runs, and every feature and ready-made system that needs an extra MUST name it in its tags and raise
-  `MissingExtraError` naming it. `all` MUST hold every extra.
+- Dependency placement: a library that a module of `skcomplex` imports at its top MUST be a runtime dependency, whatever
+  its licence, including copyleft licences such as that of `passagemath-symbolics`. Every other library MUST sit in an
+  optional extra named by its purpose, such as `physics-quantum` or `analysis`, which holds a whole feature group, never
+  the library of one change, and a new library joins the extra of its purpose. A library that only gallery scripts use
+  MUST sit in the `gallery` dependency group. A module of the library MUST load a library of an extra only through
+  `skcomplex.extras.load_extra` or the helpers that delegate to it, when a feature runs, and every feature that needs an
+  extra MUST name it in its tags and raise `MissingExtraError` naming it. `all` MUST hold every extra.
 - Symbolic layer: Sage is imported only through `sage.all__sagemath_symbolics`, `sage.all__sagemath_polyhedra`, and the
   modules they load, and the
   framework prints expressions to NumPy, Numba, and Lepton code itself. SymPy is installed as a dependency of
   passagemath, but importing it is banned by a `ruff` rule, and laws reject SymPy values.
 - LAMMPS: the `particles` extra holds `lammps` with `mpich`, because the LAMMPS wheel links an MPI library it does not
   bundle.
-- Layout: library. The importable package under `src/skcomplex` is distributed to others and holds `skcomplex.core` and
-  `skcomplex.systems`. `skcomplex.core.components` holds what a system is made of, in the order `base`, `spaces`,
-  `laws`, and `elements` and `interactions`, and nothing about how it runs. `skcomplex.core.engine` holds what runs a
+- Layout: library. The importable package under `src/skcomplex` is distributed to others and holds the library alone,
+  with no system of a field. `skcomplex.components` holds what a system is made of, in the order `base`, `spaces`,
+  `laws`, and `elements` and `interactions`, and nothing about how it runs. `skcomplex.engine` holds what runs a
   system, in the order `types` and `enums`, `problems`, `backends`, `compile`, `solvers`, `runtime`, `viz`, and
-  `translators`. `skcomplex.core.systems` holds `BaseSystem` and `System` and builds on the engine,
-  `skcomplex.core.analysis` builds on the systems, and `skcomplex.core.experiments` on the analysis. What every package
-  shares lives in the root modules `skcomplex.core.base` (`BaseConfig`, the root of every configurable class),
-  `skcomplex.core.types`, `skcomplex.core.extras`, `skcomplex.core.enums`, and `skcomplex.core.errors`, which import no
+  `translators`. `skcomplex.systems` holds `BaseSystem` and `System` and builds on the engine,
+  `skcomplex.analysis` builds on the systems, and `skcomplex.experiments` on the analysis. What every package
+  shares lives in the root modules `skcomplex.base` (`BaseConfig`, the root of every configurable class),
+  `skcomplex.types`, `skcomplex.extras`, `skcomplex.enums`, and `skcomplex.errors`, which import no
   package. A public value lives beside the classes that read it, such as `RoleBinding` in the components package, and
   engine records are private. Within `components` and within `engine`, a package imports only the packages listed before
   it. Every kind of dynamics, such as agents, lattices, fields, kinetics, operators, or particles, is no package of its
   own: its elements and spaces are components of the core, its laws are values of the core, and its passes, solvers, and
-  visuals belong to the engine. Every name of `core` and `engine` is a mathematical, modelling, or engineering term, and
-  none of them imports `skcomplex.systems`. The test tree mirrors the source tree with no exceptions, so every test
+  visuals belong to the engine. Every name of the library is a mathematical, modelling, or engineering term, and
+  no module of it imports the gallery. The test tree mirrors the source tree with no exceptions, so every test
   module tests one module of `skcomplex`, and no test module checks repository conventions, documentation tooling, or
   documentation data.
 - General core: a core element or interaction class names a mathematical operation, configured by the roles it binds,
-  the names of the states it reads and writes, and functions the user passes, and MUST NOT name a field quantity such
-  as a force, a position, a price, an infection, or a harvest. A class enters the core only when it is a fundamental
-  paradigm, such as a variational principle, a conservation law, a Markov jump process, a reaction network, or
-  imitation dynamics, that applies in principle to other domains than the one that first needs it. Laws are values
-  that interactions state, of seven kinds, `RateLaw`, `NoiseLaw`, `JumpLaw`, `UpdateLaw`, `ConstraintLaw`,
-  `EventLaw`, and `ObjectiveLaw`, and a variant of an operation is a string option of its owner, not a class of its
-  own.
-- Model library: `skcomplex.systems` is organised by scientific field and subfield, as
-  `skcomplex.systems.<field>.<subfield>`, and every model registers under the field path `<field>/<subfield>`. Models
-  are examples built only from the public names of `core`, `engine`, `analysis`, and `experiments`. Realizations
-  that several fields share live in `skcomplex.systems.general.<concept>` and import no field package. Every model
-  package is self-contained, so no model package imports another, except that the packages of one field may import
-  the code they share from `skcomplex.systems.<field>.common.<family>`, such as `physics.common.particles` or
-  `biology.common.populations`, which never lives in the core. A case of one field of a general core class is a thin
-  subclass of it, even a pure renaming, which lives with the one model package that uses it, or in the `common`
-  family of its field when several packages of the field use it. A model the core cannot express MUST be recorded as
-  blocked by an OpenSpec change for the missing general capability, never worked around inside the model package.
-  Models exist first to probe the core: a survey MUST record the primitives each model exercises and MUST implement
-  models that exercise new primitives or combinations before models that repeat covered patterns. The import
-  contracts enforce the import rules.
-- Surface: the top-level package, `skcomplex.core.components`, and `skcomplex.core.engine` re-export nothing, so every public name is
-  imported from the subpackage that owns it.
+  the names of the states it reads and writes, and functions the user passes, and MUST NOT name a field quantity such as
+  a force, a position, a price, an infection, or a harvest. A class enters the core only when it is a fundamental
+  paradigm, such as a variational principle, a conservation law, a Markov jump process, a reaction network, or imitation
+  dynamics, that applies in principle to other domains than the one that first needs it. Laws are the two classes
+  `DynamicLaw` and `StaticLaw` that interactions state, whose fields give the law kinds `rate`, `noise`, `update`,
+  `jump`, `event`, `constraint`, and `objective`, and a variant of an operation is a string option of its owner, not a
+  class of its own.
+- Model gallery: every system of a field is a script of the gallery,
+  `docs/examples/<field>/<subfield>/plot_<system>.py`, and the distribution does not contain it. A script defines its
+  system as a class built only from the public names of `skcomplex`, runs it, and checks its results with assertions,
+  which take the place of tests of the system. Code that several scripts share lives in the gallery package
+  `docs/examples/shared`, imported as `shared`: realizations that several fields share in `shared/general/<concept>`,
+  and those of one field in `shared/<field>/<family>`, such as `shared/physics/avalanches`. A module of `shared` MUST
+  serve two scripts or more, and code of one script lives in it. A case of one field of a general class is a thin
+  subclass of it, even a pure renaming. A model the core cannot express MUST be recorded as blocked by an OpenSpec
+  change for the missing general capability, never worked around inside the script. Models exist first to probe the
+  core, so models that exercise new primitives or combinations MUST come before models that repeat covered patterns.
+- Surface: the top-level package, `skcomplex.components`, and `skcomplex.engine` re-export nothing, so every public name
+  is imported from the subpackage that owns it.
 - Extension points: classes users subclass are the bases `BaseElement`, `Element`, `BaseInteraction`, `Interaction`,
-  and `BaseSpace` of the components, and `BaseSystem` and `System` of `skcomplex.core.systems`; the general
-  realizations of `skcomplex.systems.general`, such as `ReactionNetworkSystem`, `ReactionInteraction`,
-  `GradientInteraction`, `EulerLagrangeInteraction`, `ChoiceInteraction`, `ImitationInteraction`,
-  `EvolutionInteraction`, `MovementInteraction`, and `MatchingInteraction`, whose field cases override a private hook;
-  and in the engine `BaseBackend`, `BaseSolver`, `Solver`, `ExternalSolver`, `BaseCompiler`, `BaseClock`,
-  `BaseObserver`, and `BaseVisual`. Forms, space kinds, and traits are open vocabularies, and the law kinds are the
-  seven above.
+  and `BaseSpace` of the components, and `BaseSystem` and `System` of `skcomplex.systems`; and in the
+  engine `BaseBackend`, `BaseSolver`, `Solver`, `ExternalSolver`, `BaseCompiler`, `BaseClock`,
+  `BaseObserver`, and `BaseVisual`. Forms, space kinds, and traits are open vocabularies, and the law kinds are
+  those of the fields of the two laws above.
 
-**Version**: 1.20.0 | **Ratified**: 2023-01-01 | **Last Amended**: 2026-12-15
+**Version**: 3.0.0 | **Ratified**: 2023-01-01 | **Last Amended**: 2026-12-26

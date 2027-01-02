@@ -20,7 +20,7 @@ to a Zarr store as they arrive, and names the failures of remote workers.
 - **Dask.** The executor of a Dask client, `client.get_executor()`, works with every experiment, on a local cluster,
   on SLURM or PBS through `dask-jobqueue`, which the user installs, or in the cloud. Tests run it on a
   `LocalCluster`.
-- **Ray.** New class `RayExecutor(num_cpus=1, num_gpus=0, resources=None)` in `skcomplex.core.experiments`, a
+- **Ray.** New class `RayExecutor(num_cpus=1, num_gpus=0, resources=None)` in `skcomplex.experiments`, a
   `concurrent.futures.Executor` whose `submit` runs a function as a Ray task with those resources and returns the
   future of its object reference. It works on a local Ray runtime, on a cluster started by the Ray cluster launcher on
   a cloud or on SLURM, and on KubeRay. Tests run it on a local Ray runtime. Ray comes with the optional extra `ray`,
@@ -39,12 +39,9 @@ to a Zarr store as they arrive, and names the failures of remote workers.
 - **Named failures.** A Dask worker that is killed or a Ray worker or node that dies raises `ExperimentError`, whose
   message names the executor, the chunk, and the memory and retry settings to check.
 - **Dependencies.** `distributed`, `zarr`, and `xarray` become runtime dependencies, since
-  `skcomplex.core.experiments` imports them. Ray becomes the optional extra `ray`, an explicit exception to the rule
+  `skcomplex.experiments` imports them. Ray becomes the optional extra `ray`, an explicit exception to the rule
   that libraries the core uses are runtime dependencies, decided by the user on 2026-11-11 because of its size of about
   79 MB. The extra joins the nox sessions and the install lines of every workflow. `dask-jobqueue` stays with the user.
-- **`import_extra` moves down to core.** The helper that imports an extra and raises `MissingExtraError` moves from
-  `skcomplex/systems/_extras.py` to `skcomplex/core/errors.py`, beside the error, so the core can use it without
-  importing the systems. `skcomplex.systems` keeps exporting it.
 - **SLURM in CI.** A CI job starts a small SLURM cluster in Docker, from the maintained image
   `giovtorres/slurm-docker-cluster`, and runs a distributed ensemble on Dask and on Ray clusters started on it.
 
@@ -61,10 +58,9 @@ to a Zarr store as they arrive, and names the failures of remote workers.
 
 ## Impact
 
-- Core: new private modules `core/experiments/_executors.py` (`RayExecutor`, the chunks, the thread limits, and the
-  failure names) and `core/experiments/_stores.py` (the Zarr writer and reader). `_runs.py` submits chunks and collects
-  them as they complete. `_results.py` gains the store and `convert_to_dataset`. `core/errors.py` gains `import_extra`,
-  and `systems/_extras.py` is removed.
+- Core: new private modules `experiments/_executors.py` (`RayExecutor`, the chunks, the thread limits, and the
+  failure names) and `experiments/_stores.py` (the Zarr writer and reader). `_runs.py` submits chunks and collects
+  them as they complete. `_results.py` gains the store and `convert_to_dataset`.
 - Dependencies: `distributed>=2026.8.0` (2026.8.0, 2026-08-24, BSD-3-Clause, already installed through pyabc),
   `zarr>=3.4.0` (3.4.2, 2026-10-27, MIT), and `xarray>=2026.9.0` (2026-09-29, Apache-2.0, already installed through
   dit and pydmd), which `add-learning-foundation` also declares, as runtime dependencies, and the extra

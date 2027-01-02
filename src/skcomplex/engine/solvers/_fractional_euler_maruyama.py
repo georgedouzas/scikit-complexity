@@ -1,0 +1,238 @@
+"""Euler-Maruyama integrator of SDEs driven by fractional and ordinary noise."""
+
+# Author: Georgios Douzas <gdouzas@icloud.com>
+# License: MIT
+
+import math
+
+import numpy as np
+import numpy.typing as npt
+import scipy.fft
+import scipy.linalg
+
+from ..._tags import SolverTags, Tags
+from ...errors import HorizonError, SolverError, ValidationError
+from ...types import Array
+from ..problems import Problem
+from ._solver import Solver
+
+EIGENVALUE_TOLERANCE = 1e-10
+GRID_TOLERANCE = 1e-9
+MAX_INCREMENTS = 100_000_000
+
+
+class FractionalEulerMaruyamaSolver(Solver):
+    """A solver of stochastic equations driven by fractional and ordinary noise.
+
+    Fractional noise has long memory set by a Hurst index, so a step up makes the next step up more likely when the
+    index is above 0.5. The solver draws the linked increments of every fractional noise for the whole run when it first
+    moves, on the grid `t0 + k dt` up to the horizon, and adds each step's increment times its size. Ordinary noise
+    takes independent increments, and a run passes its end time as the horizon when the solver has none. Choose it for
+    rough prices in finance, river flows, and network traffic.
+
+    Read more in the user guide, under Solvers.
+
+    Args:
+        dt:
+            The fixed internal step. Frames must fall on multiples of it.
+
+        horizon:
+            The last time the run reaches, or `None` for the end time of the simulation's run.
+
+        max_increments:
+            The largest number of stored increments, one per step, fractional noise row, and group member.
+
+    Attributes:
+        horizon_:
+            The horizon of the drawn increments.
+
+        hurst_:
+            The Hurst index of every noise row the increments were drawn with.
+
+    See Also:
+        SDESolver: Steps noise without memory.
+
+    Examples:
+        >>> import numpy as np
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
+        >>> from skcomplex.components.laws import DynamicLaw
+        >>> from skcomplex.components.spaces import ContinuousSpace
+        >>> from skcomplex.systems import System
+        >>> noise = Interaction('noise', laws=lambda s: [DynamicLaw(target=s.get_value('walkers.x'),
+        ...     noise=1.0, noise_params={'hurst': 0.3})])
+        >>> walkers = Element('walkers', states={'x': np.zeros((10, 2))}, constants={'n_members': 10})
+        >>> system = System(components=[walkers, noise], space=ContinuousSpace(n_dim=2)).prepare()
+        >>> type(system.system_.solver_).__name__, system.simulate(horizon=np.arange(2.0)).get_values('walkers.x').shape
+        ('FractionalEulerMaruyamaSolver', (2, 10, 2))
+    """
+
+    def _get_tags(self) -> Tags:
+        """Return the tags of what the solver runs and how it steps."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'stochastic differential equations',
+                time=frozenset({'continuous'}),
+                law_forms=frozenset({'boundary', 'constraint', 'event', 'noise', 'rate'}),
+                noise=frozenset({'diagonal', 'fractional'}),
+                orders=frozenset({'integer'}),
+            ),
+        )
+
+    def __init__(
+        self,
+        dt: float = 1e-3,
+        horizon: float | None = None,
+        max_increments: int = MAX_INCREMENTS,
+    ) -> None:
+        self.dt = dt
+        self.horizon = horizon
+        self.max_increments = max_increments
+
+    def _prepare(self, context: Problem | None) -> None:
+        """Prepare the stepper for a problem."""
+        super()._prepare(context)
+        problem = self.problem_
+        if problem.delays or problem.events:
+            error_msg = 'FractionalEulerMaruyamaSolver does not integrate delays or events.'
+            raise SolverError(error_msg)
+        self.horizon_ = self.horizon if self.horizon is not None else problem.until
+        self.hurst_: Array | None = None
+        self._origin = 0.0
+        self._increments: npt.NDArray[np.float64] | None = None
+        self._ordinary = np.ones(problem.noise_rows.size, dtype=bool)
+
+    def _get_hurst(self, p: Array) -> Array:
+        """Return the Hurst index of every noise row, 1/2 for ordinary rows."""
+        hurst = np.full(self.problem_.noise_rows.size, 0.5)
+        for rows in self.problem_.fractional:
+            hurst[rows.positions] = rows.hurst(p)
+        return hurst
+
+    def _draw(self, t: float, p: Array) -> npt.NDArray[np.float64]:
+        """Draw the scaled increments of every fractional noise row."""
+        horizon = self.horizon_
+        if horizon is None or not math.isfinite(horizon):
+            error_msg = (
+                f'FractionalEulerMaruyamaSolver draws the noise of a whole run, but the run has the horizon {horizon}. '
+                'Give '
+                'FractionalEulerMaruyamaSolver(horizon=...) a finite horizon, or run the simulation to a finite end '
+                'time.'
+            )
+            raise HorizonError(error_msg)
+        hurst = self._get_hurst(p)
+        mask = np.zeros(hurst.size, dtype=bool)
+        for rows in self.problem_.fractional:
+            mask[rows.positions] = True
+        fractional = np.flatnonzero(mask)
+        steps = max(1, math.ceil((horizon - t) / self.dt - GRID_TOLERANCE))
+        size = steps * fractional.size
+        if size > self.max_increments:
+            error_msg = (
+                f'FractionalEulerMaruyamaSolver needs {size} increments, {8 * size / 1e6:.1f} MB, for the horizon '
+                f'{horizon}, '
+                f'above max_increments = {self.max_increments}. Shorten the horizon, take a larger dt, or raise '
+                'max_increments.'
+            )
+            raise SolverError(error_msg)
+        increments = np.zeros((steps, hurst.size))
+        for value in np.unique(hurst[fractional]):
+            columns = fractional[hurst[fractional] == value]
+            noise = self._get_fractional_gaussian_noise(steps, float(value), columns.size, self.random_state_)
+            increments[:, columns] = noise * self.dt**value
+        self._origin, self._increments, self._ordinary, self.hurst_ = t, increments, ~mask, hurst
+        return increments
+
+    def _get_grid_index(self, time: float) -> int:
+        """Return the index of a time on the grid of the drawn increments."""
+        position = (time - self._origin) / self.dt
+        index = round(position)
+        if abs(position - index) > GRID_TOLERANCE * max(1.0, abs(position)):
+            error_msg = (
+                f'FractionalEulerMaruyamaSolver steps on multiples of dt = {self.dt} from t = {self._origin}, but was '
+                'asked '
+                f'for t = {time}. Make the time between frames a multiple of dt.'
+            )
+            raise SolverError(error_msg)
+        return int(index)
+
+    def _check(self) -> None:
+        """Raise an error for an internal step that is not positive."""
+        super()._check()
+        if not self.dt > 0:
+            error_msg = f'The dt of {type(self).__name__} is {self.dt!r}. Give a positive step.'
+            raise ValidationError(error_msg)
+
+    def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
+        """Integrate the drift and the noise from time `t` to time `until`.
+
+        Integration runs on the grid of the drawn increments.
+
+        Args:
+            t:
+                The current time.
+
+            x:
+                The current state vector.
+
+            p:
+                The constant vector.
+
+            until:
+                The time to advance to.
+
+        Returns:
+            state:
+                The state vector at time `until`.
+
+        Raises:
+            HorizonError:
+                The run has no finite horizon, or `until` lies beyond it.
+
+            SolverError:
+                The increments would exceed `max_increments`, `until` is not on the grid, or a Hurst index
+                changed after the increments were drawn.
+        """
+        problem = self.problem_
+        if until <= t or problem.drift is None or problem.diffusion is None:
+            return x
+        increments = self._draw(t, p) if self._increments is None else self._increments
+        last = self._origin + increments.shape[0] * self.dt
+        if until > last + GRID_TOLERANCE * max(1.0, abs(last)):
+            error_msg = (
+                f'The fractional noise was drawn up to the horizon {self.horizon_}, but the run asked for t = {until}. '
+                'Give FractionalEulerMaruyamaSolver a larger horizon.'
+            )
+            raise HorizonError(error_msg)
+        if self.hurst_ is not None and not np.array_equal(self._get_hurst(p), self.hurst_):
+            error_msg = 'A Hurst index changed after the fractional noise was drawn. Start a new run to change it.'
+            raise SolverError(error_msg)
+        ordinary = self._ordinary
+        rows, root = problem.noise_rows, math.sqrt(self.dt)
+        state = x.copy()
+        for index in range(self._get_grid_index(t), self._get_grid_index(until)):
+            time = self._origin + index * self.dt
+            noise = increments[index].copy()
+            noise[ordinary] = self.random_state_.standard_normal(int(np.count_nonzero(ordinary))) * root
+            following = state + problem.drift(time, state, p) * self.dt
+            np.add.at(following, rows, problem.diffusion(time, state, p) * noise)
+            state = self._get_bounded(time + self.dt, following, p)
+        return state
+
+    @staticmethod
+    def _get_fractional_gaussian_noise(n: int, hurst: float, size: int, rng: np.random.Generator) -> Array:
+        """Return paths of unit fractional Gaussian noise."""
+        if not 0 < hurst < 1 or n < 1:
+            error_msg = f'Fractional Gaussian noise takes a Hurst index in (0, 1) and n >= 1, but got {hurst} and {n}.'
+            raise ValidationError(error_msg)
+        lags, exponent = np.arange(n + 1, dtype=float), 2 * hurst
+        covariance = 0.5 * (np.abs(lags + 1) ** exponent - 2 * lags**exponent + np.abs(lags - 1) ** exponent)
+        row = np.concatenate([covariance, covariance[-2:0:-1]])
+        eigenvalues = scipy.fft.fft(row).real
+        if np.min(eigenvalues) < -EIGENVALUE_TOLERANCE * np.max(eigenvalues):
+            factor = scipy.linalg.cholesky(scipy.linalg.toeplitz(covariance[:n]), lower=True)
+            return np.asarray(factor @ rng.standard_normal((n, size)), dtype=float)
+        scale = np.sqrt(np.clip(eigenvalues, 0.0, None) / row.size)[:, np.newaxis]
+        gaussian = rng.standard_normal((row.size, size)) + 1j * rng.standard_normal((row.size, size))
+        return np.asarray(scipy.fft.fft(scale * gaussian, axis=0)[:n].real, dtype=float)
