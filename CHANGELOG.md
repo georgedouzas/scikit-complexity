@@ -77,6 +77,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Bug Fixes
 
+- read the source of each law once when a system is prepared again ([ad57ec8](https://github.com/georgedouzas/scikit-complexity/commit/ad57ec8dc5f5d1fc0af99ada7c765783011363bd) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 - find label arguments, created groups, and agent values the gallery needs ([11fb81a](https://github.com/georgedouzas/scikit-complexity/commit/11fb81a58dfbbf3d31c0c79203fcc741cd1acb1c) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 - read label arguments through loops and element sets read whole ([1df50f6](https://github.com/georgedouzas/scikit-complexity/commit/1df50f633e0a902f325bd75dbf9d96feb1ae4cca) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 - name the element and the value in the fix of a role-element issue ([dcd7e7b](https://github.com/georgedouzas/scikit-complexity/commit/dcd7e7b65e1ce437837e95015e8c7c7356325b76) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -179,6 +180,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Chore
 
+- Release 0.13.0 ([a21d743](https://github.com/georgedouzas/scikit-complexity/commit/a21d743208e2c3b3df31637e804e6428be436dc1) by georgedouzas).
 - add a mode to the law migration that drops roles of path laws ([a663045](https://github.com/georgedouzas/scikit-complexity/commit/a66304596e000f2f724324adee91d703cbb38c8f) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 - label the issues of gallery changes as systems ([0f9343c](https://github.com/georgedouzas/scikit-complexity/commit/0f9343c85c7406ae429299d9d79be5c10a6d6dd4) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
