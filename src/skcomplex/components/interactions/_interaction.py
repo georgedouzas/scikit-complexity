@@ -268,8 +268,8 @@ class GenericInteraction(BaseInteraction):
             return self.among
         return super()._get_binding(role)
 
-    @staticmethod
-    def _get_law_sources(law: Callable[..., object]) -> list[str]:
+    @classmethod
+    def _get_law_sources(cls, law: Callable[..., object]) -> list[str]:
         """Return the source of a law function and of every function it reaches.
 
         It reaches them by name or closure, at any depth, and through the methods it calls on an object it reaches,
@@ -283,11 +283,14 @@ class GenericInteraction(BaseInteraction):
             if id(function) in seen:
                 continue
             seen.add(id(function))
+            source = cls._get_source(function)
+            if source is None:
+                continue
             try:
-                sources.append(inspect.getsource(function))
                 names = inspect.getclosurevars(function)
             except (OSError, TypeError, ValueError):
                 continue
+            sources.append(source)
             reached = list({**names.nonlocals, **names.globals}.values())
             for holder in list(reached):
                 owner = holder if inspect.isclass(holder) or inspect.ismodule(holder) else type(holder)

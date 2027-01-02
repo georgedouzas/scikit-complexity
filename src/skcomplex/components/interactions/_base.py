@@ -73,6 +73,7 @@ PROBE_ERRORS = (
     SkcomplexError,
 )
 TIME_PATH = 'time'
+SOURCE_CACHE_SIZE = 4096
 
 
 class BaseInteraction(BaseComponent[SimpleNamespace]):
@@ -392,18 +393,64 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             setattr(space, name, SR.var(f'read_{name}'))
         return paths, values
 
+    @staticmethod
+    @functools.lru_cache(maxsize=SOURCE_CACHE_SIZE)
+    def _read_source(function: Callable[..., object]) -> str | None:
+        """Return the source of a function, or `None` when it has none."""
+        try:
+            return inspect.getsource(function)
+        except (OSError, TypeError):
+            return None
+
+    @classmethod
+    def _get_source(cls, function: object) -> str | None:
+        """Return the source of a function or method, read once per function.
+
+        A bound method is read through its function, so the cache holds no instance. An object that cannot be hashed is
+        read again every time.
+        """
+        target = cast(Callable[..., object], getattr(function, '__func__', function))
+        try:
+            return cls._read_source(target)
+        except TypeError:
+            try:
+                return inspect.getsource(target)
+            except (OSError, TypeError):
+                return None
+
+    @staticmethod
+    @functools.lru_cache(maxsize=SOURCE_CACHE_SIZE)
+    def _find_source_reads(sources: tuple[str, ...]) -> tuple[frozenset[str], frozenset[str]]:
+        """Return the roles read with `_get_member` and the attributes read as paths."""
+        heads = {match.group('item') for source in sources for match in LOOP_PATH.finditer(source)}
+        looped = {
+            match.group('attribute')
+            for source in sources
+            for match in LABEL_LOOP.finditer(source)
+            if match.group('item') in heads
+        }
+        agents = {match.group('agent') for source in sources for match in AGENT_LOOP.finditer(source)}
+        roles = frozenset(match.group('role') for source in sources for match in MEMBER_READ.finditer(source))
+        groups = {
+            match.group('attribute') or match.group('name')
+            for source in sources
+            for match in GROUP_READ.finditer(source)
+        }
+        paths = {
+            match.group('inner') or match.group('whole')
+            for source in sources
+            for match in SELF_PATH.finditer(source)
+            if 'at=' not in source[match.end() :].partition(')')[0]
+            and not (match.group('whole') and match.group('receiver') in agents)
+        }
+        return roles, frozenset(groups | looped | paths)
+
     def _get_sources(self) -> list[str]:
         """Return the source of the law function and of each `_prepare` of a user class."""
         sources = [self.laws] if callable(getattr(self, 'laws', None)) else []
         hooks = [vars(klass)['_prepare'] for klass in type(self).__mro__ if '_prepare' in vars(klass)]
         sources += [hook for hook in hooks if not (hook.__module__ or '').startswith(PACKAGE)]
-        texts = []
-        for law in sources:
-            try:
-                texts.append(inspect.getsource(cast(Callable[..., object], law)))
-            except (OSError, TypeError):
-                continue
-        return texts
+        return [text for text in map(self._get_source, sources) if text is not None]
 
     def _get_method_sources(self) -> list[str]:
         """Return the source of the law function and of each method outside the library."""
@@ -414,13 +461,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             for value in vars(klass).values()
             if inspect.isfunction(value) and not (value.__module__ or '').startswith(PACKAGE)
         ]
-        texts = []
-        for method in functions:
-            try:
-                texts.append(inspect.getsource(method))
-            except (OSError, TypeError):
-                continue
-        return texts
+        return [text for text in map(self._get_source, functions) if text is not None]
 
     def _get_source_arguments(self) -> set[str]:
         """Return the attributes the laws read paths through, such as `self.body`.
@@ -434,33 +475,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         loop over an attribute whose items head a path, such as `for label in self.inputs` with
         `get_value(f'{label}.x')`, names the labels the attribute holds.
         """
-        sources = self._get_method_sources()
-        heads = {match.group('item') for source in sources for match in LOOP_PATH.finditer(source)}
-        looped = {
-            match.group('attribute')
-            for source in sources
-            for match in LABEL_LOOP.finditer(source)
-            if match.group('item') in heads
-        }
-        agents = {match.group('agent') for source in sources for match in AGENT_LOOP.finditer(source)}
-        members = {self._get_role(match.group('role')) for source in sources for match in MEMBER_READ.finditer(source)}
-        groups = {
-            match.group('attribute') or match.group('name')
-            for source in sources
-            for match in GROUP_READ.finditer(source)
-        }
-        return (
-            members
-            | groups
-            | looped
-            | {
-                match.group('inner') or match.group('whole')
-                for source in sources
-                for match in SELF_PATH.finditer(source)
-                if 'at=' not in source[match.end() :].partition(')')[0]
-                and not (match.group('whole') and match.group('receiver') in agents)
-            }
-        )
+        roles, attributes = self._find_source_reads(tuple(self._get_method_sources()))
+        return {self._get_role(role) for role in roles} | attributes
 
     def _get_source_paths(self, names: Mapping[str, Expression]) -> list[tuple[str, int | None, str | None]]:
         """Return the paths of components the source of the laws names as literal strings."""
